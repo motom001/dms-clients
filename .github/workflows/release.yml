@@ -5,7 +5,6 @@
 # - Den Python-Client (python/, #22) lädt der Job „pypi“ hoch, sobald seine Version noch nicht auf PyPI steht.
 # - Die Homey-App (homey/, #12) lädt der Job „homey“ zu Athom hoch, wenn ein neues Release homey-v… entstanden ist;
 #   freigeben im Homey App Store bleibt Handarbeit.
-# - Die Integration für Home Assistant (homeassistant/) bekommt das Archiv ablago.zip am Release (Job „homeassistant“).
 name: Release
 
 on:
@@ -28,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag_homey: ${{ steps.anlegen.outputs.tag_homey }}
-      tag_homeassistant: ${{ steps.anlegen.outputs.tag_homeassistant }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,31 +104,3 @@ jobs:
     # HOMEY_PAT darf als Secret der Umgebung homey-app-store oder des Repositorys liegen; ein aufgerufener Workflow
     # sieht Secrets des Repositorys nur, wenn sie weitergereicht werden.
     secrets: inherit
-
-  # Integration für Home Assistant: das Archiv ablago.zip ans neue Release homeassistant-v… hängen. Es enthält den
-  # Ordner custom_components/ablago und dient der Installation von Hand (homeassistant/README.md).
-  homeassistant:
-    name: Home Assistant – Archiv am Release
-    needs: release
-    if: needs.release.outputs.tag_homeassistant != ''
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/tags/${{ needs.release.outputs.tag_homeassistant }}
-          persist-credentials: false
-      - name: ablago.zip bauen und anhängen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release.outputs.tag_homeassistant }}
-        run: |
-          cd homeassistant/custom_components
-          zip -r -X ../../ablago.zip ablago -x '*/__pycache__/*'
-          cd ../..
-          unzip -l ablago.zip | tail -n +1
-          test "$(unzip -p ablago.zip ablago/manifest.json | jq -r .version)" = "${TAG#homeassistant-v}" || { echo "::error::manifest.json passt nicht zu $TAG"; exit 1; }
-          gh release upload "$TAG" ablago.zip
-          echo "ablago.zip hängt am Release $TAG." >> "$GITHUB_STEP_SUMMARY"

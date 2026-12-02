@@ -73,3 +73,103 @@ class Gesundheit:
             zustand=str(daten.get("zustand") or ("laeuft" if daten.get("ok") is True else "unbekannt")),
             seit=_zeitpunkt(daten.get("seit")),
         )
+
+
+def _text(daten: dict[str, Any], schluessel: str) -> str:
+    wert: Any = daten.get(schluessel)
+    if not isinstance(wert, str):
+        raise ValueError(f"Feld {schluessel!r} ist kein Text: {wert!r}")
+    return wert
+
+
+@dataclass(frozen=True, slots=True)
+class Paketstand:
+    """Ein installiertes Paket im Betriebszustand."""
+
+    id: str
+    name: str
+    #: Installierte Version.
+    version: str
+    #: Katalog, aus dem das Paket stammt – dort steht die neueste Version; None bei hochgeladenen Paketen.
+    katalog: str | None
+
+    @classmethod
+    def from_api(cls, daten: dict[str, Any]) -> Paketstand:
+        katalog = daten.get("katalog")
+        return cls(
+            id=_text(daten, "id"),
+            name=str(daten.get("name") or daten.get("id")),
+            version=_text(daten, "version"),
+            katalog=katalog if isinstance(katalog, str) and katalog else None,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Sicherungsstand:
+    """Zustand der Sicherung im Betriebszustand."""
+
+    #: „ok“, „zu-alt“, „fehlgeschlagen“ oder „keine“ (neuere Ablago-Fassungen dürfen weitere Werte schicken).
+    zustand: str
+    #: Ende der letzten erfolgreichen Sicherung.
+    letzte_erfolgreiche: datetime | None
+
+    @classmethod
+    def from_api(cls, daten: dict[str, Any]) -> Sicherungsstand:
+        return cls(zustand=_text(daten, "zustand"), letzte_erfolgreiche=_zeitpunkt(daten.get("letzteErfolgreiche")))
+
+
+@dataclass(frozen=True, slots=True)
+class Warnung:
+    """Eine Meldungsart der Werkbank-Übersicht: fester Code, Stufe und wie oft sie gerade ansteht."""
+
+    #: Fester Code ohne Ids und Namen, z. B. „sicherung.fehler“ oder „mail“.
+    code: str
+    #: „kritisch“ (rot), „warnung“ (gelb) oder „hinweis“.
+    stufe: str
+    anzahl: int
+
+    @classmethod
+    def from_api(cls, daten: dict[str, Any]) -> Warnung:
+        return cls(code=_text(daten, "code"), stufe=_text(daten, "stufe"), anzahl=_ganzzahl(daten, "anzahl"))
+
+
+@dataclass(frozen=True, slots=True)
+class Betriebszustand:
+    """Wie es um eine Ablago steht, wie es `GET /api/v1/betrieb/zustand` liefert – nur Codes und Zahlen.
+
+    Braucht einen Schlüssel der Stufe „Betriebszustand“ (motom001/dms#1822). ``pakete`` und ``sicherung`` sind None,
+    wenn die Person diese Bereiche nicht verwaltet.
+    """
+
+    #: Installierte Version von Ablago.
+    version: str
+    pakete: tuple[Paketstand, ...] | None
+    sicherung: Sicherungsstand | None
+    #: Offene Meldungen der Werkbank-Übersicht je Stufe (bewusst akzeptierte zählen nicht).
+    kritisch: int
+    warnungen: int
+    hinweise: int
+    codes: tuple[Warnung, ...]
+
+    @classmethod
+    def from_api(cls, daten: dict[str, Any]) -> Betriebszustand:
+        ablago = daten.get("ablago")
+        if not isinstance(ablago, dict):
+            raise ValueError("Feld 'ablago' fehlt")
+        pakete = daten.get("pakete")
+        sicherung = daten.get("sicherung")
+        warnungen = daten.get("warnungen")
+        if not isinstance(warnungen, dict):
+            raise ValueError("Feld 'warnungen' fehlt")
+        codes = warnungen.get("codes") or []
+        return cls(
+            version=_text(ablago, "version"),
+            pakete=tuple(Paketstand.from_api(p) for p in pakete if isinstance(p, dict))
+            if isinstance(pakete, list)
+            else None,
+            sicherung=Sicherungsstand.from_api(sicherung) if isinstance(sicherung, dict) else None,
+            kritisch=_ganzzahl(warnungen, "kritisch"),
+            warnungen=_ganzzahl(warnungen, "warnung"),
+            hinweise=_ganzzahl(warnungen, "hinweis"),
+            codes=tuple(Warnung.from_api(c) for c in codes if isinstance(c, dict)) if isinstance(codes, list) else (),
+        )

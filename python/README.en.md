@@ -29,17 +29,18 @@ asyncio.run(main())
 
 Create the key in Ablago under **My account → Security → API keys**. For the counters, the level **“counters only”** is enough – do not use a higher one than needed.
 
-Names follow the Ablago API, which is German: `zaehler` = counters, `neue_post` = new mail, `zu_erledigen` = to do, `ueberfaellig` = overdue, `gesundheit` = health.
+Names follow the Ablago API, which is German: `zaehler` = counters, `neue_post` = new mail, `zu_erledigen` = to do, `ueberfaellig` = overdue, `gesundheit` = health, `betriebszustand` = system status.
 
 ## Two layers
 
 | Part | What | Dependencies |
 | --- | --- | --- |
-| `ablago` | **Convenience layer**, hand-written: `AblagoClient` with `zaehler()` and `gesundheit()`, clear errors | `aiohttp` |
+| `ablago` | **Convenience layer**, hand-written: `AblagoClient` with `zaehler()`, `betriebszustand()` and `gesundheit()`, clear errors | `aiohttp` |
 | `ablago.api` | **Complete API**, generated from Ablago’s API description: one function per route (sync and async), one typed class per object | `httpx2`, `attrs` (extra `[api]`) |
 
 - `AblagoClient(address, api_key=None, *, session=None, verify_ssl=True, timeout=10)`. A session you pass in (e.g. Home Assistant’s) stays open after `close()`.
 - `await client.zaehler()` → `Zaehlerstand(neue_post, zu_erledigen, ueberfaellig, stand, geaendert)`, with ETag/304: unchanged counters cost almost nothing.
+- `await client.betriebszustand()` → `Betriebszustand(version, pakete, sicherung, kritisch, warnungen, hinweise, codes)`: versions, backup and the warnings of the workbench overview as codes. Needs a key of the level “system status” (Ablago 0.349 and later, [motom001/dms#1822](https://github.com/motom001/dms/issues/1822)); other keys get `AblagoAuthError` with `status` 403. Whether newer versions exist you ask yourself: Ablago on GitHub, packages in the catalog under `Paketstand.katalog`.
 - `await client.gesundheit()` → `Gesundheit(ok, zustand, seit)`, no key needed, never reveals the version.
 - Redirects are not followed, so the key never goes to another address.
 

@@ -13,7 +13,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 from .client import AblagoClient
 from .exceptions import AblagoAuthError, AblagoConnectionError, AblagoError, AblagoSSLError
-from .models import Gesundheit, Zaehlerstand
+from .models import Betriebszustand, Gesundheit, Paketstand, Sicherungsstand, Warnung, Zaehlerstand
 
 try:
     __version__ = version("ablago")
@@ -26,7 +26,11 @@ __all__ = [
     "AblagoConnectionError",
     "AblagoError",
     "AblagoSSLError",
+    "Betriebszustand",
     "Gesundheit",
+    "Paketstand",
+    "Sicherungsstand",
+    "Warnung",
     "Zaehlerstand",
     "__version__",
 ]

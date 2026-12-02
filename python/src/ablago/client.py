@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import aiohttp
 
 from .exceptions import AblagoAuthError, AblagoConnectionError, AblagoError, AblagoSSLError
-from .models import Gesundheit, Zaehlerstand
+from .models import Betriebszustand, Gesundheit, Zaehlerstand
 
 STANDARD_ZEITGRENZE = 10.0
 
@@ -56,6 +56,9 @@ class AblagoClient:
         # Letzter ETag und Stand: Bei 304 liefert zaehler() den letzten Stand ohne neue Übertragung.
         self._etag: str | None = None
         self._letzter_stand: Zaehlerstand | None = None
+        # Ebenso für betriebszustand().
+        self._etag_betrieb: str | None = None
+        self._letzter_betrieb: Betriebszustand | None = None
 
     # ---------- Lebensdauer ----------
 
@@ -109,6 +112,32 @@ class AblagoClient:
         self._etag = antwort_koepfe.get("etag")
         self._letzter_stand = stand
         return stand
+
+    async def betriebszustand(self) -> Betriebszustand:
+        """Version von Ablago und der Pakete, Sicherung und Warnungen der Werkbank-Übersicht, nur Codes und Zahlen.
+
+        Braucht einen Schlüssel der Stufe „Betriebszustand“ (motom001/dms#1822); andere Schlüssel bekommen
+        :class:`AblagoAuthError` mit ``status`` 403. Ob es neuere Versionen gibt, sagt Ablago nicht – das fragt der
+        Aufrufer selbst (Ablago bei GitHub, Pakete im Katalog unter ``katalog``). Mit ETag wie :meth:`zaehler`.
+        """
+        if not self._api_key:
+            raise AblagoAuthError("Für den Betriebszustand braucht es einen API-Schlüssel")
+        koepfe = {"Authorization": f"Bearer {self._api_key}"}
+        if self._etag_betrieb and self._letzter_betrieb is not None:
+            koepfe["If-None-Match"] = self._etag_betrieb
+        status, daten, antwort_koepfe = await self._anfrage("GET", "/api/v1/betrieb/zustand", koepfe)
+        if status == 304 and self._letzter_betrieb is not None:
+            return self._letzter_betrieb
+        self._pruefe_status(status, daten)
+        if not isinstance(daten, dict):
+            raise AblagoError("Ablago hat keine lesbare Antwort geschickt", status=status)
+        try:
+            zustand = Betriebszustand.from_api(daten)
+        except ValueError as fehler:
+            raise AblagoError(f"Antwort von Ablago passt nicht: {fehler}", status=status) from None
+        self._etag_betrieb = antwort_koepfe.get("etag")
+        self._letzter_betrieb = zustand
+        return zustand
 
     async def gesundheit(self) -> Gesundheit:
         """Läuft Ablago, antwortet die Datenbank? Braucht keinen Schlüssel und verrät keine Version.

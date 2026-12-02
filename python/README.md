@@ -33,12 +33,13 @@ Den Schlüssel legst du in Ablago unter **Mein Konto → Sicherheit → API-Schl
 
 | Teil | Was | Abhängigkeiten |
 | --- | --- | --- |
-| `ablago` | **Handschicht**, von Hand geschrieben: `AblagoClient` mit `zaehler()` und `gesundheit()`, verständliche Fehler | `aiohttp` |
+| `ablago` | **Handschicht**, von Hand geschrieben: `AblagoClient` mit `zaehler()`, `betriebszustand()` und `gesundheit()`, verständliche Fehler | `aiohttp` |
 | `ablago.api` | **Vollständige API**, erzeugt aus der API-Beschreibung von Ablago: jede Route eine Funktion (synchron und asynchron), jedes Objekt eine typisierte Klasse | `httpx2`, `attrs` (Zusatz `[api]`) |
 
 **Handschicht**
 - `AblagoClient(adresse, api_key=None, *, session=None, verify_ssl=True, timeout=10)`. Mit einer eigenen `aiohttp.ClientSession` (etwa der von Home Assistant) bleibt diese nach `close()` offen.
 - `await client.zaehler()` → `Zaehlerstand(neue_post, zu_erledigen, ueberfaellig, stand, geaendert)`. Der Client schickt den ETag des letzten Abrufs mit; hat sich nichts geändert, antwortet Ablago mit 304, und du bekommst den letzten Stand ohne neue Übertragung.
+- `await client.betriebszustand()` → `Betriebszustand(version, pakete, sicherung, kritisch, warnungen, hinweise, codes)`. Braucht einen Schlüssel der Stufe „Betriebszustand“ (ab Ablago 0.349, [motom001/dms#1822](https://github.com/motom001/dms/issues/1822)); andere Schlüssel bekommen `AblagoAuthError` mit `status` 403. Nur Codes und Zahlen, mit ETag wie beim Zähler. Ob es neuere Versionen gibt, fragst du selbst: Ablago bei GitHub, Pakete im Katalog unter `Paketstand.katalog`.
 - `await client.gesundheit()` → `Gesundheit(ok, zustand, seit)`. Ohne Schlüssel, verrät keine Version. „Ablago läuft, aber die Datenbank nicht“ ist eine Antwort (`ok=False`), kein Fehler.
 - Umleitungen folgt der Client nicht, damit der Schlüssel nie an eine andere Adresse geht.
 

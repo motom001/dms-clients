@@ -16,11 +16,33 @@ from ablago import (
     AblagoConnectionError,
     AblagoError,
     AblagoSSLError,
+    Betriebszustand,
     Gesundheit,
+    Paketstand,
+    Sicherungsstand,
+    Warnung,
     Zaehlerstand,
 )
 
 SCHLUESSEL = "dms_probe"
+BETRIEB_SCHLUESSEL = "dms_betrieb"
+BETRIEB = {
+    "ablago": {"version": "0.349.0"},
+    "pakete": [
+        {"id": "rechnungen", "name": "Rechnungen", "version": "1.4.0", "katalog": "https://katalog.example.org/k.json"},
+        {"id": "eigen", "name": "Eigenes", "version": "0.1.0", "katalog": None, "neu": "wird übergangen"},
+    ],
+    "sicherung": {"zustand": "ok", "letzteErfolgreiche": "2026-12-02T03:00:12.000Z"},
+    "warnungen": {
+        "kritisch": 1,
+        "warnung": 2,
+        "hinweis": 0,
+        "codes": [
+            {"code": "sicherung.fehler", "stufe": "kritisch", "anzahl": 1},
+            {"code": "mail", "stufe": "warnung", "anzahl": 2},
+        ],
+    },
+}
 STAND = {"neuePost": 2, "zuErledigen": 5, "ueberfaellig": 1, "stand": 42, "geaendert": "2026-11-03T07:15:00.000Z"}
 
 
@@ -33,6 +55,7 @@ class Nachbau:
         self.gesundheit: tuple[int, dict] = (200, {"ok": True, "zustand": "laeuft", "stand": "x"})
         self.zaehler_status: int | None = None
         self.verzoegerung = 0.0
+        self.betrieb: dict = dict(BETRIEB)
 
     async def ich_zaehler(self, anfrage: web.Request) -> web.StreamResponse:
         self.anfragen.append(anfrage)
@@ -47,6 +70,17 @@ class Nachbau:
             return web.Response(status=304, headers={"ETag": etag})
         return web.json_response(self.zaehler, headers={"ETag": etag})
 
+    async def betrieb_zustand(self, anfrage: web.Request) -> web.StreamResponse:
+        self.anfragen.append(anfrage)
+        if anfrage.headers.get("Authorization") == f"Bearer {SCHLUESSEL}":
+            return web.json_response({"fehler": "Nur mit einem Schlüssel der Stufe „Betriebszustand“"}, status=403)
+        if anfrage.headers.get("Authorization") != f"Bearer {BETRIEB_SCHLUESSEL}":
+            return web.json_response({"fehler": "Schlüssel ungültig"}, status=401)
+        etag = f'"{len(str(self.betrieb))}"'
+        if anfrage.headers.get("If-None-Match") == etag:
+            return web.Response(status=304, headers={"ETag": etag})
+        return web.json_response(self.betrieb, headers={"ETag": etag})
+
     async def gesundheit_route(self, anfrage: web.Request) -> web.StreamResponse:
         self.anfragen.append(anfrage)
         status, daten = self.gesundheit
@@ -59,6 +93,7 @@ async def nachbau() -> AsyncIterator[tuple[Nachbau, str]]:
     app = web.Application()
     app.router.add_get("/api/v1/ich/zaehler", n.ich_zaehler)
     app.router.add_get("/api/gesundheit", n.gesundheit_route)
+    app.router.add_get("/api/v1/betrieb/zustand", n.betrieb_zustand)
 
     async def umleiten(_: web.Request) -> web.StreamResponse:
         raise web.HTTPFound("https://example.org/")
@@ -208,3 +243,45 @@ async def test_eigene_sitzung_bleibt_offen(nachbau: tuple[Nachbau, str]) -> None
         async with AblagoClient(nachbau[1], api_key=SCHLUESSEL, session=sitzung) as c:
             await c.zaehler()
         assert not sitzung.closed
+
+
+async def test_betriebszustand(nachbau: tuple[Nachbau, str], client: Fabrik) -> None:
+    n, _ = nachbau
+    c = client(api_key=BETRIEB_SCHLUESSEL)
+    z = await c.betriebszustand()
+    assert z == Betriebszustand(
+        version="0.349.0",
+        pakete=(
+            Paketstand("rechnungen", "Rechnungen", "1.4.0", "https://katalog.example.org/k.json"),
+            Paketstand("eigen", "Eigenes", "0.1.0", None),
+        ),
+        sicherung=Sicherungsstand("ok", datetime(2026, 12, 2, 3, 0, 12, tzinfo=UTC)),
+        kritisch=1,
+        warnungen=2,
+        hinweise=0,
+        codes=(Warnung("sicherung.fehler", "kritisch", 1), Warnung("mail", "warnung", 2)),
+    )
+    # Zweiter Abruf mit ETag: 304, derselbe Stand.
+    assert await c.betriebszustand() == z
+    assert n.anfragen[-1].headers.get("If-None-Match")
+
+
+async def test_betriebszustand_ohne_bereiche(nachbau: tuple[Nachbau, str], client: Fabrik) -> None:
+    n, _ = nachbau
+    n.betrieb = {**BETRIEB, "pakete": None, "sicherung": None}
+    z = await client(api_key=BETRIEB_SCHLUESSEL).betriebszustand()
+    assert z.pakete is None
+    assert z.sicherung is None
+
+
+async def test_betriebszustand_anderer_schluessel_403(client: Fabrik) -> None:
+    with pytest.raises(AblagoAuthError) as fehler:
+        await client().betriebszustand()
+    assert fehler.value.status == 403
+
+
+async def test_betriebszustand_kaputt(nachbau: tuple[Nachbau, str], client: Fabrik) -> None:
+    n, _ = nachbau
+    n.betrieb = {"ablago": {}}
+    with pytest.raises(AblagoError):
+        await client(api_key=BETRIEB_SCHLUESSEL).betriebszustand()

@@ -2,6 +2,10 @@
 
 Änderungen des Python-Clients `ablago` je Version. Ein Release bekommt den Tag `python-v<version>` und landet auf [PyPI](https://pypi.org/project/ablago/).
 
+## 0.3.0
+
+**Neu:** `AblagoClient.betriebszustand()` mit `Betriebszustand`, `Paketstand`, `Sicherungsstand` und `Warnung` – Version von Ablago und der Pakete, Sicherung und Warnungen der Werkbank-Übersicht als Codes (`GET /api/v1/betrieb/zustand`, ab Ablago 0.349, motom001/dms#1822). Braucht einen Schlüssel der Stufe „Betriebszustand“. Für das Gerät „Ablago · System“ in Home Assistant (dms-clients#54). Es fällt nichts weg.
+
 ## 0.2.0
 
 API von Ablago 0.304.3 (automatischer Abgleich). Es fällt nichts weg.

@@ -34,7 +34,7 @@ Alle Clients sollen aussehen und sich bedienen wie Ablago selbst und wie die and
   | `ueberfaellig` | Überfällig | offene Fristen, Erinnerungen und Aufgaben mit Datum vor heute |
 
   Auslöser heißen „Neue Post angekommen“, „Neue Aufgabe zu erledigen“, „Etwas ist überfällig“. „Anstehend“ gibt es in Ablago nicht mehr ([dms#725](https://github.com/motom001/dms/issues/725)); `anstehend` nicht lesen, kein eigenes Zeitfenster wie „in 7 Tagen“. Unbekannte Felder der Antwort übergehen.
-- **Wege so, wie man klickt:** „Klick oben rechts auf deinen Namen → Mein Konto → Sicherheit → API-Schlüssel“, danach kurz „Mein Konto → Sicherheit → API-Schlüssel“. Immer „→“, nie „>“, nie „Profil →“.
+- **Wege so, wie man klickt:** „Klick oben rechts auf deinen Namen → Mein Konto → Schnittstellen → API-Schlüssel“, danach kurz „Mein Konto → Schnittstellen → API-Schlüssel“. Immer „→“, nie „>“, nie „Profil →“.
 - **Stufen** immer in Anführungszeichen: „nur Zähler“, „nur lesen“, „lesen und schreiben“.
 - **Englisch:** Solange Ablago nur Deutsch spricht, stehen Begriffe der Oberfläche auf Deutsch in Anführungszeichen, beim ersten Vorkommen mit Übersetzung in Klammern: "nur Zähler" (counts only).
 - **Symbole aus [Lucide](https://lucide.dev), dieselben Formen wie in der Oberfläche von Ablago** (`web/src/Symbol.tsx` im Repository `dms`, ISC-Lizenz; nur die Formen kopieren, Lizenzhinweis in `NOTICE`). Neue Post `inbox`, Zu erledigen `list-checks`, Überfällig `triangle-alert`. Lässt eine Plattform nur ihren eigenen Satz zu, das nächstliegende Symbol.

@@ -34,7 +34,7 @@ All clients should look and work like Ablago itself and like the other clients.
   | `ueberfaellig` | Überfällig | Overdue |
 
   Triggers are called "New mail arrived", "New to-do", "Something is overdue" (German: „Neue Post angekommen“, „Neue Aufgabe zu erledigen“, „Etwas ist überfällig“). Ablago no longer has "Anstehend" ([dms#725](https://github.com/motom001/dms/issues/725)); do not read `anstehend`, no time window of your own such as "in 7 days". Ignore unknown fields in the response.
-- **Describe paths the way you click:** "click your name at the top right → "Mein Konto" (my account) → "Sicherheit" (security) → "API-Schlüssel" (API keys)". Always "→", never ">", never "Profil →".
+- **Describe paths the way you click:** "click your name at the top right → "Mein Konto" (my account) → "Schnittstellen" (connections) → "API-Schlüssel" (API keys)". Always "→", never ">", never "Profil →".
 - **English:** as long as Ablago only speaks German, interface terms stay German in quotation marks, with a translation in brackets the first time: "nur Zähler" (counts only).
 - **Icons from [Lucide](https://lucide.dev), the same shapes as in the Ablago interface** (`web/src/Symbol.tsx` in the `dms` repository, ISC license; copy only the shapes, license notice in `NOTICE`). New mail `inbox`, To do `list-checks`, Overdue `triangle-alert`. If a platform only allows its own set, use the closest icon.
 - **Logo and colours** only from the `marke/` folder in the [dms-website](https://github.com/motom001/dms-website) repository. The app icon is always the logo, never a custom drawing.

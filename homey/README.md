@@ -14,7 +14,7 @@ App für **Homey Pro**: Neue Post, Aufgaben und Überfälliges aus [Ablago](http
 
 ## Welcher Schlüssel? Stufe „nur Zähler“
 
-Die App braucht einen **API-Schlüssel mit der Stufe „nur Zähler“**. Den legst du in Ablago an: **Klick oben rechts auf deinen Namen → Mein Konto → Sicherheit → API-Schlüssel**.
+Die App braucht einen **API-Schlüssel mit der Stufe „nur Zähler“**. Den legst du in Ablago an: **Klick oben rechts auf deinen Namen → Mein Konto → Schnittstellen → API-Schlüssel**.
 
 - **Warum diese Stufe:** Ein Schlüssel „nur Zähler“ ruft nur `GET /api/v1/ich/zaehler` auf und bekommt dort nur Zahlen – keine Titel, Absender, Namen oder Dokumente. Alles andere beantwortet Ablago mit `403`. Geht der Schlüssel verloren (etwa mit einer Sicherung des Homey), erfährt jemand höchstens, wie viel Post und Aufgaben du hast.
 - **„nur lesen“** funktioniert auch; das Gerät zeigt dann den Hinweis, dass „nur Zähler“ genügt.
@@ -23,7 +23,7 @@ Die App braucht einen **API-Schlüssel mit der Stufe „nur Zähler“**. Den le
 
 ## Einrichten
 
-1. In Ablago als die Person anmelden, deren Zahlen Homey zeigen soll, und unter **Mein Konto → Sicherheit → API-Schlüssel** einen Schlüssel mit der Stufe **„nur Zähler“** anlegen, z. B. „Homey“. Den Schlüssel gleich kopieren – er ist nur einmal ganz zu sehen.
+1. In Ablago als die Person anmelden, deren Zahlen Homey zeigen soll, und unter **Mein Konto → Schnittstellen → API-Schlüssel** einen Schlüssel mit der Stufe **„nur Zähler“** anlegen, z. B. „Homey“. Den Schlüssel gleich kopieren – er ist nur einmal ganz zu sehen.
 2. In der Homey-App **Gerät hinzufügen → Ablago** wählen.
 3. **Adresse von Ablago** und **API-Schlüssel** eintragen. Homey prüft die Verbindung sofort: Erst wenn Zahlen kommen und die Stufe passt, geht es weiter.
 4. Gerät „Ablago“ hinzufügen und bei Bedarf umbenennen, z. B. „Ablago Lena“.
@@ -32,7 +32,7 @@ Die App braucht einen **API-Schlüssel mit der Stufe „nur Zähler“**. Den le
 
 Adresse, Schlüssel und Abfrage-Abstand änderst du später in den **Einstellungen des Geräts**; auch dort prüft Homey die Verbindung vor dem Speichern. Ist der Schlüssel abgelaufen, geht auch **Reparieren**.
 
-Brauchst du den Schlüssel nicht mehr, löschst du ihn in Ablago unter **Mein Konto → Sicherheit → API-Schlüssel**; das Gerät meldet dann „Der API-Schlüssel ist ungültig, gelöscht oder abgelaufen“.
+Brauchst du den Schlüssel nicht mehr, löschst du ihn in Ablago unter **Mein Konto → Schnittstellen → API-Schlüssel**; das Gerät meldet dann „Der API-Schlüssel ist ungültig, gelöscht oder abgelaufen“.
 
 ## Werte und Flow-Karten
 

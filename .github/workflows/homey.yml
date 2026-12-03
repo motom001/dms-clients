@@ -10,6 +10,12 @@ on:
   push:
     branches: [main]
 
+# Überholte Läufe abbrechen (motom001/dms#1753): Ein neuer Push auf einen PR-Branch bricht den vorigen Lauf ab.
+# Außerhalb von PRs je Lauf eine eigene Gruppe: Auf main und Tags bricht nichts ab und nichts wartet.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

@@ -3,7 +3,7 @@
   "info": {
     "title": "Ablago API",
     "version": "1",
-    "description": "Schnittstelle von Ablago, selbst gehostet. Anmeldung mit einem API-Schlüssel aus dem Profil: `Authorization: Bearer dms_…`. Ein Schlüssel hat höchstens die Rechte seines Benutzers; Schlüssel „nur lesen“ erlauben nur GET und die Merker gesehen/ausgeblendet unter /entdecken (#1307), Schlüssel „nur Zähler“ nur GET /ich/zaehler (alles andere 403). Diese Beschreibung entsteht aus der installierten Version. Übergänge bis 1.0.0: Post mit von/an statt absender/fuer (#1042, siehe Werte).",
+    "description": "Schnittstelle von Ablago, selbst gehostet. Anmeldung mit einem API-Schlüssel aus dem Profil: `Authorization: Bearer dms_…`. Ein Schlüssel hat höchstens die Rechte seines Benutzers; Schlüssel „nur lesen“ erlauben nur GET und die Merker gesehen/ausgeblendet unter /entdecken (#1307), Schlüssel „nur Zähler“ nur GET /ich/zaehler, Schlüssel „Betriebszustand“ nur GET /betrieb/zustand (alles andere 403). Diese Beschreibung entsteht aus der installierten Version. Übergänge bis 1.0.0: Post mit von/an statt absender/fuer (#1042, siehe Werte).",
     "license": {
       "name": "Apache-2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0"
@@ -106,6 +106,70 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Zaehlerstand"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Stand der Zahlen; mit If-None-Match zurückschicken",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Nichts geändert: If-None-Match passt zum aktuellen ETag; ohne Inhalt"
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Nur bei Anmeldung mit Sitzung: Zwei-Faktor-Anmeldung ist vorgeschrieben, aber noch nicht eingerichtet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betrieb/zustand": {
+      "get": {
+        "tags": [
+          "Betrieb"
+        ],
+        "summary": "Betriebszustand: Version, Pakete, Sicherung, Warnungen (nur Codes und Zahlen)",
+        "description": "Für Hausautomatisierung und Monitoring (#1822). Nur mit einem Schlüssel der Stufe „Betriebszustand“ (betrieb), den nur anlegt, wer in der Werkbank etwas verwaltet – und nur mit frischer Anmeldung; andere Schlüssel bekommen 403. Die Bereiche gelten bei jeder Abfrage neu, der Schlüssel bekommt nie Verwaltungsrechte: pakete nur mit dem Bereich Pakete, sicherung nur mit dem Bereich Sicherung (sonst null), warnungen nur aus den eigenen Bereichen wie die Übersicht der Werkbank, ohne bewusst akzeptierte. Verwaltet die Person nichts mehr, kommt 403. Kein freier Text: warnungen nennt je Code (z. B. sicherung.fehler, mail, postfach.abgelaufen) die Stufe (kritisch, warnung, hinweis) und die Anzahl. Ablago fragt dafür nicht nach außen: Ob es eine neuere Version gibt, fragt der Client selbst – Ablago unter den Releases auf GitHub, Pakete im Katalog unter katalog (null bei hochgeladenen Paketen). Die Antwort trägt ein ETag: Mit If-None-Match und gleichem ETag kommt 304 ohne Inhalt.",
+        "operationId": "getBetriebZustand",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag des letzten Abrufs; passt es, kommt 304 ohne Inhalt",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Betriebszustand"
                 }
               }
             },
@@ -4156,7 +4220,7 @@
           "Ablage"
         ],
         "summary": "Mappentyp für Dokumente vorschlagen („Wohin gehört das?“)",
-        "description": "Klassifizieren mehrstufig (#939): Für die Dokumente (höchstens 10, Lesen nötig) ein Vorschlag aus allen Wegen – Pakete mit dms:klassifizieren (Sprachmodell: nur ein Paket mit Netz, das in der Werkbank als Standard für „Aus Dokument ausfüllen“ gewählt und dessen Datenabfluss bestätigt ist; Ähnlichkeit: ein Paket ohne Netz mit dms:vektoren), der Name eines Mappentyps als Überschrift im Text und der Abgleich über „Zum Wiederfinden nutzen“. In Frage kommen nur Mappentypen mit „Kann aus Post angelegt werden“, in denen der Benutzer anlegen darf; an Pakete gehen davon nur die für KI-Dienste zugelassenen, mit Name, Kurzbeschreibung und „Woran man ihn erkennt“, dazu der Anfang des Texts (höchstens 6.000 Zeichen) – nie Mappen. Jede Antwort eines Pakets ist gegen ein festes JSON Schema geprüft: nur angebotene Typen, Sicherheit 0–1, ein Zitat nur, wenn es im Dokument steht; Ungültiges fällt mit Hinweis in wege weg. vorschlag ist der beste Typ ab Sicherheit 0,3 (sonst null), typen bis zu drei mit Belegen. Nichts wird gespeichert. Danach füllt POST /typen/{id}/vorschlaege die Felder des gewählten Typs; wechselt der Benutzer den Typ, genügt dieser Aufruf.",
+        "description": "Klassifizieren mehrstufig (#939): Für die Dokumente (höchstens 10, Lesen nötig) ein Vorschlag aus allen Wegen – Pakete mit dms:klassifizieren (Sprachmodell: nur ein Paket mit Netz, das in der Werkbank als Standard für „Aus Dokument ausfüllen“ gewählt und dessen Datenabfluss bestätigt ist; Ähnlichkeit: ein Paket ohne Netz mit dms:vektoren), der Name eines Mappentyps als Überschrift im Text und der Abgleich über „Zum Wiederfinden nutzen“. In Frage kommen nur Mappentypen mit „Kann aus Post angelegt werden“, in denen der Benutzer anlegen darf; an Pakete gehen davon nur die für KI-Dienste zugelassenen, mit Name, Kurzbeschreibung und „Woran man ihn erkennt“, dazu der Anfang des Texts (höchstens 6.000 Zeichen) – nie Mappen. Jede Antwort eines Pakets ist gegen ein festes JSON Schema geprüft: nur angebotene Typen, Sicherheit 0–1, ein Zitat nur, wenn es im Dokument steht; Ungültiges fällt mit Hinweis in wege weg. vorschlag ist der beste Typ ab der Schwelle (schwelle, Vorgabe 0,3, in der Werkbank im Expertenmodus einstellbar; sonst null), typen bis zu drei mit Belegen, gruende je möglichem Typ, was fehlte (#1645). Nichts wird gespeichert. Danach füllt POST /typen/{id}/vorschlaege die Felder des gewählten Typs; wechselt der Benutzer den Typ, genügt dieser Aufruf.",
         "operationId": "postKlassifizieren",
         "requestBody": {
           "required": true,
@@ -5256,6 +5320,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TextGesetzt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Eingaben ungültig (details: Prüfergebnis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/typen/{id}/angebote/{paket}/{angebot}": {
+      "post": {
+        "tags": [
+          "Ablage"
+        ],
+        "summary": "Angebot eines Pakets beim Ausfüllen abrufen",
+        "description": "Ruft ein Angebot aus TypVorschlaege.angebote ab (#1724): Ablago prüft wieder Recht (mit mappe Bearbeiten, sonst Anlegen im Typ), Lesen am Dokument, den passenden Code (aus den gemerkten Codes des Dokuments, #1723), das Paket (installiert, nicht angehalten, läuft) und die Freigabe für Dienste im Netz (#796), und ruft das Paket als Paket-Aktion mit Zeitgrenze auf (dms:angebot, Netz nur zu den angemeldeten Adressen). Antwort: Vorschläge wie bei POST /typen/{id}/vorschlaege mit Fundstelle „abgerufen über …“; Verweise löst Ablago selbst über Felder mit eindeutig auf (sonst neu = „mit diesen Angaben anlegen“), nie als Id vom Paket. Schickt das Paket einen Dialog (höchstens zwei), kommen lauf, schritt und dialog – dann denselben Aufruf mit lauf und antworten wiederholen. Gespeichert wird nichts. 404 ohne passendes Angebot, 429 wenn schon ein Abruf läuft, 502/503 bei einem Fehler des Pakets (Meldung mit Grund). Kein Abruf im Hintergrund; nie für Pakete selbst (403).",
+        "operationId": "postTypenMitidAngeboteMitpaketMitangebot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id des Mappentyps (UUID)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paket",
+            "in": "path",
+            "required": true,
+            "description": "Id des Pakets",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "angebot",
+            "in": "path",
+            "required": true,
+            "description": "Schlüssel des Angebots",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AngebotEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AngebotErgebnis"
                 }
               }
             }
@@ -7497,7 +7662,7 @@
           "Dokumente"
         ],
         "summary": "Seite als Graustufenbild (PGM) oder Farbbild (PPM)",
-        "description": "Für eine Texterkennung im Paket (#338): die Seite eines PDFs als PGM (8 Bit, „P5 Breite Höhe 255“, danach die Bildpunkte). Mit `farbe=1` (#716) als Farbbild PPM („P6 Breite Höhe 255“, je Bildpunkt 3 Bytes R, G, B), z. B. für die Archivfassung (PDF/A); gleiche Grenzen. Seit 0.133.0 (#458) auch JPEG und PNG: Seite 1 in Originalgröße (dpi zählt dort nicht). Seit 0.137.0 (#577) für andere Dateitypen die Seiten ihrer umgewandelten Fassung. 404, wenn es die Seite nicht gibt; 422 für andere Dateitypen ohne Fassung oder zu große Seiten. Mit API-Schlüssel eines Menschen gilt der Abruf als Herausgeben (#799): Exportrecht E nötig; gilt ein Stempel (Pflicht des Mappentyps oder Stempel-Parameter), entsteht das Bild aus der gestempelten Kopie (Bilder und umgewandelte Dateien dabei als PDF-Seite). Pakete bekommen die Seiten, wie sie abgelegt sind.",
+        "description": "Für eine Texterkennung im Paket (#338): die Seite eines PDFs als PGM (8 Bit, „P5 Breite Höhe 255“, danach die Bildpunkte). Mit `farbe=1` (#716) als Farbbild PPM („P6 Breite Höhe 255“, je Bildpunkt 3 Bytes R, G, B), z. B. für die Archivfassung (PDF/A); gleiche Grenzen. Seit 0.133.0 (#458) auch JPEG und PNG: Seite 1 in Originalgröße (dpi zählt dort nicht); nennt die Bilddatei mehr als 300 dpi (Scan), kommt sie auf 300 dpi verkleinert (#1600), das Dokument trägt dann verkleinertDpi. Seit 0.137.0 (#577) für andere Dateitypen die Seiten ihrer umgewandelten Fassung. 404, wenn es die Seite nicht gibt; 422 für andere Dateitypen ohne Fassung oder zu große Seiten. Mit API-Schlüssel eines Menschen gilt der Abruf als Herausgeben (#799): Exportrecht E nötig; gilt ein Stempel (Pflicht des Mappentyps oder Stempel-Parameter), entsteht das Bild aus der gestempelten Kopie (Bilder und umgewandelte Dateien dabei als PDF-Seite). Pakete bekommen die Seiten, wie sie abgelegt sind.",
         "operationId": "getDokumenteMitidSeitenMitnrScan",
         "parameters": [
           {
@@ -8952,6 +9117,89 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Archivnummer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dokument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Eingaben ungültig (details: Prüfergebnis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dokumente/{id}/name": {
+      "put": {
+        "tags": [
+          "Dokumente"
+        ],
+        "summary": "Dokument umbenennen",
+        "description": "Umbenennen (#1594): Die Endung des bisherigen Namens bleibt – fehlt sie im neuen Namen, wird sie angehängt, eine andere kommt davor („Strom.txt“ zu einer PDF wird „Strom.txt.pdf“). Der Name vor der ersten Umbenennung bleibt als nameOriginal. Historie der Mappe. 422 bei leerem Namen; 409 im Archivmodus während der Aufbewahrungsfrist. Braucht Bearbeiten an der Mappe.",
+        "operationId": "putDokumenteMitidName",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id des Dokuments (UUID)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DokumentName"
               }
             }
           }
@@ -11551,6 +11799,14 @@
             "type": "boolean",
             "description": "Nur bei typ=betrag (#1035): negative Beträge erlaubt (Gutschrift, Erstattung). Fehlt = nein – dann gilt ≥ 0."
           },
+          "genauigkeit": {
+            "type": "string",
+            "enum": [
+              "tag",
+              "monat"
+            ],
+            "description": "Nur bei typ=datum (#1722, ab 0.336.0): monat – nur Monat und Jahr („nächste HU 04/2028“). Der Wert ist immer der Monatsletzte (JJJJ-MM-TT, z. B. 2028-04-30); beim Schreiben gilt auch JJJJ-MM oder ein Tag des Monats, gespeichert wird der Monatsletzte. Fehlt = tag (wie bisher)."
+          },
           "standard": {
             "oneOf": [
               {
@@ -11635,6 +11891,39 @@
               }
             }
           },
+          "ausDatum": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "datumFeld",
+              "zielFeld"
+            ],
+            "description": "Bei typ=referenz mit genau einem Zieltyp (#1648): aus einem Datumsfeld dieser Mappe ableiten – z. B. Steuerjahr aus „Bis“. datumFeld: Datumsfeld dieser Mappe; zielFeld: Feld des Zieltyps mit dem Jahr (Text oder Zahl wie „2012“, oder ein Datum im selben Jahr). Nur ein Vorschlag in der Oberfläche und bei „Aus Dokument ausfüllen“: genau eine passende Mappe wird vorgeschlagen, sonst „… anlegen“ angeboten. Speichern füllt nichts von selbst.",
+            "properties": {
+              "datumFeld": {
+                "type": "string"
+              },
+              "zielFeld": {
+                "type": "string"
+              }
+            }
+          },
+          "auswahlReihenfolge": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "feld"
+            ],
+            "description": "Bei typ=referenz (#1671): Reihenfolge der Auswahl in der Oberfläche – feld: ein Feld des Zieltyps, nach dem sich sortieren lässt (nur bei genau einem Zieltyp), oder _titel, _erstellt, _geaendert; absteigend: true für absteigend. Fehlt = Titel aufsteigend in natürlicher Reihenfolge (Zahlen als Zahlen). Beispiel Steuerjahr: { feld: jahr, absteigend: true }.",
+            "properties": {
+              "feld": {
+                "type": "string"
+              },
+              "absteigend": {
+                "type": "boolean"
+              }
+            }
+          },
           "vorbelegen": {
             "type": "array",
             "maxItems": 50,
@@ -11658,7 +11947,7 @@
           "erkennung": {
             "type": "object",
             "nullable": true,
-            "description": "Aus Dokument füllen (#336, #391; bis #938 „Für die Erkennung nutzen“); vorhanden = an. Nur bei Text, Langtext, Zahl, Betrag, Datum, Auswahl, Verweis, Zeitraum und Prozent. art: was im Feld steht (fehlt = aus Feldart und Bezeichnung), hinweis: Erkennungshinweis, z. B. „Muster 100-####“ (# = Ziffer).",
+            "description": "Aus Dokument füllen (#336, #391; bis #938 „Für die Erkennung nutzen“); vorhanden = an. Nur bei Text, Langtext, Zahl, Betrag, Datum, Auswahl, Verweis, Zeitraum und Prozent. art: was im Feld steht (fehlt = aus Feldart und Bezeichnung), hinweis: Erkennungshinweis, z. B. „Muster 100-####“ (# = Ziffer). art=code (#1723, Text und Langtext): der Inhalt eines QR-Codes oder Barcodes, den ein Paket mit dms:codes auf dem Dokument gelesen hat – nie aus dem Text.",
             "properties": {
               "art": {
                 "type": "string",
@@ -11684,12 +11973,56 @@
                   "zeitraum",
                   "prozent",
                   "verweis",
-                  "auswahl"
+                  "auswahl",
+                  "woerter",
+                  "code"
                 ]
               },
               "hinweis": {
                 "type": "string",
                 "maxLength": 300
+              },
+              "endeVon": {
+                "type": "string",
+                "description": "Nur am Datumsfeld für das Ende eines Zeitraums (#1646): Kennung des Datumsfelds für den Beginn. Steht im Dokument ein Zeitraum („vom 01.07.2012 – 31.07.2012“), bekommt der Beginn das erste und dieses Feld das zweite Datum. Fehlt = aus Kennung und Bezeichnung (Beginn/Ende, Von/Bis, Mietbeginn/Mietende …)."
+              },
+              "muster": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Nur mit art=code (#1723): regulärer Ausdruck, der auf den ganzen Inhalt passen muss, z. B. „https://www\\.kba-online\\.de/dub/#/zugriffsdaten/.+“ – mit denselben Grenzen wie das Prüfmuster an Textfeldern (höchstens 200 Zeichen, keine verschachtelten Wiederholungen, Inhalte bis 1000 Zeichen). Passen mehrere Codes, gewinnt der auf der früheren Seite; passt keiner, bleibt das Feld leer. Fehlt = jeder Code."
+              },
+              "codeart": {
+                "type": "string",
+                "pattern": "^[a-z0-9]{1,20}$",
+                "description": "Nur mit art=code (#1723): Art des Codes als kurzer Bezeichner, z. B. qr, ean13, itf, aztec – so, wie das Paket, das Codes liest, sie nennt. Fehlt = jede."
+              },
+              "woerter": {
+                "type": "object",
+                "description": "Erkennungswörter (#1714), ein Eintrag für Werte und Optionen. vor: Wörter, hinter denen der Wert in derselben Zeile steht („(4)“, „km-Stand“, „Kd.-Nr.“) – nicht an Verweisfeldern; mehrere hintereinander zählen wie eines. Der Wert muss zur Feldart passen: eine Zahl mit fremder Einheit („8867 Betriebsstunden“ im Feld Kilometerstand), ein Platzhalter („–“) oder ein Monat ohne Tag („April 2028“) lassen das Feld leer, statt einen Wert von anderswo zu nehmen. jeOption: nur bei Auswahl, je fester Option weitere Wörter, an denen sie erkannt wird; Optionen, die das Feld nicht hat, fallen weg. Gesetzt wird immer der feste Wert. Je Liste höchstens 20 Wörter mit 3 bis 60 Zeichen; kürzere und längere fallen weg, ebenso Doppelte (Groß- und Kleinschreibung egal).",
+                "properties": {
+                  "vor": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 60
+                    }
+                  },
+                  "jeOption": {
+                    "type": "object",
+                    "description": "Fester Wert der Option → Wörter, z. B. { \"ohne Mängel\": [\"ohne festgestellte Mängel\", \"keine Mängel\"] }",
+                    "additionalProperties": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 60
+                      }
+                    }
+                  }
+                }
               }
             }
           },
@@ -12007,7 +12340,7 @@
         "properties": {
           "autoZuordnen": {
             "type": "boolean",
-            "description": "Post automatisch zuordnen, wenn die Erkennung sicher ist (#337): Absender eindeutig (z. B. Kundennummer, IBAN) und genau eine passende Mappe dieses Typs. Standard false; bei Archivmodus wirkungslos. Der Empfänger bekommt eine Aufgabe „Automatisch zugeordnet – bitte prüfen“ mit Rückgängig."
+            "description": "Post automatisch zuordnen (#337, #1639): Ob Ablago Post von sich aus zuordnet, entscheidet „Was Ablago darf“ für alle Mappentypen (nur bei „Alles erledigen, ich prüfe danach“). true = wie dort, false = „Hier nie automatisch zuordnen“. Zugeordnet wird nur, wenn die Erkennung sicher ist: Absender eindeutig (z. B. Kundennummer, IBAN) und genau eine passende Mappe dieses Typs; bei Archivmodus wirkungslos. Der Empfänger bekommt eine Aufgabe „Automatisch zugeordnet – bitte prüfen“ mit Rückgängig. Bestehende Installationen: false, solange der Schalter bisher aus war und niemand „Alle angleichen“ gewählt hat."
           },
           "ausDokument": {
             "type": "object",
@@ -12450,7 +12783,7 @@
       "Werte": {
         "type": "object",
         "additionalProperties": true,
-        "description": "Werte je Feldschlüssel (Post: Die Systemfelder der Post heißen seit 0.242 von („Von“, bisher absender) und an („An“, Verweis auf einen Benutzer, bisher fuer); das frühere Textfeld an (Adressen einer versendeten E-Mail) heißt an_adresse. Übergang bis 1.0.0: absender und fuer werden beim Schreiben als von und an angenommen (der neue Name geht vor) und beim Lesen einer Post zusätzlich mit demselben Wert geliefert; das Ereignis post.angelegt trägt an und fuer. Das frühere an (Adresse) gibt es unter diesem Namen nicht mehr.): Text und Datum (JJJJ-MM-TT) als string, Zahl als number, Ja/Nein als boolean, Betrag als {betrag, waehrung} (negativ nur mit negativ am Feld, #1035), Prozent als number (19 für 19 %; „19 %“ als Text geht beim Schreiben auch), Zeitraum als {anzahl, einheit} mit anzahl 0–9999 und einheit tage|wochen|monate|jahre (beim Schreiben auch „P3M“ oder „3 Monate“), Auswahl als string (mehrfach: string[]), Verweis als Mappen-Id (mehrfach: string[]). Passwort: beim Lesen nur {gesetzt, lesbar} (Klartext mit ?passwoerter=anzeigen); zum Setzen ein Text oder {neu}, zum Entfernen null, unverändert lassen durch Weglassen. Zusammengesetzt (#1050): nur lesen – der Schlüssel als string, Verweise darin als Mappen-Id (den Text mit Titeln baut der Client aus vorlage, den Werten und bezuege; nicht lesbare Mappen sind dort verborgen); gesendete Werte übergeht Ablago und setzt das Feld aus seinen Teilen.",
+        "description": "Werte je Feldschlüssel (Post: Die Systemfelder der Post heißen seit 0.242 von („Von“, bisher absender) und an („An“, Verweis auf einen Benutzer, bisher fuer); das frühere Textfeld an (Adressen einer versendeten E-Mail) heißt an_adresse. Übergang bis 1.0.0: absender und fuer werden beim Schreiben als von und an angenommen (der neue Name geht vor) und beim Lesen einer Post zusätzlich mit demselben Wert geliefert; das Ereignis post.angelegt trägt an und fuer. Das frühere an (Adresse) gibt es unter diesem Namen nicht mehr.): Text und Datum (JJJJ-MM-TT) als string – ein Datumsfeld mit genauigkeit monat (#1722) hat immer den Monatsletzten (2028-04-30), beim Schreiben geht auch JJJJ-MM –, Zahl als number, Ja/Nein als boolean, Betrag als {betrag, waehrung} (negativ nur mit negativ am Feld, #1035), Prozent als number (19 für 19 %; „19 %“ als Text geht beim Schreiben auch), Zeitraum als {anzahl, einheit} mit anzahl 0–9999 und einheit tage|wochen|monate|jahre (beim Schreiben auch „P3M“ oder „3 Monate“), Auswahl als string (mehrfach: string[]), Verweis als Mappen-Id (mehrfach: string[]). Passwort: beim Lesen nur {gesetzt, lesbar} (Klartext mit ?passwoerter=anzeigen); zum Setzen ein Text oder {neu}, zum Entfernen null, unverändert lassen durch Weglassen. Zusammengesetzt (#1050): nur lesen – der Schlüssel als string, Verweise darin als Mappen-Id (den Text mit Titeln baut der Client aus vorlage, den Werten und bezuege; nicht lesbare Mappen sind dort verborgen); gesendete Werte übergeht Ablago und setzt das Feld aus seinen Teilen.",
         "example": {
           "rechnungsnummer": "R-2026-17",
           "rechnungsdatum": "2026-10-01",
@@ -13067,6 +13400,14 @@
             "format": "uuid",
             "nullable": true,
             "description": "Eingangskanäle (#1489): für wen das Dokument kam – beim E-Mail-Abruf „für“ des Postfachs, beim Eingangsordner die Person des Unterordners (Id der Benutzer-Mappe); fehlt sonst"
+          },
+          "nameOriginal": {
+            "type": "string",
+            "description": "Umbenannt (#1594): der Name vor der ersten Umbenennung (meist der Dateiname beim Hochladen); fehlt, solange nie umbenannt"
+          },
+          "verkleinertDpi": {
+            "type": "integer",
+            "description": "Scan mit hoher Auflösung (#1600): Für Texterkennung und Bildanalyse wurde das Bild intern von dieser Auflösung (dpi des Originals) auf 300 dpi verkleinert; das Original bleibt unverändert. Fehlt sonst."
           }
         }
       },
@@ -13129,6 +13470,19 @@
           "name": {
             "type": "string",
             "maxLength": 200
+          }
+        }
+      },
+      "DokumentName": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Neuer Name; die Endung des bisherigen bleibt (#1594)"
           }
         }
       },
@@ -14714,7 +15068,7 @@
           "vorschlag": {
             "$ref": "#/components/schemas/Typeinschaetzung",
             "nullable": true,
-            "description": "Der eine Vorschlag (bester Typ ab Sicherheit 0,3) – null, wenn kein Weg genug fand"
+            "description": "Der eine Vorschlag (bester Typ ab der Schwelle, Vorgabe 0,3) – null, wenn kein Weg genug fand"
           },
           "typen": {
             "type": "array",
@@ -14735,7 +15089,12 @@
                     "ki",
                     "aehnlichkeit",
                     "kern",
-                    "abgleich"
+                    "abgleich",
+                    "absender",
+                    "erkennbar",
+                    "gelernt",
+                    "auswahl",
+                    "code"
                   ]
                 },
                 "stand": {
@@ -14792,7 +15151,69 @@
                 }
               }
             },
-            "description": "Titel der Mappen aus Belegen des Abgleichs (nur lesbare)"
+            "description": "Titel der Mappen aus Belegen des Abgleichs und des Absenders (nur lesbare)"
+          },
+          "schwelle": {
+            "type": "number",
+            "description": "Ab dieser Sicherheit ist ein Typ der Vorschlag (#1645): Vorgabe 0,3, in der Werkbank im Expertenmodus einstellbar"
+          },
+          "gruende": {
+            "type": "object",
+            "description": "Wie sicher ist Ablago? (#1645) Je möglichem Mappentyp (Id), was fehlte bzw. dafür sprach – nur Kennungen und Zahlen, keine Inhalte aus dem Dokument: ueberschrift-fehlt (Name nicht als Überschrift), merkmal-fehlt (feld: Verweisfeld, typId: Typ, von dem keine bekannte Mappe im Dokument steht, z. B. kein bekanntes Konto), erkennbar (gefunden von von Angaben aus „Woran man ihn erkennt“ stehen im Dokument, eine Oder-Liste zählt als eine Angabe; dokumentart: das Dokument nennt sich in einer Überschrift wie eine der Arten vom Anfang, #1793), erkennbar-leer, aehnlich (anzahl ähnliche abgelegte Mappen, davon sehr sehr ähnliche, beste Ähnlichkeit; nur mit einem Paket für Ähnlichkeit), ohne-beispiele (noch keine Mappe dieses Typs: höchstens „wahrscheinlich“, #1673), gesenkt (gegen Gegenanzeichen haben die Sicherheit gesenkt, #1672). merkmal-fehlt hat pflicht: true, wenn das Verweisfeld ein Pflichtfeld ist.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "art"
+                ],
+                "properties": {
+                  "art": {
+                    "type": "string",
+                    "enum": [
+                      "ueberschrift-fehlt",
+                      "merkmal-fehlt",
+                      "erkennbar",
+                      "erkennbar-leer",
+                      "aehnlich",
+                      "ohne-beispiele",
+                      "gesenkt"
+                    ]
+                  },
+                  "feld": {
+                    "type": "string"
+                  },
+                  "typId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "gefunden": {
+                    "type": "integer"
+                  },
+                  "von": {
+                    "type": "integer"
+                  },
+                  "anzahl": {
+                    "type": "integer"
+                  },
+                  "pflicht": {
+                    "type": "boolean"
+                  },
+                  "sehr": {
+                    "type": "integer"
+                  },
+                  "beste": {
+                    "type": "number"
+                  },
+                  "gegen": {
+                    "type": "integer"
+                  },
+                  "dokumentart": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -14820,7 +15241,12 @@
                     "ki",
                     "aehnlichkeit",
                     "kern",
-                    "abgleich"
+                    "abgleich",
+                    "absender",
+                    "erkennbar",
+                    "gelernt",
+                    "auswahl",
+                    "code"
                   ]
                 },
                 "sicherheit": {
@@ -14847,7 +15273,11 @@
                 },
                 "wort": {
                   "type": "string",
-                  "description": "kern: Name des Typs im Text"
+                  "description": "kern: Name des Typs im Text; code (#1728): Art des Codes, z. B. qr"
+                },
+                "seite": {
+                  "type": "integer",
+                  "description": "code (#1728): Seite des Codes, der auf das Code-Muster eines Felds passt"
                 },
                 "fundstelle": {
                   "type": "string"
@@ -14855,15 +15285,40 @@
                 "mappeId": {
                   "type": "string",
                   "format": "uuid",
-                  "description": "abgleich: wiedergefundene Mappe"
+                  "description": "abgleich: wiedergefundene Mappe; absender: der Absender (nur, wenn lesbar)"
                 },
                 "feld": {
                   "type": "string",
-                  "description": "abgleich: Verweisfeld des Typs, das auf sie zeigt"
+                  "description": "abgleich: Verweisfeld des Typs, das auf sie zeigt; code (#1728): Feld mit dem Code-Muster"
                 },
                 "merkmal": {
                   "type": "string",
                   "description": "abgleich: Feld und Wert, an dem sie erkannt wurde"
+                },
+                "anzahl": {
+                  "type": "integer",
+                  "description": "absender: so oft lag Post des Absenders bisher in diesem Typ (#1680)"
+                },
+                "gefunden": {
+                  "type": "integer",
+                  "description": "erkennbar: Wörter aus „Woran man ihn erkennt“ im Dokument (#1673)"
+                },
+                "von": {
+                  "type": "integer",
+                  "description": "erkennbar: Wörter in „Woran man ihn erkennt“"
+                },
+                "gelernt": {
+                  "type": "object",
+                  "description": "gelernt (#1681): aus einer Korrektur am (ISO) von (Benutzer-Id); mappeId ist die Mappe, aus der gelernt wurde",
+                  "properties": {
+                    "am": {
+                      "type": "string"
+                    },
+                    "von": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
                 }
               }
             }
@@ -15140,6 +15595,43 @@
               }
             }
           },
+          "angebote": {
+            "type": "array",
+            "description": "Angebote von Paketen (#1724): Steht auf einem der Dokumente ein Code, zu dem ein Paket unter code.angebote Daten holen kann, je Angebot Paket, Schlüssel, Text (mit beschriftungen je Sprache), Knopf und das Dokument mit dem Code. Nur mit Bearbeiten an der Mappe bzw. Anlegen im Typ, nur von laufenden, nicht angehaltenen Paketen; abgerufen wird erst mit POST /typen/{id}/angebote/{paket}/{angebot}.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paket": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "schluessel": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "knopf": {
+                  "type": "string"
+                },
+                "beschriftungen": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "dokument": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
           "text": {
             "type": "string",
             "description": "Nur bei /datei: der gelesene Text"
@@ -15147,6 +15639,82 @@
           "info": {
             "type": "string",
             "description": "Nur bei /datei: wie gelesen wurde"
+          }
+        }
+      },
+      "AngebotEingabe": {
+        "type": "object",
+        "required": [
+          "dokument"
+        ],
+        "properties": {
+          "dokument": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Das Dokument mit dem Code (aus angebote[].dokument)"
+          },
+          "mappe": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Die Mappe, die bearbeitet wird; fehlt bei einer neuen Mappe"
+          },
+          "lauf": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Nur nach einem Dialog des Pakets: die Kennung aus der Antwort"
+          },
+          "antworten": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Nur mit lauf: Antworten auf den Dialog wie bei den Paket-Aktionen"
+          }
+        }
+      },
+      "AngebotErgebnis": {
+        "type": "object",
+        "properties": {
+          "paket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "vorschlaege": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Wie bei TypVorschlaege, Fundstelle „abgerufen über …“; Verweise nur als Id einer lesbaren Mappe, die Ablago über Felder mit eindeutig gefunden hat"
+          },
+          "bezuege": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Titel und Typ der vorgeschlagenen Mappen"
+          },
+          "neu": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Verweisfeld ohne passende Mappe: „neue Mappe anlegen“ mit den gelieferten Werten (wie bei TypVorschlaege)"
+          },
+          "hinweis": {
+            "type": "string",
+            "description": "Wenn das Paket nichts Passendes geliefert hat"
+          },
+          "lauf": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Nur bei einem Dialog des Pakets: Kennung für den nächsten Aufruf"
+          },
+          "schritt": {
+            "type": "integer"
+          },
+          "dialog": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Dialog-Beschreibung wie bei den Paket-Aktionen (höchstens zwei je Abruf)"
           }
         }
       },
@@ -18537,6 +19105,82 @@
           "zeitzone": {
             "type": "string",
             "description": "IANA, z. B. Europe/Berlin"
+          },
+          "formate": {
+            "type": "object",
+            "description": "Formate der Region (#1610); null = wie die Sprache",
+            "properties": {
+              "datum": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "tt.mm.jjjj",
+                  "jjjj-mm-tt",
+                  "tt/mm/jjjj",
+                  "mm/tt/jjjj"
+                ]
+              },
+              "uhrzeit": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "24",
+                  "12"
+                ]
+              },
+              "zahlen": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "1.234,56",
+                  "1,234.56",
+                  "1 234,56",
+                  "1’234.56"
+                ]
+              },
+              "waehrungStellung": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "vorne",
+                  "hinten"
+                ]
+              },
+              "waehrung": {
+                "type": "string",
+                "example": "EUR"
+              },
+              "telefon": {
+                "type": "string",
+                "enum": [
+                  "kanonisch",
+                  "din-international",
+                  "din-national"
+                ]
+              },
+              "vorwahl": {
+                "type": "string",
+                "example": "49",
+                "description": "Standard-Ländervorwahl ohne +"
+              },
+              "arbeitstage": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                }
+              },
+              "wochenbeginn": {
+                "type": "integer",
+                "nullable": true,
+                "enum": [
+                  1,
+                  6,
+                  7
+                ]
+              }
+            }
           }
         }
       },
@@ -18856,6 +19500,171 @@
           "geaendert": "2026-11-03T07:15:00.000Z"
         }
       },
+      "Betriebszustand": {
+        "type": "object",
+        "required": [
+          "ablago",
+          "pakete",
+          "sicherung",
+          "warnungen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ablago": {
+            "type": "object",
+            "required": [
+              "version"
+            ],
+            "properties": {
+              "version": {
+                "type": "string",
+                "description": "Installierte Version"
+              }
+            }
+          },
+          "pakete": {
+            "type": "array",
+            "nullable": true,
+            "description": "Installierte Pakete; null ohne den Bereich Pakete",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "version",
+                "katalog"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "Installierte Version"
+                },
+                "katalog": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Katalog, aus dem das Paket stammt (dort steht die neueste Version), ohne Query und Zugangsdaten; null bei hochgeladenen"
+                }
+              }
+            }
+          },
+          "sicherung": {
+            "type": "object",
+            "nullable": true,
+            "description": "null ohne den Bereich Sicherung",
+            "required": [
+              "zustand",
+              "letzteErfolgreiche"
+            ],
+            "properties": {
+              "zustand": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "zu-alt",
+                  "fehlgeschlagen",
+                  "keine"
+                ]
+              },
+              "letzteErfolgreiche": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "Ende der letzten erfolgreichen Sicherung"
+              }
+            }
+          },
+          "warnungen": {
+            "type": "object",
+            "required": [
+              "kritisch",
+              "warnung",
+              "hinweis",
+              "codes"
+            ],
+            "description": "Offene Meldungen der Übersicht der Werkbank in den eigenen Bereichen (bewusst akzeptierte zählen nicht)",
+            "properties": {
+              "kritisch": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Rot"
+              },
+              "warnung": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Gelb"
+              },
+              "hinweis": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "codes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "stufe",
+                    "anzahl"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Fester Code ohne Ids und Namen, z. B. sicherung.fehler"
+                    },
+                    "stufe": {
+                      "type": "string",
+                      "enum": [
+                        "kritisch",
+                        "warnung",
+                        "hinweis"
+                      ]
+                    },
+                    "anzahl": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "example": {
+          "ablago": {
+            "version": "9.9.9"
+          },
+          "pakete": [
+            {
+              "id": "rechnungen",
+              "name": "Rechnungen",
+              "version": "1.4.0",
+              "katalog": "https://katalog.example.org/katalog.json"
+            }
+          ],
+          "sicherung": {
+            "zustand": "ok",
+            "letzteErfolgreiche": "2026-12-02T03:00:12.000Z"
+          },
+          "warnungen": {
+            "kritisch": 0,
+            "warnung": 1,
+            "hinweis": 0,
+            "codes": [
+              {
+                "code": "mail",
+                "stufe": "warnung",
+                "anzahl": 1
+              }
+            ]
+          }
+        }
+      },
       "Ich": {
         "type": "object",
         "properties": {
@@ -18874,9 +19683,10 @@
                 "enum": [
                   "lesen",
                   "schreiben",
-                  "zaehler"
+                  "zaehler",
+                  "betrieb"
                 ],
-                "description": "zaehler = „nur Zähler“ (#625): nur GET /ich/zaehler"
+                "description": "zaehler = „nur Zähler“ (#625): nur GET /ich/zaehler; betrieb = „Betriebszustand“ (#1822): nur GET /betrieb/zustand"
               },
               "passwoerter": {
                 "type": "boolean",

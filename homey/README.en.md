@@ -16,7 +16,7 @@ Ablago itself is in German, so this page names its menus and key levels in Germa
 
 ## Which key? Level "nur Zähler" (counts only)
 
-The app needs an **API key with the level "nur Zähler"** (counts only). Create it in Ablago: **click your name at the top right → "Mein Konto" (my account) → "Sicherheit" (security) → "API-Schlüssel" (API keys)**.
+The app needs an **API key with the level "nur Zähler"** (counts only). Create it in Ablago: **click your name at the top right → "Mein Konto" (my account) → "Schnittstellen" (connections) → "API-Schlüssel" (API keys)**.
 
 - **Why this level:** a "nur Zähler" key can only call `GET /api/v1/ich/zaehler` and only gets numbers there – no titles, senders, names or documents. Ablago answers everything else with `403`. If the key gets lost (for example with a Homey backup), someone learns at most how much mail and how many tasks you have.
 - **"nur lesen"** (read only) works too; the device then shows a hint that "nur Zähler" is enough.
@@ -25,7 +25,7 @@ The app needs an **API key with the level "nur Zähler"** (counts only). Create 
 
 ## Setup
 
-1. Sign in to Ablago as the person whose numbers Homey should show, and under "Mein Konto" → "Sicherheit" → "API-Schlüssel" create a key with the level **"nur Zähler"**, e.g. "Homey". Copy the key right away – it is shown in full only once.
+1. Sign in to Ablago as the person whose numbers Homey should show, and under "Mein Konto" → "Schnittstellen" → "API-Schlüssel" create a key with the level **"nur Zähler"**, e.g. "Homey". Copy the key right away – it is shown in full only once.
 2. In the Homey app, choose **Add device → Ablago**.
 3. Enter the **address of Ablago** and the **API key**. Homey tests the connection right away: you only get to the next step once numbers arrive and the level is right.
 4. Add the "Ablago" device and rename it if you like, e.g. "Ablago Lena".
@@ -34,7 +34,7 @@ The app needs an **API key with the level "nur Zähler"** (counts only). Create 
 
 You can change the address, key and polling interval later in the **device settings**; Homey tests the connection there before saving, too. If the key has expired, **Repair** works as well.
 
-If you no longer need the key, delete it in Ablago under "Mein Konto" → "Sicherheit" → "API-Schlüssel"; the device then reports "The API key is invalid, deleted or expired".
+If you no longer need the key, delete it in Ablago under "Mein Konto" → "Schnittstellen" → "API-Schlüssel"; the device then reports "The API key is invalid, deleted or expired".
 
 ## Values and Flow cards
 

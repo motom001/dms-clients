@@ -27,7 +27,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Den Schlüssel legst du in Ablago unter **Mein Konto → Sicherheit → API-Schlüssel** an. Für die Zähler genügt die Stufe **„nur Zähler“** – nimm keine höhere als nötig.
+Den Schlüssel legst du in Ablago unter **Mein Konto → Schnittstellen → API-Schlüssel** an. Für die Zähler genügt die Stufe **„nur Zähler“** – nimm keine höhere als nötig.
 
 ## Zwei Schichten
 

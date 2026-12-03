@@ -105,11 +105,11 @@ describe('Einheitlich in allen Clients', () => {
     assert.doesNotMatch(texte, /in 7 Tagen|within 7 days|in 7 days|[Aa]nstehend|bald fällig|due soon|Frist wird fällig|ohne Für/);
   });
 
-  it('Wege so, wie man klickt: Mein Konto → Sicherheit → API-Schlüssel, nie Profil', () => {
+  it('Wege so, wie man klickt: Mein Konto → Schnittstellen → API-Schlüssel, nie Profil', () => {
     assert.doesNotMatch(texte, /Profil\s*[>→]/);
-    assert.match(de.fehler.schluessel_ungueltig, /Mein Konto → Sicherheit → API-Schlüssel/);
+    assert.match(de.fehler.schluessel_ungueltig, /Mein Konto → Schnittstellen → API-Schlüssel/);
     const hinweis = app.drivers[0].settings.flatMap((g) => g.children).find((c) => c.id === 'schluessel').hint;
-    assert.match(hinweis.de, /Klick oben rechts auf deinen Namen → Mein Konto → Sicherheit → API-Schlüssel/);
+    assert.match(hinweis.de, /Klick oben rechts auf deinen Namen → Mein Konto → Schnittstellen → API-Schlüssel/);
     assert.match(hinweis.en, /"Mein Konto" \(my account\)/);
   });
 

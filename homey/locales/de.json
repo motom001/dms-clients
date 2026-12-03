@@ -2,8 +2,8 @@
   "fehler": {
     "nicht_erreichbar": "Ablago ist nicht erreichbar. Prüfe die Adresse, ob Ablago läuft und ob Homey es im Heimnetz erreicht.",
     "zertifikat": "Homey vertraut dem Zertifikat von Ablago nicht (zum Beispiel selbst signiert oder abgelaufen). Nimm eine Adresse mit gültigem Zertifikat oder, nur im eigenen Heimnetz, die http-Adresse, z. B. http://192.0.2.10:8080.",
-    "schluessel_ungueltig": "Der API-Schlüssel ist ungültig, gelöscht oder abgelaufen. Leg in Ablago einen neuen Schlüssel mit der Stufe „nur Zähler“ an (Mein Konto → Sicherheit → API-Schlüssel) und trag ihn hier ein.",
-    "falsche_stufe": "Dieser API-Schlüssel hat die falsche Stufe. Nimm einen Schlüssel mit der Stufe „nur Zähler“ (in Ablago unter Mein Konto → Sicherheit → API-Schlüssel).",
+    "schluessel_ungueltig": "Der API-Schlüssel ist ungültig, gelöscht oder abgelaufen. Leg in Ablago einen neuen Schlüssel mit der Stufe „nur Zähler“ an (Mein Konto → Schnittstellen → API-Schlüssel) und trag ihn hier ein.",
+    "falsche_stufe": "Dieser API-Schlüssel hat die falsche Stufe. Nimm einen Schlüssel mit der Stufe „nur Zähler“ (in Ablago unter Mein Konto → Schnittstellen → API-Schlüssel).",
     "wartung": "Ablago ist gerade im Wartungsmodus. Homey fragt danach von selbst wieder.",
     "kein_dms": "Unter dieser Adresse antwortet kein Ablago ab Version 0.148.0. Prüfe die Adresse (z. B. https://dms.home.arpa) und die Version.",
     "umleitung": "Die Adresse leitet weiter. Trag die Zieladresse direkt ein, z. B. https:// statt http://.",

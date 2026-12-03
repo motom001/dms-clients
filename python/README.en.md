@@ -27,7 +27,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Create the key in Ablago under **My account → Security → API keys**. For the counters, the level **“counters only”** is enough – do not use a higher one than needed.
+Create the key in Ablago under **My account → Connections → API keys**. For the counters, the level **“counters only”** is enough – do not use a higher one than needed.
 
 Names follow the Ablago API, which is German: `zaehler` = counters, `neue_post` = new mail, `zu_erledigen` = to do, `ueberfaellig` = overdue, `gesundheit` = health, `betriebszustand` = system status.
 

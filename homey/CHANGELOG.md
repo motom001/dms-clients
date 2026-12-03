@@ -2,6 +2,10 @@
 
 Änderungen der Homey-App je Version. Ein Release bekommt den Tag `homey-v<version>`.
 
+## 1.3.2
+
+- **Neuer Weg zu den API-Schlüsseln** (#57): Seit Ablago 0.349 stehen sie unter **Mein Konto → Schnittstellen → API-Schlüssel** (englisch *My account → Connections → API keys*), nicht mehr unter Sicherheit. Hinweis beim Koppeln, Fehlermeldungen und README nennen den neuen Weg.
+
 ## 1.3.1
 
 Nacharbeit aus der Zertifizierung bei Athom (26.11.2026):

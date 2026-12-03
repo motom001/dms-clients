@@ -2,8 +2,8 @@
   "fehler": {
     "nicht_erreichbar": "Ablago cannot be reached. Check the address, whether Ablago is running and whether Homey can reach it on your home network.",
     "zertifikat": "Homey does not trust the certificate of Ablago (for example self-signed or expired). Use an address with a valid certificate or, on your own home network only, the http address, e.g. http://192.0.2.10:8080.",
-    "schluessel_ungueltig": "The API key is invalid, deleted or expired. In Ablago, create a new key with the level \"nur Zähler\" (counts only) under \"Mein Konto\" (my account) → \"Sicherheit\" (security) → \"API-Schlüssel\" (API keys) and enter it here.",
-    "falsche_stufe": "This API key has the wrong level. Use a key with the level \"nur Zähler\" (counts only), in Ablago under \"Mein Konto\" (my account) → \"Sicherheit\" (security) → \"API-Schlüssel\" (API keys).",
+    "schluessel_ungueltig": "The API key is invalid, deleted or expired. In Ablago, create a new key with the level \"nur Zähler\" (counts only) under \"Mein Konto\" (my account) → \"Schnittstellen\" (connections) → \"API-Schlüssel\" (API keys) and enter it here.",
+    "falsche_stufe": "This API key has the wrong level. Use a key with the level \"nur Zähler\" (counts only), in Ablago under \"Mein Konto\" (my account) → \"Schnittstellen\" (connections) → \"API-Schlüssel\" (API keys).",
     "wartung": "Ablago is in maintenance mode. Homey will ask again on its own afterwards.",
     "kein_dms": "No Ablago version 0.148.0 or newer answers at this address. Check the address (e.g. https://dms.home.arpa) and the version.",
     "umleitung": "The address redirects. Enter the target address directly, e.g. https:// instead of http://.",

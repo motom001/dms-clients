@@ -23,7 +23,7 @@ class AblagoClient:
     """Verbindung zu einer Ablago.
 
     ``adresse`` ist die Adresse, unter der Ablago im Browser erreichbar ist, z. B. ``https://ablago.example.org``.
-    ``api_key`` ist ein Schlüssel aus *Mein Konto → Sicherheit → API-Schlüssel*; für :meth:`zaehler` genügt die
+    ``api_key`` ist ein Schlüssel aus *Mein Konto → Schnittstellen → API-Schlüssel*; für :meth:`zaehler` genügt die
     Stufe „nur Zähler“. Ohne eigene ``session`` legt der Client eine an und schließt sie mit :meth:`close` wieder.
 
     .. code-block:: python

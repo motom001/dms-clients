@@ -1,6 +1,6 @@
 {
   "id": "app.ablago.clients.homey",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "compatibility": ">=12.4.0",
   "sdk": 3,
   "runtime": "nodejs",
@@ -139,8 +139,8 @@
               "label": { "en": "API key", "de": "API-Schlüssel" },
               "value": "",
               "hint": {
-                "en": "Create it in Ablago: click your name at the top right → \"Mein Konto\" (my account) → \"Sicherheit\" (security) → \"API-Schlüssel\" (API keys), with the level \"nur Zähler\" (counts only). The key only reads numbers, no titles or content.",
-                "de": "Leg ihn in Ablago an: Klick oben rechts auf deinen Namen → Mein Konto → Sicherheit → API-Schlüssel, Stufe „nur Zähler“. Der Schlüssel liest nur Zahlen, keine Titel oder Inhalte."
+                "en": "Create it in Ablago: click your name at the top right → \"Mein Konto\" (my account) → \"Schnittstellen\" (connections) → \"API-Schlüssel\" (API keys), with the level \"nur Zähler\" (counts only). The key only reads numbers, no titles or content.",
+                "de": "Leg ihn in Ablago an: Klick oben rechts auf deinen Namen → Mein Konto → Schnittstellen → API-Schlüssel, Stufe „nur Zähler“. Der Schlüssel liest nur Zahlen, keine Titel oder Inhalte."
               }
             }
           ]

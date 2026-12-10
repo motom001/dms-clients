@@ -2,6 +2,28 @@
 
 Änderungen des Python-Clients `ablago` je Version. Ein Release bekommt den Tag `python-v<version>` und landet auf [PyPI](https://pypi.org/project/ablago/).
 
+## 0.4.0
+
+API von Ablago 0.351.0 (automatischer Abgleich). **Achtung: Es fällt etwas weg oder ändert sich** – Aufrufer prüfen.
+
+**Neue Routen**
+- `GET /betrieb/zustand` – Betriebszustand: Version, Pakete, Sicherung, Warnungen (nur Codes und Zahlen)
+- `POST /typen/{id}/angebote/{paket}/{angebot}` – Angebot eines Pakets beim Ausfüllen abrufen
+- `PUT /dokumente/{id}/name` – Dokument umbenennen
+
+**Neue Objekte**
+- `AngebotEingabe`
+- `AngebotErgebnis`
+- `Betriebszustand`
+- `DokumentName`
+
+**Neue Felder**
+- `Dokument`: `nameOriginal`, `verkleinertDpi`
+- `Feld`: `ausDatum`, `auswahlReihenfolge`, `genauigkeit`
+- `Klassifizierung`: `gruende`, `schwelle`
+- `Region`: `formate`
+- `TypVorschlaege`: `angebote`
+
 ## 0.3.1
 
 **Geändert:** README und Docstring von `AblagoClient` nennen den neuen Weg zu den API-Schlüsseln: **Mein Konto → Schnittstellen → API-Schlüssel** (seit Ablago 0.349, #57). Am Code ändert sich nichts.

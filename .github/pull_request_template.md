@@ -3,7 +3,7 @@
 
 Closes #
 
-- [ ] Issue ist `freigegeben` · issue is approved (`freigegeben`)
+- [ ] Issue steht im Status Backlog oder weiter, nicht im Draft · issue is in status Backlog or later, not Draft
 - [ ] Version des Clients erhöht, Eintrag in `CHANGELOG.md` · client version increased, entry in `CHANGELOG.md`
 - [ ] Nur API v1, engste Schlüssel-Stufe im README genannt · only API v1, narrowest key level stated in the README
 - [ ] Keine Telemetrie, keine Verbindungen zu Dritten · no telemetry, no connections to third parties

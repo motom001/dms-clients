@@ -5,7 +5,7 @@
 **Issues und Pull Requests sind auf Deutsch oder Englisch willkommen.** Bei Abweichungen zwischen deutscher und englischer Fassung gilt die deutsche.
 
 1. **Issue anlegen** – als User Story: „Als … möchte ich …, damit …“, mit Akzeptanzkriterien. Für einen **Fehler oder Wunsch zu einem Client** nimm die passende Vorlage und wähle dort den Client aus. Für einen **neuen Client** gibt es eine eigene Vorlage.
-2. **Freigabe abwarten.** Umgesetzt wird nur, was das Label `freigegeben` trägt; das vergibt allein der Maintainer.
+2. **Freigabe abwarten.** Umgesetzt wird nur, was im Status *Backlog* oder weiter steht. Neue Issues beginnen als *Draft*; Collaborators schieben sie nach *Backlog*, wenn sie geklärt sind. Ein Pull Request zu einem Issue im *Draft* geht automatisch zurück in den Entwurf ([Wo ein Issue steht](https://github.com/motom001/dms/blob/main/CONTRIBUTING.md#wo-ein-issue-steht)).
 3. **Forken und bauen** im Ordner des Clients. Ein neuer Client bekommt einen eigenen Ordner direkt unter der Wurzel mit `README.md` und `CHANGELOG.md`. Was alle Clients teilen und keine eigene Version hat (z. B. Anwendungsfälle), liegt in `gemeinsam/` – dort genügt `README.md`.
 4. **Pull Request** mit `Closes #…`. Jeder Commit trägt ein `Signed-off-by:` (`git commit -s`). Damit bestätigst du nach dem [Developer Certificate of Origin](https://developercertificate.org/), dass du den Beitrag unter der [Apache-2.0](LICENSE) einbringen darfst. Beim **ersten Pull Request** stimmst du außerdem einmalig dem [Contributor License Agreement (CLA)](https://github.com/motom001/dms-grundlagen/blob/main/mitmachen/cla.md) zu: Ein Bot fragt im Pull Request danach, du antwortest mit einem Satz. Das gilt dann für alle Ablago-Repositories.
 

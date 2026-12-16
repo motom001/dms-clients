@@ -29,5 +29,5 @@ labels: wunsch
 <!-- Neue Plattformen müssen gepflegt werden (Updates, Prüfung beim Store). Möchtest du das übernehmen?
      New platforms need maintenance (updates, store review). Would you like to take this on? -->
 
-<!-- Umgesetzt wird erst, wenn der Maintainer das Label „freigegeben“ gesetzt hat.
-     Work starts only after the maintainer has set the label "freigegeben" (approved). -->
+<!-- Umgesetzt wird erst, wenn das Issue vom Status „Draft“ nach „Backlog“ geschoben ist.
+     Work starts only after the issue has moved from status "Draft" to "Backlog". -->

@@ -122,6 +122,56 @@ describe('Regelmäßige Abfrage', () => {
     a.stop();
   });
 
+  it('Anstoß von Ablago: fragt sofort, fasst Anstöße kurz nacheinander zusammen, höchstens alle 10 Sekunden', async () => {
+    dms.setze({ neuePost: 0, zuErledigen: 0, ueberfaellig: 0 });
+    const uhr = handuhr();
+    let jetzt = 1_000_000;
+    const ausgeloest = [];
+    const a = new Zaehlerabfrage({
+      verbindung: new DmsVerbindung({ adresse: dms.adresse, schluessel: 'dms_zaehlerLenaTestschluessel' }),
+      abstandMs: 5 * 60000,
+      ausloeser: (x) => ausgeloest.push(x.karte),
+      setTimeout: uhr.setTimeout,
+      clearTimeout: uhr.clearTimeout,
+      jetzt: () => jetzt,
+    });
+    assert.equal(a.anstossen(), false, 'vor dem Start nichts');
+    await a.start();
+    const abrufe = () => dms.zustand.antworten.filter((r) => r.pfad === '/api/v1/ich/zaehler').length;
+    const vorher = abrufe();
+
+    // Kurz nach der letzten Runde: nicht sofort, sondern nach dem Rest der 10 Sekunden.
+    jetzt += 4000;
+    dms.setze({ neuePost: 1 });
+    assert.equal(a.anstossen(), true);
+    assert.equal(uhr.abstand, 6000);
+    assert.equal(a.anstossen(), true);
+    assert.equal(uhr.abstand, 6000, 'zweiter Anstoß zieht nichts weiter vor');
+    jetzt += 6000;
+    await uhr.weiter(a);
+    assert.equal(abrufe(), vorher + 1, 'zwei Anstöße, eine Runde');
+    assert.deepEqual(ausgeloest, ['neue_post']);
+    assert.equal(uhr.abstand, 300000, 'danach wieder der eingestellte Abstand');
+
+    // Lange nach der letzten Runde: sofort.
+    jetzt += 60000;
+    a.anstossen();
+    assert.equal(uhr.abstand, 0);
+    await uhr.weiter(a);
+    assert.equal(abrufe(), vorher + 2);
+    assert.equal(dms.zustand.antworten.at(-1).status, 304, 'auch beim Anstoß mit If-None-Match');
+
+    // Anstoß während einer laufenden Runde: genau eine weitere Runde nach dem Mindestabstand.
+    jetzt += 60000;
+    const runde = a.runde();
+    a.anstossen();
+    a.anstossen();
+    await runde;
+    assert.equal(uhr.abstand, 10000);
+    a.stop();
+    assert.equal(a.anstossen(), false, 'nach dem Stopp nichts');
+  });
+
   it('wartet nie länger als den eingestellten Abstand, auch wenn Retry-After länger ist', async () => {
     const uhr = handuhr();
     const a = new Zaehlerabfrage({

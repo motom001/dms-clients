@@ -32,7 +32,9 @@ function karte(id) {
 }
 
 const karten = {};
+const geraete = [];
 const homey = {
+  drivers: { getDriver: (id) => { assert.equal(id, 'dms'); return { getDevices: () => geraete }; } },
   manifest,
   __: text,
   flow: {
@@ -81,6 +83,7 @@ Module._load = function (anfrage, ...rest) {
 const DmsDriver = require('../drivers/dms/driver');
 const DmsDevice = require('../drivers/dms/device');
 const DmsApp = require('../app');
+const api = require('../api');
 
 async function bis(bedingung, ms = 3000) {
   const ende = Date.now() + ms;
@@ -100,7 +103,8 @@ describe('Treiber und Gerät (mit Ersatz für Homey)', () => {
   let driver;
   before(async () => {
     dms = await starteFakeDms();
-    await new DmsApp().onInit();
+    homey.app = new DmsApp();
+    await homey.app.onInit();
     driver = new DmsDriver();
     await driver.onInit();
   });
@@ -206,6 +210,29 @@ describe('Treiber und Gerät (mit Ersatz für Homey)', () => {
     assert.equal(schreiben.grund, de.fehler.falsche_stufe);
     assert.equal(schreiben.abfrage, null);
     assert.equal(schreiben.getCapabilityValue('measure_neue_post'), null, 'keine Zahlen mit falscher Stufe');
+  });
+
+  it('Anstoß von Ablago (api.js): alle Geräte fragen sofort ab, die Antwort verrät nichts', async () => {
+    dms.setze({ neuePost: 0, zuErledigen: 0, ueberfaellig: 0 });
+    const lena = new DmsDevice(driver, { adresse: dms.adresse, schluessel: 'dms_zaehlerLenaTestschluessel', intervall: 60 });
+    const gestoppt = new DmsDevice(driver, { adresse: dms.adresse, schluessel: 'dms_zaehlerLenaTestschluessel', intervall: 60 });
+    geraete.push(lena, gestoppt);
+    try {
+      await lena.onInit();
+      await bis(() => lena.getCapabilityValue('measure_neue_post') === 0);
+      const vorher = ausgeloest.length;
+      dms.setze({ neuePost: 2 });
+      lena.abfrage.letzteRunde -= 60000; // die letzte Runde ist eine Minute her (Mindestabstand: lib/abfrage.js)
+      // Ablago schickt mit „URL aufrufen“ ein JSON-Objekt; die App liest es nicht.
+      const antwort = await api.anstoss({ homey, params: {}, query: {}, body: { ereignis: 'post.angelegt', automatisierung: 'Homey anstoßen' } });
+      assert.deepEqual(antwort, { ergebnis: 'angenommen' });
+      await bis(() => lena.getCapabilityValue('measure_neue_post') === 2);
+      assert.deepEqual(ausgeloest.slice(vorher).map((a) => a.id), ['neue_post']);
+      assert.equal(gestoppt.anstossen(), false, 'Gerät ohne laufende Abfrage übergeht den Anstoß');
+    } finally {
+      geraete.length = 0;
+      await lena.onDeleted();
+    }
   });
 
   it('Reparieren setzt neue Zugangsdaten nach dem Verbindungstest', async () => {

@@ -2,6 +2,11 @@
 
 Änderungen der Homey-App je Version. Ein Release bekommt den Tag `homey-v<version>`.
 
+## 1.4.0
+
+- **Sofort Bescheid geben** (#2): Eine Automatisierung in Ablago mit der Dann-Karte **URL aufrufen** kann die App über `/api/app/app.ablago.clients.homey/anstoss` auf dem Homey anstoßen, etwa bei **Neue Post** oder **Etwas ist zu erledigen**. Dann fragen alle Geräte „Ablago“ gleich nach, statt bis zum Abfrage-Abstand zu warten. Der Anstoß bringt keine Daten mit und braucht keine Anmeldung: Die App liest nichts davon, die Zahlen kommen wie immer mit dem Schlüssel des Geräts. Je Gerät höchstens ein Abruf in 10 Sekunden; Anstöße kurz nacheinander fasst die App zusammen. Anleitung im README.
+- Damit ist der Hinweis „Sofort melden gibt es nicht“ (seit dem Wegfall des Zähler-Webhooks, motom001/dms#991) überholt.
+
 ## 1.3.2
 
 - **Neuer Weg zu den API-Schlüsseln** (#57): Seit Ablago 0.349 stehen sie unter **Mein Konto → Schnittstellen → API-Schlüssel** (englisch *My account → Connections → API keys*), nicht mehr unter Sicherheit. Hinweis beim Koppeln, Fehlermeldungen und README nennen den neuen Weg.

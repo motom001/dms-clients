@@ -10,4 +10,13 @@ module.exports = class DmsApp extends Homey.App {
   async onInit() {
     this.log('Ablago-App gestartet');
   }
+
+  /**
+   * Anstoß von außen (api.js): Alle Geräte „Ablago“ fragen gleich ab. Der Anstoß bringt keine Daten mit und
+   * verrät nichts; die Zahlen kommen wie immer mit dem Schlüssel des Geräts aus Ablago.
+   */
+  anstossen() {
+    const geraete = this.homey.drivers.getDriver('dms').getDevices();
+    for (const g of geraete) g.anstossen();
+  }
 };

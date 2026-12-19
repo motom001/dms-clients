@@ -1,4 +1,8 @@
 {
+  "1.4.0": {
+    "en": "Instant updates: an automation in Ablago (\"URL aufrufen\") can nudge the app, so Homey polls right away instead of waiting for the polling interval.",
+    "de": "Sofort Bescheid: Eine Automatisierung in Ablago („URL aufrufen“) kann die App anstoßen, dann fragt Homey gleich nach statt erst nach dem Abfrage-Abstand."
+  },
   "1.3.2": {
     "en": "Help texts name the new place of API keys in Ablago: My account → Connections → API keys.",
     "de": "Hilfetexte nennen den neuen Ort der API-Schlüssel in Ablago: Mein Konto → Schnittstellen → API-Schlüssel."

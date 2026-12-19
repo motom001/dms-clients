@@ -59,7 +59,21 @@ Homey asks Ablago once per **polling interval** (default 5 minutes, adjustable f
 
 Nothing fires on the first poll after setup. After Homey restarts, the app compares with the last stored values: mail that arrived in the meantime fires once.
 
-**No instant updates:** the app always polls at a fixed interval. The counter webhook through which Ablago used to report changes itself no longer exists since Ablago 0.258.0 (motom001/dms#991). If you want to know sooner, set a shorter polling interval; thanks to `304 Not Modified` this costs very little.
+## Instant updates
+
+If Homey should notice new mail without waiting for the polling interval, Ablago can nudge the app: an automation in Ablago calls an address on your Homey, and every "Ablago" device polls right away. Whoever manages the automations in Ablago sets this up.
+
+1. **Allow the target:** in Ablago, under **"Werkbank" (workbench) → "Automatisierungen" (automations) → "Ziele nach außen" (outbound targets)**, enter the address of your Homey Pro, e.g. `http://192.0.2.20/api/app/app.ablago.clients.homey/`, and tick **"Im Heimnetz" (on the home network)**. Your router, for example, shows the IP address of your Homey; ideally give it a fixed one there.
+2. **Create the automation:** When **"Neue Post" (new mail)** → Then **"URL aufrufen" (call URL)** with the address `http://192.0.2.20/api/app/app.ablago.clients.homey/anstoss`, method `POST`, content **"Nur Meldung" (notice only)**. For tasks, do the same with the When card **"Etwas ist zu erledigen" (something to do)**.
+3. Save. You don't need a secret for the signature (see below).
+
+The card "URL aufrufen" comes with the package **"Nach außen" (outbound)**; how it works is described in the [admin manual under "Nach außen melden"](https://help.ablago.app/admin/aktuell/automatisierungen/#nach-aussen).
+
+- **What the nudge does:** it only brings the next poll forward. The app fetches the numbers as always, with the device's key and `If-None-Match`. The app does not read what Ablago sends along (event, name of the automation, signature).
+- **At most every 10 seconds** does a device poll, however often Ablago nudges. If ten letters arrive at once, there is one poll right away and at most a second one 10 seconds later.
+- **Without sign-in:** Ablago does not sign in to other systems, so Homey accepts this one address without sign-in. Anyone on your home network who calls it only makes Homey poll more often; they learn nothing (the answer is always `{"ergebnis":"angenommen"}`).
+- Regular polling stays. If a nudge gets lost, Homey notices the new mail after one polling interval at the latest; you can now safely set it longer, e.g. 30 minutes.
+- If Homey does not answer (switched off, different address, app removed), Ablago retries a few times and then pauses the automation. You see this in Ablago in the list of automations.
 
 ## Error messages
 
@@ -77,6 +91,7 @@ On an error the device shows "unavailable" with the reason; during setup you see
 ## Privacy
 
 - **No telemetry, no connections to third parties.** The app only talks to the Ablago address you enter. Installation and updates go through the Homey App Store; the platform requires that.
+- **One address on Homey:** `/api/app/app.ablago.clients.homey/anstoss` accepts the [nudge from Ablago](#instant-updates). It reads nothing from the call and gives nothing away.
 - **Numbers only:** the app only reads three numbers from Ablago (and, on start, the level of the key via `GET /api/v1/ich`; it stores nothing from there).
 - **What is stored where:** address and key are kept in the device settings on your Homey Pro (the key in a password field, never displayed). Homey does not offer apps a separate keychain. Homey stores the numbers as device values and in Insights. The key never appears in the app log.
 
@@ -96,7 +111,7 @@ npm test            # logic and device against a fake server (node --test)
 npm run validieren  # manifest, images and Flow cards like "homey app validate --level publish"
 ```
 
-- Layout: `lib/` holds the logic without the Homey runtime (polling with ETag, evaluation, error mapping), `drivers/dms/` the device and setup, `locales/` the texts (de, en). The manifest is written directly in `app.json` (without Homey Compose). The values are named `measure_…` because Homey only offers such values as status indicator (#37); the driver stays `drivers/dms/`.
+- Layout: `lib/` holds the logic without the Homey runtime (polling with ETag, evaluation, error mapping), `drivers/dms/` the device and setup, `api.js` the nudge from Ablago, `locales/` the texts (de, en). The manifest is written directly in `app.json` (without Homey Compose). The values are named `measure_…` because Homey only offers such values as status indicator (#37); the driver stays `drivers/dms/`.
 - Terms, paths and icons follow the rules for all clients (see [CONTRIBUTING.en.md](../CONTRIBUTING.en.md)); the tests check them too.
 - Try it on a Homey Pro: `npx homey app run` (Homey CLI, requires signing in with Athom).
 - Images: the app image in `assets/images/` is a photo (Ablago with demo data, Athom guideline 1.4), in 1000×700, 500×350 and 250×175 without metadata. The device images in `drivers/dms/assets/images/` are rendered from the SVGs in `bilder/` (e.g. `rsvg-convert -w 1000 -h 700 bilder/geraet-bild.svg -o drivers/dms/assets/images/xlarge.png`). The value icons in `assets/capabilities/` come from [Lucide](https://lucide.dev) (ISC license, see `LICENSE-lucide.txt`).

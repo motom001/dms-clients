@@ -52,6 +52,11 @@ module.exports = class DmsDevice extends Homey.Device {
     this.abfrage = null;
   }
 
+  /** Anstoß von Ablago (siehe api.js): die nächste Abfrage vorziehen. */
+  anstossen() {
+    return this.abfrage ? this.abfrage.anstossen() : false;
+  }
+
   /** Vorwerte aus den gespeicherten Werten des Geräts: So löst nach einem Neustart aus, was inzwischen kam. */
   vorwerte() {
     const z = {};

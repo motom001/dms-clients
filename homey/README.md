@@ -57,7 +57,21 @@ Homey fragt Ablago im **Abfrage-Abstand** (Vorgabe 5 Minuten, einstellbar von 1 
 
 Beim ersten Abruf nach dem Einrichten löst nichts aus. Nach einem Neustart des Homey vergleicht die App mit den zuletzt gespeicherten Werten: Post, die in der Zwischenzeit kam, löst dann einmal aus.
 
-**Sofort melden gibt es nicht:** Die App fragt immer im festen Abstand. Den Zähler-Webhook, über den Ablago sich früher selbst melden konnte, gibt es seit Ablago 0.258.0 nicht mehr (motom001/dms#991). Wer schneller Bescheid wissen will, stellt den Abfrage-Abstand kleiner; dank `304 Not Modified` kostet das kaum etwas.
+## Sofort Bescheid geben
+
+Soll Homey neue Post nicht erst nach dem Abfrage-Abstand bemerken, stößt Ablago die App an: Eine Automatisierung in Ablago ruft eine Adresse auf dem Homey auf, und alle Geräte „Ablago“ fragen gleich nach. Das richtet ein, wer in Ablago die Automatisierungen verwaltet.
+
+1. **Ziel freigeben:** In Ablago unter **Werkbank → Automatisierungen → Ziele nach außen** die Adresse deines Homey Pro eintragen, z. B. `http://192.0.2.20/api/app/app.ablago.clients.homey/`, und **Im Heimnetz** anhaken. Die IP-Adresse des Homey zeigt dir z. B. dein Router; gib ihm dort am besten eine feste.
+2. **Automatisierung anlegen:** Wenn **Neue Post** → Dann **URL aufrufen** mit der Adresse `http://192.0.2.20/api/app/app.ablago.clients.homey/anstoss`, Methode `POST`, Inhalt **Nur Meldung**. Für Aufgaben dasselbe mit der Wenn-Karte **Etwas ist zu erledigen**.
+3. Speichern. Ein Geheimnis für die Signatur brauchst du nicht (siehe unten).
+
+Die Karte **URL aufrufen** bringt das Paket **Nach außen** mit; wie sie arbeitet, steht im [Administratorhandbuch unter „Nach außen melden“](https://help.ablago.app/admin/aktuell/automatisierungen/#nach-aussen).
+
+- **Was der Anstoß tut:** Er zieht nur die nächste Abfrage vor. Die Zahlen holt die App wie immer mit dem Schlüssel des Geräts, mit `If-None-Match`. Was Ablago mitschickt (Ereignis, Name der Automatisierung, Signatur), liest die App nicht.
+- **Höchstens alle 10 Sekunden** fragt ein Gerät nach, egal wie oft Ablago anstößt. Kommen zehn Briefe auf einmal, gibt es einen Abruf sofort und höchstens einen zweiten 10 Sekunden später.
+- **Ohne Anmeldung:** Ablago meldet sich bei anderen Systemen nicht an, deshalb nimmt der Homey diese eine Adresse ohne Anmeldung an. Wer sie im Heimnetz aufruft, erreicht nur, dass Homey öfter nachfragt; er erfährt nichts (die Antwort ist immer `{"ergebnis":"angenommen"}`).
+- Die regelmäßige Abfrage bleibt. Geht ein Anstoß verloren, merkt Homey die neue Post spätestens nach dem Abfrage-Abstand; den kannst du jetzt ruhig größer stellen, etwa 30 Minuten.
+- Antwortet der Homey nicht (aus, andere Adresse, App entfernt), versucht Ablago es einige Male und hält die Automatisierung dann an. Du siehst das in Ablago in der Liste der Automatisierungen.
 
 ## Fehlermeldungen
 
@@ -75,6 +89,7 @@ Bei einem Fehler zeigt das Gerät „nicht verfügbar“ mit dem Grund; beim Ein
 ## Datenschutz
 
 - **Keine Telemetrie, keine Verbindungen zu Dritten.** Die App spricht nur mit der Adresse von Ablago, die du einträgst. Installation und Updates laufen über den Homey App Store; das verlangt die Plattform.
+- **Eine Adresse auf dem Homey:** `/api/app/app.ablago.clients.homey/anstoss` nimmt den [Anstoß von Ablago](#sofort-bescheid-geben) an. Sie liest nichts vom Aufruf und gibt nichts heraus.
 - **Nur Zahlen:** Die App liest bei Ablago nur drei Zahlen (und beim Start die Stufe des Schlüssels über `GET /api/v1/ich`; dort speichert sie nichts).
 - **Wo was liegt:** Adresse und Schlüssel stehen in den Einstellungen des Geräts auf deinem Homey Pro (der Schlüssel in einem Passwortfeld, nicht angezeigt). Einen eigenen Schlüsselbund bietet Homey Apps nicht. Die Zahlen speichert Homey als Werte des Geräts und in Insights. Der Schlüssel steht nie im Protokoll der App.
 
@@ -94,7 +109,7 @@ npm test            # Logik und Gerät gegen einen nachgebauten Server (node --t
 npm run validieren  # Manifest, Bilder und Flow-Karten wie „homey app validate --level publish“
 ```
 
-- Aufbau: `lib/` enthält die Logik ohne Homey-Laufzeit (Abruf mit ETag, Auswertung, Fehlerzuordnung), `drivers/dms/` das Gerät und das Einrichten, `locales/` die Texte (de, en). Das Manifest steht direkt in `app.json` (ohne Homey Compose). Die Werte heißen `measure_…`, weil Homey nur solche als Statusanzeige anbietet (#37); der Treiber heißt weiter `drivers/dms/`.
+- Aufbau: `lib/` enthält die Logik ohne Homey-Laufzeit (Abruf mit ETag, Auswertung, Fehlerzuordnung), `drivers/dms/` das Gerät und das Einrichten, `api.js` den Anstoß von Ablago, `locales/` die Texte (de, en). Das Manifest steht direkt in `app.json` (ohne Homey Compose). Die Werte heißen `measure_…`, weil Homey nur solche als Statusanzeige anbietet (#37); der Treiber heißt weiter `drivers/dms/`.
 - Begriffe, Wege und Symbole folgen den Regeln für alle Clients (siehe [CONTRIBUTING.md](../CONTRIBUTING.md)); die Tests prüfen das mit.
 - Ausprobieren auf einem Homey Pro: `npx homey app run` (Homey-CLI, Anmeldung bei Athom nötig).
 - Bilder: Das App-Bild unter `assets/images/` ist ein Foto (Ablago mit Demodaten, Richtlinie 1.4 von Athom), in 1000×700, 500×350 und 250×175 ohne Metadaten. Die Gerätebilder unter `drivers/dms/assets/images/` sind aus den SVG in `bilder/` gerendert (z. B. `rsvg-convert -w 1000 -h 700 bilder/geraet-bild.svg -o drivers/dms/assets/images/xlarge.png`). Die Symbole der Werte in `assets/capabilities/` stammen aus [Lucide](https://lucide.dev) (ISC-Lizenz, siehe `LICENSE-lucide.txt`).

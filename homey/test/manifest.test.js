@@ -13,7 +13,7 @@ const en = require('../locales/en.json');
 const { WERTE } = require('../lib/auswertung');
 
 const wurzel = path.join(__dirname, '..');
-const quelltext = ['lib/dms.js', 'lib/abfrage.js', 'lib/auswertung.js', 'drivers/dms/device.js', 'drivers/dms/driver.js', 'app.js']
+const quelltext = ['lib/dms.js', 'lib/abfrage.js', 'lib/auswertung.js', 'drivers/dms/device.js', 'drivers/dms/driver.js', 'app.js', 'api.js']
   .map((f) => fs.readFileSync(path.join(wurzel, f), 'utf8')).join('\n');
 
 describe('Beschreibung im App Store (README.txt, README.de.txt)', () => {
@@ -67,6 +67,13 @@ describe('Manifest', () => {
     assert.deepEqual(tokens('ueberfaellig'), ['dazu', 'ueberfaellig']);
     for (const k of app.flow.triggers) assert.deepEqual(k.args.map((a) => a.name), ['device'], `${k.id}: keine Auswahl`);
     for (const k of [...app.flow.triggers, ...app.flow.conditions]) assert.ok(k.title.de && k.title.en, k.id);
+  });
+
+  it('Anstoß von Ablago: genau ein öffentlicher Pfad, passend zu api.js', () => {
+    // Ablago meldet sich bei anderen Systemen nicht an („URL aufrufen“), darum public. Mehr darf es nicht geben.
+    assert.deepEqual(Object.keys(app.api), ['anstoss']);
+    assert.deepEqual(app.api.anstoss, { method: ['POST', 'GET'], path: '/anstoss', public: true });
+    assert.deepEqual(Object.keys(require('../api')), Object.keys(app.api));
   });
 
   it('alle Fehlercodes haben Texte auf Deutsch und Englisch', () => {

@@ -80,6 +80,130 @@
         }
       }
     },
+    "/geraete/koppeln": {
+      "post": {
+        "tags": [
+          "Konto"
+        ],
+        "summary": "Gerät koppeln: Code anfragen (ohne Anmeldung)",
+        "description": "Koppeln per Code (#1921). Ein Gerät, das nur die Adresse von Ablago kennt, fragt einen Code an und zeigt ihn (z. B. K7PX-3MNA). Die Person gibt ihn in Ablago unter Mein Konto → Meine Geräte ein und erlaubt. Danach holt das Gerät mit abholen seinen Schlüssel ab (POST /geraete/koppeln/abholen). Ohne Anmeldung und ohne Schlüssel. art nennt das Gerät (heute: thunderbird); welche Stufe der Schlüssel bekommt, legt Ablago fest (thunderbird: „Post einliefern“). Der Code gilt 10 Minuten; je IP-Bereich höchstens 10 Anfragen in 10 Minuten (429).",
+        "operationId": "postGeraeteKoppeln",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KoppelnAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Koppelcode"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Eingaben ungültig (details: Prüfergebnis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/geraete/koppeln/abholen": {
+      "post": {
+        "tags": [
+          "Konto"
+        ],
+        "summary": "Gerät koppeln: Schlüssel abholen (ohne Anmeldung)",
+        "description": "Fragt alle intervall Sekunden nach (#1921). 202 mit stand „wartet“, solange die Person noch nicht entschieden hat; 403 mit stand „abgelehnt“; 200 mit stand „erlaubt“ und dem Schlüssel – genau einmal, danach 410. 410 auch, wenn der Code abgelaufen ist.",
+        "operationId": "postGeraeteKoppelnAbholen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KoppelnAbholen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KoppelnAbholung"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Eingaben ungültig (details: Prüfergebnis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ich/zaehler": {
       "get": {
         "tags": [
@@ -2342,6 +2466,77 @@
         }
       }
     },
+    "/termine": {
+      "get": {
+        "tags": [
+          "Ablage"
+        ],
+        "summary": "Termine eines Zeitraums",
+        "description": "Fristen, Erinnerungen und Aufgaben der Mappen, die der Schlüssel lesen darf, wie in „Zu erledigen“ → Monat (#528, #2165), mit den Feiertagen der Region. Höchstens 400 Tage; ungültige Daten oder bis vor von: 422.",
+        "operationId": "getTermine",
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": true,
+            "description": "Erster Tag (JJJJ-MM-TT)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": true,
+            "description": "Letzter Tag (JJJJ-MM-TT)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "favoriten",
+            "in": "query",
+            "required": false,
+            "description": "1 = nur Mappen, die der Benutzer des Schlüssels als Favorit markiert hat",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Termine"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/mappen/{id}/aufgaben": {
       "post": {
         "tags": [
@@ -3986,6 +4181,133 @@
         }
       }
     },
+    "/post/maildatei": {
+      "post": {
+        "tags": [
+          "Ablage"
+        ],
+        "summary": "E-Mail als Post einliefern",
+        "description": "Rohe .eml oder Outlook-.msg als Body (#1921), wie eine in „Neue Post“ gezogene Mail (#1884): Betreff, Absender, Datum und Text an der Post, jeder Anhang ein eigenes Dokument, die Mail selbst als Original-E-Mail dahinter. Kanal „API“, angelegt von der Person des Schlüssels. Größe wie beim Hochladen (100 MB). Dafür genügt ein Schlüssel der Stufe „Post einliefern“ (einliefern), den ein Mailprogramm beim Koppeln bekommt (POST /geraete/koppeln) und der sonst nur GET /post/maildatei/{id} darf; „lesen und schreiben“ darf es ebenfalls. 429, wenn ein Schlüssel „Post einliefern“ mehr als 100 Mails in 10 Minuten schickt; 422, wenn die Datei keine lesbare Mail ist.",
+        "operationId": "postPostMaildatei",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Dateiname der Mail, z. B. Rechnung.eml",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mappe"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/post/maildatei/{id}": {
+      "get": {
+        "tags": [
+          "Ablage"
+        ],
+        "summary": "Stand einer eingelieferten E-Mail",
+        "description": "Für die Rückmeldung im Mailprogramm (#1921): ob die Post noch in „Neue Post“ liegt (neu) und der Pfad zu ihr in der Oberfläche. Nur Post, die die Person des Schlüssels selbst angelegt hat; sonst 404. Geht auch mit einem Schlüssel „Post einliefern“.",
+        "operationId": "getPostMaildateiMitid",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id der Post (UUID)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaildateiStand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/post/{id}/zuordnen": {
       "post": {
         "tags": [
@@ -5537,7 +5859,7 @@
           "Ablage"
         ],
         "summary": "Aktion eines Pakets starten",
-        "description": "Startet die Aktion (#1039): Ablago prüft die Rechte (angekündigt ∩ Schlüssel ∩ Paket) und die Bedingung (409 mit Grund) und ruft das Paket mit Zeitgrenze auf (503 „Das Paket antwortet gerade nicht“). Antwort: ein Dialog (Felder text, auswahl, haken, textfeld, datum – nur Daten) mit der Kennung lauf, ein Ergebnis oder kern = dms:vorlage (dann „Brief aus Vorlage“ mit lauf im Körper von POST /mappen/{id}/vorlagen/{dokument}/setzen). Höchstens ein laufender Ablauf je Person und Paket (429).",
+        "description": "Startet die Aktion (#1039): Ablago prüft die Rechte (angekündigt ∩ Schlüssel ∩ Paket) und die Bedingung (409 mit Grund) und ruft das Paket mit Zeitgrenze auf (503 „Das Paket antwortet gerade nicht“). Antwort: ein Dialog (Felder text, auswahl, haken, textfeld, datum – nur Daten) mit der Kennung lauf, ein Ergebnis oder kern = dms:vorlage (dann „Brief aus Vorlage“ mit lauf im Körper von POST /mappen/{id}/vorlagen/{dokument}/setzen) bzw. kern = dms:belege-zip (dann POST /paketaktionen/laeufe/{lauf}/belege-zip). Höchstens ein laufender Ablauf je Person und Paket (429).",
         "operationId": "postMappenMitidPaketaktionenMitpaketMitaktion",
         "parameters": [
           {
@@ -5773,6 +6095,70 @@
             "in": "path",
             "required": true,
             "description": "Kennung des Laufs",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paketaktionen/laeufe/{lauf}/belege-zip": {
+      "post": {
+        "tags": [
+          "Ablage"
+        ],
+        "summary": "Belege einer Mappe als ZIP (Kern-Dialog dms:belege-zip)",
+        "description": "Nach dem Start einer Aktion mit kern = dms:belege-zip (#2005), z. B. „Für die Steuer herunterladen“ am Steuerjahr: alle Mappen aus den Verknüpfungs-Registern der Mappe (z. B. „Belege“) als ZIP – je Mappentyp ein Ordner mit den Dokumenten (Archivfassung, wenn es eine gibt; Pflicht-Stempel), dazu uebersicht.csv und uebersicht.pdf mit Datum, Aussteller, Art und Betrag. Braucht das Exportrecht E an der Mappe; Belege ohne E bleiben weg, ihre Zahl steht im Kopf X-Dms-Ausgelassen. 422, wenn kein Beleg übrig bleibt. Steht in der Historie (Person und Paket) und im Protokoll; danach ist der Lauf zu Ende.",
+        "operationId": "postPaketaktionenLaeufeMitlaufBelege-zip",
+        "parameters": [
+          {
+            "name": "lauf",
+            "in": "path",
+            "required": true,
+            "description": "Kennung aus der Antwort auf den Start",
             "schema": {
               "type": "string"
             }
@@ -6592,6 +6978,15 @@
             "in": "path",
             "required": true,
             "description": "Id des Dokuments (UUID)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fuer",
+            "in": "query",
+            "required": false,
+            "description": "vektor (#1712): zusätzlich textOhneKopf – der Text ohne eigene Anschrift, Absenderzeile, Briefkopf und Fußzeile, für Pakete mit Vektoren",
             "schema": {
               "type": "string"
             }
@@ -9275,6 +9670,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ohneTreffer",
+            "in": "query",
+            "required": false,
+            "description": "„leer“: ohne Treffer 204 statt 404 (#2209)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11410,6 +11814,89 @@
         }
       }
     },
+    "/pakete/wenn/{karte}": {
+      "post": {
+        "tags": [
+          "Werkbank"
+        ],
+        "summary": "Eigene Wenn-Karte auslösen (Pakete)",
+        "description": "Für Pakete mit Wenn-Karten im Manifest (code.wenn_karten, #1318): löst die Karte aus, Automatisierungen daran laufen. Nur das Paket selbst über sein Dienstkonto, sonst 403; eine Karte, die das Paket nicht angemeldet hat, 404. werte nur mit den angemeldeten Schlüsseln und Typen (Text, Zahl, Ja/Nein), sonst 400. Hat die Karte Mappentypen angemeldet, ist mappe Pflicht: eine Mappe eines dieser Typen, die das Paket lesen darf (sonst 404 bzw. 400); ohne Mappentypen keine mappe. Höchstens 30 Auslösungen je Paket und Minute, darüber 429. Die Antwort sagt nur „angenommen“; Ablehnungen und Auslösungen stehen im Verlauf des Pakets, ohne Werte.",
+        "operationId": "postPaketeWennMitkarte",
+        "parameters": [
+          {
+            "name": "karte",
+            "in": "path",
+            "required": true,
+            "description": "Schlüssel der Wenn-Karte aus code.wenn_karten",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaketWennAusloesen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Angenommen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet oder Schlüssel ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Werkbank: nie mit einem API-Schlüssel (#818), nur in der Oberfläche im Verwaltungsmodus; oder Schlüssel nur zum Lesen oder nur Zähler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Eingaben ungültig (details: Prüfergebnis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fehler"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/paketdaten/einrichtung/{bereich}": {
       "get": {
         "tags": [
@@ -11803,9 +12290,18 @@
             "type": "string",
             "enum": [
               "tag",
-              "monat"
+              "monat",
+              "jahr"
             ],
-            "description": "Nur bei typ=datum (#1722, ab 0.336.0): monat – nur Monat und Jahr („nächste HU 04/2028“). Der Wert ist immer der Monatsletzte (JJJJ-MM-TT, z. B. 2028-04-30); beim Schreiben gilt auch JJJJ-MM oder ein Tag des Monats, gespeichert wird der Monatsletzte. Fehlt = tag (wie bisher)."
+            "description": "Nur bei typ=datum (#1722, ab 0.336.0): monat – nur Monat und Jahr („nächste HU 04/2028“); jahr (#1715, ab 0.355.0) – nur das Jahr („geeicht bis 2031“). Der Wert ist immer ein Datum (JJJJ-MM-TT) – der Monats- bzw. Jahresletzte (2028-04-30, 2031-12-31), mit monatstag erster der Erste; beim Schreiben gilt auch JJJJ-MM, JJJJ (bei jahr) oder ein Tag darin. Fehlt = tag (wie bisher)."
+          },
+          "monatstag": {
+            "type": "string",
+            "enum": [
+              "letzter",
+              "erster"
+            ],
+            "description": "Nur bei typ=datum mit genauigkeit monat oder jahr (#1715, ab 0.355.0): welcher Tag gespeichert wird – letzter (Fälligkeit, „HU fällig“) oder erster (Abrechnungsmonat). Fehlt = letzter."
           },
           "standard": {
             "oneOf": [
@@ -11956,6 +12452,56 @@
               }
             }
           },
+          "uebernehmen": {
+            "type": "object",
+            "description": "Bei typ=referenz mit genau einem Zieltyp (#1717): Vorschläge in die verknüpfte Mappe. felder: Feld dieser Mappe → Feld des Ziels (gleiche Feldart wie bei vorbelegen); pruefen: Feld dieser Mappe → Feld des Ziels, nur zum Warnen (z. B. FIN); datum: Datumsfeld dieser Mappe – gibt es eine andere Mappe dieses Typs mit neuerem Datum, die auf dasselbe Ziel zeigt, schlägt Ablago nichts vor. Kurzform: nur die Paare der Felder. Die Oberfläche zeigt die Änderungen am Ziel beim Speichern zum Anhaken (leere Zielfelder angehakt, andere nicht); nie still überschrieben. Vorschau: POST /api/mappen/uebernahme.",
+            "properties": {
+              "felder": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "pruefen": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "datum": {
+                "type": "string"
+              }
+            }
+          },
+          "abgleich": {
+            "type": "object",
+            "required": [
+              "verweis",
+              "felder"
+            ],
+            "description": "Bei typ=auswahl (#1717): Abgleich „steht im Dokument“. Beim Ausfüllen aus dem Dokument sucht Ablago die Werte der Felder felder der Mappe, auf die das Verweisfeld verweis (ein Zieltyp) zeigt, im Text – ohne Leerzeichen, *, Punkte, / und Bindestriche, Groß- und Kleinschreibung egal, Werte ab 4 Zeichen. Vorschlag: werte[0] (gefunden, sicher), werte[1] (nicht gefunden – selbst prüfen) oder werte[2] (nicht geprüft: keine Mappe, keine Werte). werte fehlt = die ersten drei Optionen. Nur Werte, die die Person lesen darf.",
+            "properties": {
+              "verweis": {
+                "type": "string"
+              },
+              "felder": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "werte": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "erkennung": {
             "type": "object",
             "nullable": true,
@@ -11971,6 +12517,7 @@
                   "nummer",
                   "iban",
                   "ustid",
+                  "steuerangabe",
                   "email",
                   "internet",
                   "telefon",
@@ -12008,13 +12555,23 @@
                 "pattern": "^[a-z0-9]{1,20}$",
                 "description": "Nur mit art=code (#1723): Art des Codes als kurzer Bezeichner, z. B. qr, ean13, itf, aztec – so, wie das Paket, das Codes liest, sie nennt. Fehlt = jede."
               },
+              "fundort": {
+                "type": "string",
+                "enum": [
+                  "kopf",
+                  "ende",
+                  "erste",
+                  "ueberall"
+                ],
+                "description": "Wo die Angabe auf dem Papier steht (#1716): kopf = Seite 1 oben, ende = letzte Seite unten, erste = Seite 1, ueberall = ohne Vorzug. Eine Rangfolge, kein Filter: entscheidet zwischen sonst gleich guten Treffern; Treffer in der Fußzeile oder unter „Erläuterungen“ zählen weniger (außer bei ueberall). Fehlt = je Art: Datum und Nummer kopf, Betrag ende, Auswahl erste."
+              },
               "ueberschrift": {
                 "type": "boolean",
                 "description": "Nur bei Auswahl (#1901): Eine Option zählt nur, wenn eins ihrer Erkennungswörter (woerter.jeOption, nicht ihr Name) als Überschrift auf der ersten Seite steht – am Zeilenanfang oder nach „Betreff:“. Für Angaben wie die Mahnstufe („1. Mahnung“), deren Wörter im Fließtext anderes meinen."
               },
               "standard": {
                 "type": "object",
-                "description": "Nur bei Verweisen (#1903): Bleibt das Feld sonst leer, schlägt Ablago die Mappe des Zieltyps vor, an der das Ja/Nein-Feld feld gesetzt ist (z. B. „Standard für Überweisungen“ am Konto) – unsicher. Steht der Empfänger (Person des Haushalts im Anschriftfeld) an einer solchen Mappe, deren. wenn: nur, wenn das Feld wenn.feld dieses Typs den Wert wenn.wert hat oder bekommt.",
+                "description": "Nur bei Verweisen (#1903): Bleibt das Feld sonst leer, schlägt Ablago die Mappe des Zieltyps vor, an der das Ja/Nein-Feld feld gesetzt ist (z. B. „Standard für Überweisungen“ am Konto) – unsicher. Gilt eine solche Mappe für den Empfänger (Person des Haushalts im Anschriftfeld; über ihre Verweise auf Personen), deren – bei mehreren die mit den wenigsten Personen –, sonst die des Haushalts. Je Personenkreis ein Standard: Setzen an einer Mappe nimmt es den anderen mit denselben Personen. wenn: nur, wenn das Feld wenn.feld dieses Typs den Wert wenn.wert hat oder bekommt.",
                 "properties": {
                   "feld": {
                     "type": "string"
@@ -12031,6 +12588,29 @@
                     }
                   }
                 }
+              },
+              "kennung": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 12
+                    }
+                  }
+                ],
+                "description": "Amtliche Feldkennung (#1717), z. B. „B“, „2.1“, „P.2/P.4“ auf der Zulassungsbescheinigung oder „0.2“ beim CoC: Der Wert steht rechts neben oder unter ihr (Text in Zeilen mit Spalten, wie die Textebene ihn liefert). Mehrere = Alternativen (ältere und neuere Nummerierung). Steht die Kennung im Text, gilt ihr Kästchen – auch leer; sonst die übliche Erkennung. Nur, wenn der Mappentyp feststeht. Nicht an Verweisfeldern. Gelesen wird zurück als Liste."
+              },
+              "teil": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9,
+                "description": "Nur mit kennung (#1717): Teil eines zusammengesetzten Werts, ab 1 – getrennt an „/“, sonst an Leerzeichen. „85/6000“ bei P.2/P.4: 1 = kW, 2 = Drehzahl; „KCA00012 4“ bei 2.2: 1 ohne Prüfziffer."
               },
               "woerter": {
                 "type": "object",
@@ -13389,6 +13969,7 @@
               "eingang",
               "email",
               "ordner",
+              "link",
               "zurueckgeholt",
               "bearbeitet",
               "geschwaerzt",
@@ -13511,14 +14092,16 @@
       },
       "DokumentName": {
         "type": "object",
-        "required": [
-          "name"
-        ],
+        "description": "Entweder name oder nachRegel",
         "properties": {
           "name": {
             "type": "string",
             "maxLength": 200,
             "description": "Neuer Name; die Endung des bisherigen bleibt (#1594)"
+          },
+          "nachRegel": {
+            "type": "boolean",
+            "description": "true: Name aus der Namensregel des Registers (#1595). Ohne Regel oder ohne Werte für ihre Platzhalter bleibt der Name."
           }
         }
       },
@@ -13870,7 +14453,8 @@
                 "dialog": {
                   "type": "string",
                   "enum": [
-                    "dms:vorlage"
+                    "dms:vorlage",
+                    "dms:belege-zip"
                   ]
                 },
                 "gesperrt": {
@@ -14048,7 +14632,8 @@
           "kern": {
             "type": "string",
             "enum": [
-              "dms:vorlage"
+              "dms:vorlage",
+              "dms:belege-zip"
             ]
           }
         }
@@ -14059,6 +14644,43 @@
           "antworten": {
             "type": "object",
             "additionalProperties": true
+          }
+        }
+      },
+      "PaketWennAusloesen": {
+        "type": "object",
+        "description": "Auslösung einer eigenen Wenn-Karte (#1318)",
+        "properties": {
+          "werte": {
+            "type": "object",
+            "description": "Nur die angemeldeten Schlüssel; Text (höchstens 500 Zeichen), Zahl oder Ja/Nein wie angemeldet",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          "mappe": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Pflicht, wenn die Karte Mappentypen angemeldet hat; sonst weglassen"
+          }
+        }
+      },
+      "Angenommen": {
+        "type": "object",
+        "properties": {
+          "angenommen": {
+            "type": "boolean",
+            "description": "Immer true; sagt nicht, ob Automatisierungen daran hängen"
           }
         }
       },
@@ -14522,6 +15144,86 @@
           "$ref": "#/components/schemas/Aufgabe"
         }
       },
+      "Termine": {
+        "type": "object",
+        "description": "Termine eines Zeitraums wie in „Zu erledigen“ → Monat (#528, #2165): Fristen, Erinnerungen und Aufgaben der lesbaren Mappen",
+        "properties": {
+          "heute": {
+            "type": "string",
+            "format": "date"
+          },
+          "von": {
+            "type": "string",
+            "format": "date"
+          },
+          "bis": {
+            "type": "string",
+            "format": "date"
+          },
+          "eintraege": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "art": {
+                  "type": "string",
+                  "enum": [
+                    "frist",
+                    "erinnerung",
+                    "aufgabe"
+                  ]
+                },
+                "datum": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "ab": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Seit wann die Aufgabe offen ist; sonst das Datum selbst"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "mappeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "mappeTitel": {
+                  "type": "string"
+                },
+                "typId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "faellig": {
+                  "type": "boolean",
+                  "description": "Steht schon als Aufgabe in „Zu erledigen“"
+                },
+                "feldKey": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "erinnerungId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "folgetermin": {
+                  "type": "boolean",
+                  "description": "Künftiger Termin einer wiederkehrenden Frist, noch nicht im Feld eingetragen"
+                }
+              }
+            }
+          },
+          "feiertage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Gesetzliche Feiertage im Zeitraum: Datum → Name"
+          }
+        }
+      },
       "AufgabeEingabe": {
         "type": "object",
         "required": [
@@ -14788,6 +15490,32 @@
           "werte": {
             "$ref": "#/components/schemas/Werte",
             "description": "Werte weiterer Felder, die der Administrator am Typ Post ergänzt hat"
+          }
+        }
+      },
+      "MaildateiStand": {
+        "type": "object",
+        "required": [
+          "id",
+          "titel",
+          "neu",
+          "link"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string"
+          },
+          "neu": {
+            "type": "boolean",
+            "description": "Liegt noch in „Neue Post“ (Stand „Neu“)"
+          },
+          "link": {
+            "type": "string",
+            "description": "Pfad der Post in der Oberfläche, an die Adresse von Ablago anzuhängen"
           }
         }
       },
@@ -15195,7 +15923,7 @@
           },
           "gruende": {
             "type": "object",
-            "description": "Wie sicher ist Ablago? (#1645) Je möglichem Mappentyp (Id), was fehlte bzw. dafür sprach – nur Kennungen und Zahlen, keine Inhalte aus dem Dokument: ueberschrift-fehlt (Name nicht als Überschrift), merkmal-fehlt (feld: Verweisfeld, typId: Typ, von dem keine bekannte Mappe im Dokument steht, z. B. kein bekanntes Konto), erkennbar (gefunden von von Angaben aus „Woran man ihn erkennt“ stehen im Dokument, eine Oder-Liste zählt als eine Angabe; dokumentart: das Dokument nennt sich in einer Überschrift wie eine der Arten vom Anfang, #1793), erkennbar-leer, aehnlich (anzahl ähnliche abgelegte Mappen, davon sehr sehr ähnliche, beste Ähnlichkeit; nur mit einem Paket für Ähnlichkeit), ohne-beispiele (noch keine Mappe dieses Typs: höchstens „wahrscheinlich“, #1673), gesenkt (gegen Gegenanzeichen haben die Sicherheit gesenkt, #1672). merkmal-fehlt hat pflicht: true, wenn das Verweisfeld ein Pflichtfeld ist.",
+            "description": "Wie sicher ist Ablago? (#1645) Je möglichem Mappentyp (Id), was fehlte bzw. dafür sprach – nur Kennungen und Zahlen, keine Inhalte aus dem Dokument: ueberschrift-fehlt (Name nicht als Überschrift), merkmal-fehlt (feld: Verweisfeld, typId: Typ, von dem keine bekannte Mappe im Dokument steht, z. B. kein bekanntes Konto), erkennbar (gefunden von von Angaben aus „Woran man ihn erkennt“ stehen im Dokument, eine Oder-Liste zählt als eine Angabe; dokumentart: das Dokument nennt sich in einer Überschrift wie eine der Arten vom Anfang, #1793), erkennbar-leer, aehnlich (anzahl ähnliche abgelegte Mappen, davon sehr sehr ähnliche, beste Ähnlichkeit; nur mit einem Paket für Ähnlichkeit), ohne-beispiele (noch keine Mappe dieses Typs: höchstens „wahrscheinlich“, #1673), gesenkt (gegen Gegenanzeichen haben die Sicherheit gesenkt, #1672), werbung (gefunden Hinweise auf Werbung aus Regionspaketen stehen im Dokument; ab 2 ein Gegenanzeichen für jeden Typ und kein Typ „sicher“, #1694). merkmal-fehlt hat pflicht: true, wenn das Verweisfeld ein Pflichtfeld ist.",
             "additionalProperties": {
               "type": "array",
               "items": {
@@ -15213,7 +15941,8 @@
                       "erkennbar-leer",
                       "aehnlich",
                       "ohne-beispiele",
-                      "gesenkt"
+                      "gesenkt",
+                      "werbung"
                     ]
                   },
                   "feld": {
@@ -15248,6 +15977,27 @@
                     "type": "boolean"
                   }
                 }
+              }
+            }
+          },
+          "keinTyp": {
+            "type": "object",
+            "required": [
+              "grund"
+            ],
+            "description": "Kein passender Mappentyp (#1694): Es gibt Text und Typen, aber keiner liegt über der Schwelle – nichts ist vorgewählt, die Post bleibt in Neue Post. Fehlt, wenn es einen Vorschlag gibt oder kein Text da ist.",
+            "properties": {
+              "grund": {
+                "type": "string",
+                "enum": [
+                  "belege",
+                  "werbung"
+                ],
+                "description": "belege: kein Typ hat genug Belege; werbung: dazu stehen mehrere Hinweise auf Werbung im Dokument"
+              },
+              "werbung": {
+                "type": "integer",
+                "description": "Nur bei werbung: so viele Hinweise auf Werbung stehen im Dokument"
               }
             }
           }
@@ -15626,6 +16376,64 @@
                   "type": "array",
                   "items": {
                     "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "stammdaten": {
+            "type": "array",
+            "description": "Stammdatenabgleich (#1555): lesbare verknüpfte Mappen (Verweisfeld feld, nie „an“ oder eigene), deren IBAN, USt-IdNr., Anschrift oder Kunden-/Vertragsnummer im Dokument anders steht. werte: was „übernehmen“ per PUT /mappen/{id} in die Felder dieser Mappe schreiben würde. Geändert wird nichts.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mappeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "typId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "titel": {
+                  "type": "string"
+                },
+                "feld": {
+                  "type": "string"
+                },
+                "abweichungen": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "art": {
+                        "type": "string",
+                        "enum": [
+                          "iban",
+                          "ustid",
+                          "anschrift",
+                          "nummer"
+                        ]
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "hinterlegt": {
+                        "type": "string"
+                      },
+                      "imDokument": {
+                        "type": "string"
+                      },
+                      "fundstelle": {
+                        "type": "string"
+                      },
+                      "werte": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -16494,6 +17302,11 @@
           "text": {
             "type": "string",
             "nullable": true
+          },
+          "textOhneKopf": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nur mit fuer=vektor (#1712): der Text ohne Namen und Anschrift des Haushalts und der eigenen Organisation, ohne Absenderzeile, Briefkopf und Fußzeile (Kontakt, Bank, Register) – für Vektoren, die den Inhalt vergleichen sollen"
           },
           "seiten": {
             "type": "array",
@@ -19701,6 +20514,96 @@
           }
         }
       },
+      "KoppelnAnfrage": {
+        "type": "object",
+        "required": [
+          "art"
+        ],
+        "properties": {
+          "art": {
+            "type": "string",
+            "enum": [
+              "thunderbird"
+            ],
+            "description": "Welches Gerät sich verbinden möchte"
+          }
+        }
+      },
+      "Koppelcode": {
+        "type": "object",
+        "required": [
+          "code",
+          "abholen",
+          "gueltigBis",
+          "intervall"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Zum Anzeigen, z. B. K7PX-3MNA; die Person gibt ihn in Ablago ein"
+          },
+          "abholen": {
+            "type": "string",
+            "description": "Geheim: nur das Gerät kennt es; damit holt es den Schlüssel ab"
+          },
+          "gueltigBis": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "intervall": {
+            "type": "integer",
+            "description": "Sekunden zwischen zwei Abholversuchen"
+          }
+        },
+        "example": {
+          "code": "K7PX-3MNA",
+          "abholen": "…",
+          "gueltigBis": "2026-12-16T20:10:00.000Z",
+          "intervall": 3
+        }
+      },
+      "KoppelnAbholen": {
+        "type": "object",
+        "required": [
+          "abholen"
+        ],
+        "properties": {
+          "abholen": {
+            "type": "string"
+          }
+        }
+      },
+      "KoppelnAbholung": {
+        "type": "object",
+        "required": [
+          "stand"
+        ],
+        "properties": {
+          "stand": {
+            "type": "string",
+            "enum": [
+              "wartet",
+              "erlaubt",
+              "abgelehnt"
+            ]
+          },
+          "intervall": {
+            "type": "integer",
+            "description": "Bei „wartet“: Sekunden bis zum nächsten Versuch"
+          },
+          "schluessel": {
+            "type": "string",
+            "description": "Bei „erlaubt“: der Schlüssel (Authorization: Bearer …), nur dieses eine Mal"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recht": {
+            "type": "string",
+            "description": "Stufe des Schlüssels, z. B. einliefern"
+          }
+        }
+      },
       "Ich": {
         "type": "object",
         "properties": {
@@ -19720,9 +20623,10 @@
                   "lesen",
                   "schreiben",
                   "zaehler",
-                  "betrieb"
+                  "betrieb",
+                  "einliefern"
                 ],
-                "description": "zaehler = „nur Zähler“ (#625): nur GET /ich/zaehler; betrieb = „Betriebszustand“ (#1822): nur GET /betrieb/zustand"
+                "description": "zaehler = „nur Zähler“ (#625): nur GET /ich/zaehler; betrieb = „Betriebszustand“ (#1822): nur GET /betrieb/zustand; einliefern = „Post einliefern“ (#1921): nur POST /post/maildatei und GET /post/maildatei/{id}"
               },
               "passwoerter": {
                 "type": "boolean",

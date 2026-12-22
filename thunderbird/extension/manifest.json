@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "description": "__MSG_description__",
+  "version": "1.0.0",
+  "author": "Ablago",
+  "homepage_url": "https://github.com/motom001/dms-clients/tree/main/thunderbird",
+  "default_locale": "en",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "app.ablago.clients.thunderbird@ablago.app",
+      "strict_min_version": "140.0"
+    }
+  },
+  "icons": {
+    "16": "icons/ablago.svg",
+    "32": "icons/ablago.svg",
+    "64": "icons/ablago.svg"
+  },
+  "permissions": ["messagesRead", "menus", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src http: https:; base-uri 'none'; form-action 'none'"
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "message_display_action": {
+    "default_title": "__MSG_button__",
+    "default_label": "__MSG_button__",
+    "default_icon": "icons/ablago.svg",
+    "default_popup": "pages/send.html"
+  },
+  "options_ui": {
+    "page": "pages/settings.html",
+    "open_in_tab": true
+  }
+}

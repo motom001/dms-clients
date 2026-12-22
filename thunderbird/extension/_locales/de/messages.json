@@ -1,0 +1,213 @@
+{
+  "name": {
+    "message": "An Ablago"
+  },
+  "description": {
+    "message": "Schickt eine E-Mail mit allen Anhängen an dein eigenes Ablago, in „Neue Post“."
+  },
+  "button": {
+    "message": "An Ablago"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "no_subject": {
+    "message": "(ohne Betreff)"
+  },
+  "send_connect_title": {
+    "message": "Noch nicht verbunden"
+  },
+  "send_connect_text": {
+    "message": "Verbinde Thunderbird einmal mit deinem Ablago. Dann schickst du E-Mails mit einem Klick in deine Neue Post."
+  },
+  "send_connect_button": {
+    "message": "Verbinden"
+  },
+  "send_none": {
+    "message": "Öffne oder markiere zuerst eine E-Mail."
+  },
+  "send_button": {
+    "message": "Senden"
+  },
+  "send_running": {
+    "message": "Wird geschickt …"
+  },
+  "send_progress": {
+    "message": "$P1$ von $P2$ geschickt …",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "send_failed": {
+    "message": "Nicht geschickt"
+  },
+  "send_some": {
+    "message": "$P1$ von $P2$ E-Mails geschickt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "send_all": {
+    "message": "$P1$ E-Mails geschickt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "send_open": {
+    "message": "In Ablago öffnen"
+  },
+  "send_retry": {
+    "message": "Noch einmal versuchen"
+  },
+  "send_again": {
+    "message": "Noch einmal senden"
+  },
+  "send_to_settings": {
+    "message": "Zu den Einstellungen"
+  },
+  "confirm_one": {
+    "message": "Diese E-Mail an Ablago schicken?"
+  },
+  "confirm_many": {
+    "message": "$P1$ E-Mails an Ablago schicken?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirm_text": {
+    "message": "Alles geht vollständig mit Anhängen an dein Ablago ($P1$), sonst nirgendwohin.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "item_waiting": {
+    "message": "Wartet"
+  },
+  "item_sending": {
+    "message": "Wird geschickt …"
+  },
+  "item_sent": {
+    "message": "Liegt in Neue Post"
+  },
+  "item_filed": {
+    "message": "Liegt in Ablago, schon einsortiert"
+  },
+  "item_before": {
+    "message": "Schon geschickt"
+  },
+  "settings_intro": {
+    "message": "Verbinde Thunderbird mit deinem Ablago. Danach schickst du jede E-Mail samt Anhängen mit einem Klick in deine Neue Post."
+  },
+  "settings_address": {
+    "message": "Adresse deines Ablago"
+  },
+  "settings_address_hint": {
+    "message": "Du findest sie in Ablago unter Mein Konto → Meine Geräte → Neues Gerät verbinden. Beim Verbinden fragt Thunderbird, ob die Erweiterung auf diese Adresse zugreifen darf."
+  },
+  "settings_connect": {
+    "message": "Verbinden"
+  },
+  "settings_code_title": {
+    "message": "Gib diesen Code in Ablago ein"
+  },
+  "settings_code_step1": {
+    "message": "Öffne in Ablago Mein Konto → Meine Geräte → Neues Gerät verbinden → Mailprogramm."
+  },
+  "settings_code_step2": {
+    "message": "Gib den Code ein und tippe auf „Erlauben“."
+  },
+  "settings_code_open": {
+    "message": "Ablago öffnen"
+  },
+  "settings_waiting": {
+    "message": "Warte auf dein Erlauben in Ablago. Der Code gilt 10 Minuten."
+  },
+  "settings_declined": {
+    "message": "In Ablago wurde abgelehnt. Thunderbird hat keinen Zugang."
+  },
+  "settings_expired": {
+    "message": "Der Code ist abgelaufen. Hol dir mit „Verbinden“ einen neuen."
+  },
+  "settings_connected": {
+    "message": "Thunderbird ist verbunden"
+  },
+  "settings_connected_text": {
+    "message": "Öffne eine E-Mail und klick oben rechts auf „An Ablago“. Mehrere markierte E-Mails schickst du mit einem Rechtsklick."
+  },
+  "settings_allow": {
+    "message": "Zugriff erlauben"
+  },
+  "settings_disconnect": {
+    "message": "Trennen"
+  },
+  "settings_disconnected": {
+    "message": "Getrennt. Entferne Thunderbird auch in Ablago unter Mein Konto → Meine Geräte."
+  },
+  "settings_privacy": {
+    "message": "Die Erweiterung spricht nur mit deinem Ablago. Sie schickt eine E-Mail erst, wenn du es sagst, und kann in Ablago nichts lesen außer dem Stand deiner geschickten E-Mails."
+  },
+  "error_address": {
+    "message": "Das ist keine vollständige Adresse. Sie beginnt mit http:// oder https://, zum Beispiel https://ablago.home.arpa."
+  },
+  "error_unreachable": {
+    "message": "Ablago ist nicht erreichbar. Läuft es, bist du im richtigen Netz, und stimmt die Adresse? Bei https:// muss Thunderbird dem Zertifikat vertrauen."
+  },
+  "error_redirect": {
+    "message": "Diese Adresse leitet weiter. Trag die Adresse ein, die der Browser am Ende zeigt, oft mit https:// statt http://."
+  },
+  "error_unavailable": {
+    "message": "Ablago ist gerade nicht bereit, vielleicht wegen eines Updates. Versuch es in ein paar Minuten noch einmal."
+  },
+  "error_no_ablago": {
+    "message": "Unter dieser Adresse antwortet kein Ablago ab Version 0.355.0. Prüfe die Adresse und die Version."
+  },
+  "error_pairing_limit": {
+    "message": "Zu viele Versuche. Warte 10 Minuten und versuch es dann noch einmal."
+  },
+  "error_permission": {
+    "message": "Ohne deine Erlaubnis darf die Erweiterung nicht auf dein Ablago zugreifen."
+  },
+  "error_not_connected": {
+    "message": "Thunderbird ist nicht mit deinem Ablago verbunden."
+  },
+  "error_disconnected": {
+    "message": "Thunderbird ist in Ablago nicht mehr verbunden. Klick in den Einstellungen auf „Trennen“ und verbinde es neu."
+  },
+  "error_forbidden": {
+    "message": "Du darfst in Ablago keine Post anlegen. Frag, wer dein Ablago verwaltet."
+  },
+  "error_too_large": {
+    "message": "Die E-Mail ist zu groß. Ablago nimmt höchstens 100 MB, manche Netze weniger."
+  },
+  "error_unreadable": {
+    "message": "Ablago kann diese E-Mail nicht lesen."
+  },
+  "error_limit": {
+    "message": "Ablago nimmt 100 E-Mails in 10 Minuten. Warte kurz und versuch es dann noch einmal."
+  },
+  "error_message": {
+    "message": "Thunderbird konnte die E-Mail nicht laden. Bist du online, und gibt es die E-Mail noch?"
+  },
+  "error_unclear": {
+    "message": "Es ist unklar, ob die E-Mail angekommen ist. Schau in Neue Post nach, bevor du sie noch einmal schickst."
+  },
+  "error_unexpected": {
+    "message": "Das hat nicht geklappt. Versuch es noch einmal."
+  }
+}

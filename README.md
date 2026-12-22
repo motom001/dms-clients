@@ -17,7 +17,7 @@ Jeder Client liegt in einem **eigenen Ordner direkt unter der Wurzel**. Ein Ordn
 | Entwickeln | [`python/`](python/) | Python-Client [`ablago`](https://pypi.org/project/ablago/) für eigene Skripte, Monitoring und die Integration für Home Assistant: Zähler und Erreichbarkeit, dazu die vollständige API aus der API-Beschreibung erzeugt | Version 0.1.0 ([#22](https://github.com/motom001/dms-clients/issues/22)) |
 | Handy und Tablet | `ios/`, `android/` (oder gemeinsam `app/`) | Apps für iPhone, iPad und Android: Scannen, Teilen-Menü, Mitteilungen, Face ID | Konzept ([motom001/dms#340](https://github.com/motom001/dms/issues/340)) |
 | Büro | `office/` | Add-ins für Word, Excel und Outlook: Dokument oder E-Mail in Ablago ablegen | Idee (aus [motom001/dms#340](https://github.com/motom001/dms/issues/340)) |
-| Büro | `thunderbird/` | Erweiterung für Thunderbird: E-Mail mit Anhängen als Post ablegen | Idee |
+| Büro | [`thunderbird/`](thunderbird/) | Erweiterung „An Ablago“ für Thunderbird: E-Mails mit Anhängen per Knopf in Neue Post schicken | Version 1.0.0 ([#64](https://github.com/motom001/dms-clients/issues/64)) |
 | Browser | `browser/` | Erweiterung für Firefox, Chrome und Edge: aktuelle Seite oder Rechnung als Post ablegen | Idee |
 | Handy ohne App | `kurzbefehle/` | Apple-Kurzbefehle („Scan an Ablago“, Siri) und Vorlagen für Android-Teilen | Idee |
 | Beispiele | `beispiele/` | Anleitungen und kleine Skripte für Node-RED, ioBroker, openHAB, `curl` und Python | Idee |

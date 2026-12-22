@@ -1,0 +1,62 @@
+# Thunderbird extension (thunderbird/, #64): tests of the logic, the build, and the whole way in a real Thunderbird
+# against a real Ablago. Only when thunderbird/ or what it needs here has changed.
+name: Thunderbird
+
+on:
+  pull_request:
+    paths: ['thunderbird/**', '.github/workflows/thunderbird.yml', '.github/scripts/ablago-starten.sh']
+  push:
+    branches: [main]
+    paths: ['thunderbird/**', '.github/workflows/thunderbird.yml', '.github/scripts/ablago-starten.sh']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  thunderbird:
+    name: Thunderbird
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ABLAGO: 0.355.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: thunderbird
+      - name: Build
+        run: thunderbird/scripts/build.sh
+      - name: Start Ablago
+        run: .github/scripts/ablago-starten.sh "ghcr.io/motom001/dms-komplett:$ABLAGO"
+      # The oldest version the manifest allows and the current ESR.
+      - name: Real Thunderbird against real Ablago
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox imagemagick libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 > /dev/null
+          cd "$RUNNER_TEMP"
+          for product in thunderbird-140.0esr-SSL thunderbird-esr-latest-ssl; do
+            mkdir "$product"
+            curl -fsSL "https://download.mozilla.org/?product=$product&os=linux64&lang=de" | tar -x --xz -C "$product"
+            echo "::group::$product"
+            xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & exec "$@"' - node "$GITHUB_WORKSPACE/thunderbird/test/thunderbird.js" \
+              "$PWD/$product/thunderbird/thunderbird" "$(ls "$GITHUB_WORKSPACE"/thunderbird/dist/*.xpi)" "$PWD/pictures/$product"
+            echo "::endgroup::"
+          done
+      - name: Log of Ablago
+        if: failure()
+        run: docker logs --tail 80 ablago-test 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: thunderbird-pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
+          if-no-files-found: ignore

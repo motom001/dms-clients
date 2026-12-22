@@ -1,0 +1,20 @@
+{
+  "name": "app.ablago.clients.thunderbird",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thunderbird-Erweiterung „An Ablago“: E-Mails mit Anhängen in Neue Post schicken",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "scripts/build.sh"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/motom001/dms-clients.git",
+    "directory": "thunderbird"
+  }
+}

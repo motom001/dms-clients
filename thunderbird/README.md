@@ -13,8 +13,8 @@ Mit dem Knopf **An Ablago** schickst du eine E-Mail mit allen Anhängen aus Thun
 
 Ablago führt dich durch diese Schritte: **Mein Konto → Meine Geräte → Neues Gerät verbinden → Mailprogramm**.
 
-1. Lade unter [Releases](https://github.com/motom001/dms-clients/releases) die Datei `ablago-thunderbird-….xpi` der neuesten Version „An Ablago“ herunter.
-2. Öffne in Thunderbird **Extras → Add-ons und Themes**, klick auf das Zahnrad und wähle **Add-on aus Datei installieren**. Danach öffnen sich die Einstellungen der Erweiterung.
+1. Öffne [An Ablago bei addons.thunderbird.net](https://addons.thunderbird.net/de/thunderbird/addon/ablago/) und klick auf **Jetzt herunterladen**. Dieselbe Datei liegt unter [Releases](https://github.com/motom001/dms-clients/releases) als `ablago-thunderbird-….xpi`.
+2. Öffne in Thunderbird **Extras → Add-ons und Themes**, klick auf das Zahnrad und wähle **Add-on aus Datei installieren** und dann die heruntergeladene Datei. Danach öffnen sich die Einstellungen der Erweiterung.
 3. Trag die Adresse deines Ablago ein und klick auf **Verbinden**. Thunderbird fragt, ob die Erweiterung auf diese Adresse zugreifen darf.
 4. Gib den angezeigten Code in Ablago ein und klick auf **Erlauben**. Fertig.
 

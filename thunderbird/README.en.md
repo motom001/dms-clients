@@ -13,8 +13,8 @@ With the button **To Ablago** you send an email with all its attachments from Th
 
 Ablago guides you through these steps: **My account → My devices → Connect a new device → Email program**.
 
-1. Under [Releases](https://github.com/motom001/dms-clients/releases), download the file `ablago-thunderbird-….xpi` of the latest version of “An Ablago”.
-2. In Thunderbird open **Tools → Add-ons and Themes**, click the gear and choose **Install Add-on From File**. The settings of the extension then open.
+1. Open [Ablago on addons.thunderbird.net](https://addons.thunderbird.net/en-US/thunderbird/addon/ablago/) and click **Download Now**. The same file is under [Releases](https://github.com/motom001/dms-clients/releases) as `ablago-thunderbird-….xpi`.
+2. In Thunderbird open **Tools → Add-ons and Themes**, click the gear and choose **Install Add-on From File**, then the downloaded file. The settings of the extension then open.
 3. Enter the address of your Ablago and click **Connect**. Thunderbird asks whether the extension may access this address.
 4. Enter the code shown in Ablago and click **Allow**. Done.
 

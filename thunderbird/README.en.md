@@ -75,6 +75,10 @@ npm run build   # dist/ablago-thunderbird-<version>.xpi, always the same bytes f
 - **New version:** raise `version` in `package.json` and `extension/manifest.json`, add a section to `CHANGELOG.md`. After the merge, the release with the `.xpi` is created by itself.
 - **addons.thunderbird.net:** the maintainer uploads the `.xpi` of the release by hand. The section “Privacy” above serves as the privacy policy.
 
+## Support
+
+Ablago and the extension are free of charge. If you would like to support development voluntarily, you can do so via [GitHub Sponsors](https://github.com/sponsors/motom001), once or monthly.
+
 ## License
 
 [Apache-2.0](../LICENSE), see also [NOTICE](../NOTICE). The name and logo “Ablago” are not covered by the license.

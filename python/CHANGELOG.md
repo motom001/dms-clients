@@ -2,6 +2,44 @@
 
 Änderungen des Python-Clients `ablago` je Version. Ein Release bekommt den Tag `python-v<version>` und landet auf [PyPI](https://pypi.org/project/ablago/).
 
+## 0.5.0
+
+API von Ablago 0.355.1 (automatischer Abgleich). Es fällt nichts weg. Einige Auswahlwerte in Antworten sind neu; der erzeugte Client bis 0.4.0 kennt sie nicht und kann solche Antworten nicht lesen – deshalb bitte aktualisieren, bevor Ablago 0.355.1 oder neuer läuft.
+
+**Neue Auswahlwerte in Antworten**
+- `herkunft` am Dokument: `link`
+- `genauigkeit` am Datumsfeld: `jahr`
+- `art` der Erkennung am Feld: `steuerangabe`
+- `recht` am API-Schlüssel: `einliefern`
+- `dialog` und `kern` bei Paket-Aktionen: `dms:belege-zip`
+- `art` bei den Gründen der Klassifizierung: `werbung`
+
+**Neue Routen**
+- `GET /post/maildatei/{id}` – Stand einer eingelieferten E-Mail
+- `GET /termine` – Termine eines Zeitraums
+- `POST /geraete/koppeln` – Gerät koppeln: Code anfragen (ohne Anmeldung)
+- `POST /geraete/koppeln/abholen` – Gerät koppeln: Schlüssel abholen (ohne Anmeldung)
+- `POST /paketaktionen/laeufe/{lauf}/belege-zip` – Belege einer Mappe als ZIP (Kern-Dialog dms:belege-zip)
+- `POST /pakete/wenn/{karte}` – Eigene Wenn-Karte auslösen (Pakete)
+- `POST /post/maildatei` – E-Mail als Post einliefern
+
+**Neue Objekte**
+- `Angenommen`
+- `Koppelcode`
+- `KoppelnAbholen`
+- `KoppelnAbholung`
+- `KoppelnAnfrage`
+- `MaildateiStand`
+- `PaketWennAusloesen`
+- `Termine`
+
+**Neue Felder**
+- `DokumentName`: `nachRegel`
+- `Feld`: `abgleich`, `monatstag`, `uebernehmen`
+- `Klassifizierung`: `keinTyp`
+- `TypVorschlaege`: `stammdaten`
+- `Volltext`: `textOhneKopf`
+
 ## 0.4.0
 
 API von Ablago 0.353.0 (automatischer Abgleich). **Achtung: Es fällt etwas weg oder ändert sich** – Aufrufer prüfen.

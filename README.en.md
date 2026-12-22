@@ -17,7 +17,7 @@ Each client lives in **its own folder directly under the root**. A folder is cre
 | Development | [`python/`](python/) | Python client [`ablago`](https://pypi.org/project/ablago/) for your own scripts, monitoring and the Home Assistant integration: counters and health, plus the complete API generated from the API description | version 0.1.0 ([#22](https://github.com/motom001/dms-clients/issues/22)) |
 | Phone and tablet | `ios/`, `android/` (or shared `app/`) | Apps for iPhone, iPad and Android: scanning, share menu, notifications, Face ID | concept ([motom001/dms#340](https://github.com/motom001/dms/issues/340)) |
 | Office | `office/` | Add-ins for Word, Excel and Outlook: file a document or email in Ablago | idea (from [motom001/dms#340](https://github.com/motom001/dms/issues/340)) |
-| Office | `thunderbird/` | Thunderbird extension: file an email with attachments as incoming mail | idea |
+| Office | [`thunderbird/`](thunderbird/) | Extension “To Ablago” for Thunderbird: send emails with attachments to New post with one button | Version 1.0.0 ([#64](https://github.com/motom001/dms-clients/issues/64)) |
 | Browser | `browser/` | Extension for Firefox, Chrome and Edge: file the current page or invoice as incoming mail | idea |
 | Phone without an app | `kurzbefehle/` | Apple Shortcuts ("scan to Ablago", Siri) and templates for Android sharing | idea |
 | Examples | `beispiele/` | Guides and small scripts for Node-RED, ioBroker, openHAB, `curl` and Python | idea |

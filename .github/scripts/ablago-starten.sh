@@ -6,6 +6,7 @@
 #
 # Schreibt nach $GITHUB_ENV (sonst auf die Ausgabe):
 #   ABLAGO_URL         Adresse, z. B. http://127.0.0.1:18091
+#   ABLAGO_COOKIE      Sitzung der eingerichteten Person, z. B. um ein Gerät zu erlauben (thunderbird/)
 #   ABLAGO_SCHLUESSEL  API-Schlüssel der Stufe „nur Zähler“ für die eingerichtete Person
 # Der Container heißt ablago-test; Konto und Passwort sind reine Testwerte.
 set -euo pipefail
@@ -42,7 +43,10 @@ schluessel=$(curl -fsS -b "$kekse" -X POST "$URL/api/konto/api-schluessel" -H 'x
   -H 'content-type: application/json' -d '{"name":"Test Python-Client","recht":"zaehler"}' | jq -r '.schluessel // empty')
 [ -n "$schluessel" ] || fehler "Kein API-Schlüssel erhalten"
 echo "::add-mask::$schluessel"
+# Kekse im Format von curl: Name und Wert stehen in Spalte 6 und 7.
+cookie=$(awk -F'\t' 'NF>=7 { printf "%s%s=%s", (n++ ? "; " : ""), $6, $7 }' "$kekse")
+echo "::add-mask::$cookie"
 
 ziel="${GITHUB_ENV:-/dev/stdout}"
-{ echo "ABLAGO_URL=$URL"; echo "ABLAGO_SCHLUESSEL=$schluessel"; } >> "$ziel"
+{ echo "ABLAGO_URL=$URL"; echo "ABLAGO_SCHLUESSEL=$schluessel"; echo "ABLAGO_COOKIE=$cookie"; } >> "$ziel"
 echo "Ablago läuft unter $URL ($IMAGE), Schlüssel „nur Zähler“ angelegt."

@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Ablago</title>
+    <link rel="icon" href="../icons/ablago.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="settings.js"></script>
+  </head>
+  <body class="settings">
+    <main>
+      <h1><img src="../icons/ablago.svg" alt="" /><span data-i18n="button"></span></h1>
+      <section id="address" hidden>
+        <p class="good" id="address-notice" role="status" hidden></p>
+        <p data-i18n="settings_intro"></p>
+        <form id="address-form" novalidate>
+          <label for="address-input" data-i18n="settings_address"></label>
+          <input id="address-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://ablago.home.arpa" aria-describedby="address-hint address-error" />
+          <p class="quiet" id="address-hint" data-i18n="settings_address_hint"></p>
+          <p class="bad" id="address-error" role="alert" hidden></p>
+          <div class="buttons"><button class="main" id="address-submit" type="submit" data-i18n="settings_connect"></button></div>
+        </form>
+      </section>
+      <section id="code" hidden>
+        <h2 data-i18n="settings_code_title"></h2>
+        <p class="code" id="code-value"></p>
+        <ol>
+          <li data-i18n="settings_code_step1"></li>
+          <li data-i18n="settings_code_step2"></li>
+        </ol>
+        <p class="quiet" id="code-state" role="status"></p>
+        <div class="buttons">
+          <button class="main" id="code-open" data-i18n="settings_code_open"></button>
+          <button id="code-cancel" data-i18n="cancel"></button>
+        </div>
+      </section>
+      <section id="connected" hidden>
+        <h2 class="good" data-i18n="settings_connected"></h2>
+        <p class="address" id="connected-address"></p>
+        <p data-i18n="settings_connected_text"></p>
+        <p class="bad" id="connected-error" role="alert" hidden></p>
+        <div class="buttons">
+          <button class="main" id="allow" data-i18n="settings_allow" hidden></button>
+          <button id="disconnect" data-i18n="settings_disconnect"></button>
+        </div>
+      </section>
+      <p class="quiet" id="privacy" data-i18n="settings_privacy"></p>
+    </main>
+  </body>
+</html>

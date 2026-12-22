@@ -1,0 +1,213 @@
+{
+  "name": {
+    "message": "To Ablago"
+  },
+  "description": {
+    "message": "Sends an email with all attachments to your own Ablago, into “New post”."
+  },
+  "button": {
+    "message": "To Ablago"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "no_subject": {
+    "message": "(no subject)"
+  },
+  "send_connect_title": {
+    "message": "Not connected yet"
+  },
+  "send_connect_text": {
+    "message": "Connect Thunderbird with your Ablago once. Then you send emails to your New post with one click."
+  },
+  "send_connect_button": {
+    "message": "Connect"
+  },
+  "send_none": {
+    "message": "Open or select an email first."
+  },
+  "send_button": {
+    "message": "Send"
+  },
+  "send_running": {
+    "message": "Sending …"
+  },
+  "send_progress": {
+    "message": "$P1$ of $P2$ sent …",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "send_failed": {
+    "message": "Not sent"
+  },
+  "send_some": {
+    "message": "$P1$ of $P2$ emails sent",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "send_all": {
+    "message": "$P1$ emails sent",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "send_open": {
+    "message": "Open in Ablago"
+  },
+  "send_retry": {
+    "message": "Try again"
+  },
+  "send_again": {
+    "message": "Send again"
+  },
+  "send_to_settings": {
+    "message": "Go to settings"
+  },
+  "confirm_one": {
+    "message": "Send this email to Ablago?"
+  },
+  "confirm_many": {
+    "message": "Send $P1$ emails to Ablago?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirm_text": {
+    "message": "Everything goes complete with attachments to your Ablago ($P1$) and nowhere else.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "item_waiting": {
+    "message": "Waiting"
+  },
+  "item_sending": {
+    "message": "Sending …"
+  },
+  "item_sent": {
+    "message": "It is in New post"
+  },
+  "item_filed": {
+    "message": "It is in Ablago, already filed"
+  },
+  "item_before": {
+    "message": "Already sent"
+  },
+  "settings_intro": {
+    "message": "Connect Thunderbird with your Ablago. After that you send any email with its attachments to your New post with one click."
+  },
+  "settings_address": {
+    "message": "Address of your Ablago"
+  },
+  "settings_address_hint": {
+    "message": "You find it in Ablago under My account → My devices → Connect a new device. When you connect, Thunderbird asks whether the extension may access this address."
+  },
+  "settings_connect": {
+    "message": "Connect"
+  },
+  "settings_code_title": {
+    "message": "Enter this code in Ablago"
+  },
+  "settings_code_step1": {
+    "message": "In Ablago open My account → My devices → Connect a new device → Email program."
+  },
+  "settings_code_step2": {
+    "message": "Enter the code and choose “Allow”."
+  },
+  "settings_code_open": {
+    "message": "Open Ablago"
+  },
+  "settings_waiting": {
+    "message": "Waiting for you to allow it in Ablago. The code is valid for 10 minutes."
+  },
+  "settings_declined": {
+    "message": "Declined in Ablago. Thunderbird has no access."
+  },
+  "settings_expired": {
+    "message": "The code has expired. Get a new one with “Connect”."
+  },
+  "settings_connected": {
+    "message": "Thunderbird is connected"
+  },
+  "settings_connected_text": {
+    "message": "Open an email and click “To Ablago” at the top right. Send several selected emails with a right click."
+  },
+  "settings_allow": {
+    "message": "Allow access"
+  },
+  "settings_disconnect": {
+    "message": "Disconnect"
+  },
+  "settings_disconnected": {
+    "message": "Disconnected. Also remove Thunderbird in Ablago under My account → My devices."
+  },
+  "settings_privacy": {
+    "message": "The extension only talks to your Ablago. It sends an email only when you say so, and can read nothing in Ablago except the state of the emails you sent."
+  },
+  "error_address": {
+    "message": "This is not a complete address. It starts with http:// or https://, for example https://ablago.home.arpa."
+  },
+  "error_unreachable": {
+    "message": "Ablago cannot be reached. Is it running, are you in the right network, and is the address correct? With https://, Thunderbird has to trust the certificate."
+  },
+  "error_redirect": {
+    "message": "This address redirects. Enter the address the browser shows in the end, often with https:// instead of http://."
+  },
+  "error_unavailable": {
+    "message": "Ablago is not ready right now, maybe because of an update. Try again in a few minutes."
+  },
+  "error_no_ablago": {
+    "message": "No Ablago of version 0.355.0 or later answers at this address. Check the address and the version."
+  },
+  "error_pairing_limit": {
+    "message": "Too many attempts. Wait 10 minutes, then try again."
+  },
+  "error_permission": {
+    "message": "Without your permission the extension cannot access your Ablago."
+  },
+  "error_not_connected": {
+    "message": "Thunderbird is not connected with your Ablago."
+  },
+  "error_disconnected": {
+    "message": "Thunderbird is no longer connected in Ablago. Choose “Disconnect” in the settings and connect it again."
+  },
+  "error_forbidden": {
+    "message": "You may not create post in Ablago. Ask whoever manages your Ablago."
+  },
+  "error_too_large": {
+    "message": "The email is too large. Ablago takes at most 100 MB, some networks less."
+  },
+  "error_unreadable": {
+    "message": "Ablago cannot read this email."
+  },
+  "error_limit": {
+    "message": "Ablago takes 100 emails in 10 minutes. Wait a little, then try again."
+  },
+  "error_message": {
+    "message": "Thunderbird could not load the email. Are you online, and does the email still exist?"
+  },
+  "error_unclear": {
+    "message": "It is unclear whether the email arrived. Look in New post before you send it again."
+  },
+  "error_unexpected": {
+    "message": "That did not work. Try again."
+  }
+}

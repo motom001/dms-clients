@@ -1,0 +1,84 @@
+# iPhone app (ios/, #81): the logic against a real Ablago on Linux, the app itself with a walk through all screens on a
+# Mac. Only when ios/ or what it needs here has changed; the Mac waits until the logic is fine.
+name: iOS
+
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios*.yml', '.github/scripts/ablago-starten.sh']
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios*.yml', '.github/scripts/ablago-starten.sh']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Logic and texts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ABLAGO: 0.355.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Texts in German and English
+        run: ios/scripts/check-texts.py
+      - name: One version everywhere
+        run: |
+          grep -qxF "MARKETING_VERSION = $(tr -d '[:space:]' < ios/VERSION)" ios/Config/Base.xcconfig \
+            || { echo "::error::ios/VERSION and ios/Config/Base.xcconfig name different versions"; exit 1; }
+      - name: Start Ablago
+        run: .github/scripts/ablago-starten.sh "ghcr.io/motom001/dms-komplett:$ABLAGO"
+      - name: Tests
+        working-directory: ios/Core
+        run: swift test
+      - name: Log of Ablago
+        if: failure()
+        run: docker logs --tail 80 ablago-test 2>&1 || true
+
+  app:
+    name: App
+    needs: core
+    # GitHub often has no free macos-26 for a long time; Xcode 26 is on this one too.
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # On a fresh Mac the list of simulators can still be empty when Xcode asks for it. So wait for one and start it.
+      - name: Start the simulator
+        run: |
+          for _ in $(seq 1 12); do
+            id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17")] | last | .udid // empty')
+            [ -n "$id" ] && break
+            sleep 10
+          done
+          if [ -z "$id" ]; then xcrun simctl list runtimes; echo "::error::No simulator for an iPhone 17"; exit 1; fi
+          xcrun simctl bootstatus "$id" -b > /dev/null
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+      - name: Walk through the app in the simulator
+        run: ios/scripts/walk.sh "$SIMULATOR"
+      - name: Screenshots
+        if: always()
+        working-directory: ios
+        run: scripts/pictures.py build/test.xcresult build/pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-pictures
+          path: ios/build/pictures
+          retention-days: 7
+          if-no-files-found: ignore
+      # The same build that goes to TestFlight, with a made-up team and without Apple's signature.
+      - name: Archive for the App Store
+        if: ${{ !cancelled() }}
+        run: ios/scripts/archive.sh ABCDE12345 1

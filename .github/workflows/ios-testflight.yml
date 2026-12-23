@@ -1,0 +1,87 @@
+# Builds the iPhone app (ios/, #81), lets Apple sign it and uploads it to TestFlight. Runs after a new release ios-v…
+# (workflow "Release") and by hand. What it needs once at Apple and in the environment "testflight": ios/README.md.
+name: 'iOS: TestFlight'
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Tag of the release
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  # Separate, so nobody waits for a Mac as long as the secrets are missing.
+  setup:
+    name: Set up?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: testflight
+    outputs:
+      ready: ${{ steps.setup.outputs.ready }}
+    steps:
+      - name: Are all secrets there?
+        id: setup
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=()
+          for name in APPLE_API_KEY APPLE_KEY_ID APPLE_ISSUER_ID APPLE_TEAM_ID; do [ -n "${!name}" ] || missing+=("$name"); done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::Nothing uploaded: the environment testflight has no ${missing[*]} (see ios/README.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  testflight:
+    name: TestFlight
+    needs: setup
+    if: needs.setup.outputs.ready == 'true'
+    runs-on: macos-26
+    timeout-minutes: 40
+    environment: testflight
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: false
+      # Every upload needs a higher build number than the one before: the time in seconds is one.
+      - name: Build
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: ios/scripts/archive.sh "$TEAM" "$(date +%s)"
+      - name: Sign and upload
+        working-directory: ios
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$APPLE_API_KEY" > "$key")
+          options=build/ExportOptions.plist
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$TEAM" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          xcodebuild -exportArchive -archivePath build/Ablago.xcarchive -exportPath build/export -exportOptionsPlist "$options" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$APPLE_KEY_ID" \
+            -authenticationKeyIssuerID "$APPLE_ISSUER_ID"
+          echo "Version $(cat VERSION) is uploaded. Apple needs a few minutes before TestFlight offers it." >> "$GITHUB_STEP_SUMMARY"

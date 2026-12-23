@@ -5,6 +5,7 @@
 # - Den Python-Client (python/, #22) lädt der Job „pypi“ hoch, sobald seine Version noch nicht auf PyPI steht.
 # - Die Homey-App (homey/, #12) lädt der Job „homey“ zu Athom hoch, wenn ein neues Release homey-v… entstanden ist;
 #   freigeben im Homey App Store bleibt Handarbeit.
+# - Die iPhone-App (ios/, #81) lädt der Job „ios“ nach einem neuen Release ios-v… zu TestFlight hoch.
 # - Die Thunderbird-Erweiterung (thunderbird/, #64) hängt der Job „thunderbird“ als .xpi an ihr neues Release.
 name: Release
 
@@ -28,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag_homey: ${{ steps.anlegen.outputs.tag_homey }}
+      tag_ios: ${{ steps.anlegen.outputs.tag_ios }}
       tag_thunderbird: ${{ steps.anlegen.outputs.tag_thunderbird }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -105,6 +107,18 @@ jobs:
       tag: ${{ needs.release.outputs.tag_homey }}
     # HOMEY_PAT darf als Secret der Umgebung homey-app-store oder des Repositorys liegen; ein aufgerufener Workflow
     # sieht Secrets des Repositorys nur, wenn sie weitergereicht werden.
+    secrets: inherit
+
+  # iPhone-App zu TestFlight (#81), nur für ein neu angelegtes Release ios-v…; Voraussetzungen in ios/README.md.
+  ios:
+    name: iPhone-App zu TestFlight
+    needs: release
+    if: needs.release.outputs.tag_ios != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      tag: ${{ needs.release.outputs.tag_ios }}
     secrets: inherit
 
   # Thunderbird-Erweiterung (#64) als .xpi ans neue Release hängen. Der Bau zippt nur den Ordner thunderbird/extension.

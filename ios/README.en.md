@@ -1,0 +1,72 @@
+# Ablago for iPhone and iPad
+
+[Deutsch](README.md) · **English**
+
+The app for your own [Ablago](https://github.com/motom001/dms): scan letters, share from other apps, find or show something on the go and tick off tasks. For everything else, such as folder types and settings, there is Ablago in the browser.
+
+> **Status:** first version to try out. It comes through TestFlight, then in the App Store ([#81](https://github.com/motom001/dms-clients/issues/81)).
+
+![Start with new post, search for a serial number and the folder found (made-up sample data)](bilder/app-en.jpg)
+
+## Requirements
+
+- **iPhone or iPad with iOS 17 or later.**
+- **Ablago 0.355.0 or later**, reachable from the device: with `https://` from anywhere, or with `http://` only in your home network (for example `192.168.…`, `….fritz.box`, `….home.arpa`) and through a VPN. The app never connects unencrypted over the internet.
+
+## Connect
+
+1. Type the address of your Ablago. It is the address your browser shows at the top.
+2. The app shows a short code. Open Ablago in the browser under **My account → My devices**, enter the code and allow the iPhone.
+
+If your Ablago does not know the iPhone there yet, choose **Connect with an API key** in the app and create one with the level "read and write" under **My account → API keys**.
+
+With **Look around with sample data** you see the app without any Ablago.
+
+## What the app may do in Ablago
+
+The access has the level **"read and write"**: the app sees and changes what you yourself may see and change. Less is not enough: "read only" allows no scanning and no ticking off, "deliver post" no search. Nothing is deleted; only post that was created a moment ago can be discarded.
+
+**Disconnect:** in Ablago under **My account → My devices**, effective at once, even when the iPhone is gone. In the app, **Disconnect this iPhone** removes the address, the key and waiting post from the device.
+
+## Privacy
+
+- The app talks to your Ablago only. No telemetry, no advertising, no services of others.
+- The key is in the keychain of this device and does not travel in backups or to other devices.
+- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device.
+- When you switch to another app, the content is covered. It only opens with Face ID, Touch ID or passcode; you can turn that off in the settings of the app.
+
+## Development
+
+The app needs nothing but Xcode 26 or later, and no third-party packages.
+
+| Folder | Content |
+| --- | --- |
+| `Core/` | Swift package `AblagoCore`: address, API, delivery, sample data. No user interface, tests run on Linux too |
+| `App/` | the app (SwiftUI) |
+| `Share/` | extension for the share menu |
+| `Shared/` | what app and extension have in common: colours, keychain, texts |
+| `UITests/` | walks through the app with the sample data and takes screenshots |
+| `Config/` | version, permissions and settings for Xcode |
+
+```sh
+cd ios/Core && swift test          # logic
+cd ios && scripts/check-texts.py   # every text in German and English?
+open ios/Ablago.xcodeproj          # run the app in the simulator
+```
+
+All texts are in `Shared/Localizable.xcstrings`. The workflow "iOS" checks the logic against a real Ablago, builds the app and keeps the screenshots as an artifact.
+
+### New version and TestFlight
+
+Raise the version in `VERSION` and `Config/Base.xcconfig`, write a section in `CHANGELOG.md`, merge. This creates the release `ios-v…`, and the workflow "iOS: TestFlight" builds, signs and uploads. By hand: **Actions → iOS: TestFlight → Run workflow**.
+
+This needs the GitHub environment `testflight` once, for the branch `main` only, with these secrets:
+
+| Secret | Content |
+| --- | --- |
+| `APPLE_API_KEY` | content of the file `AuthKey_….p8` (App Store Connect → Users and Access → Integrations, team key with the role "Admin") |
+| `APPLE_KEY_ID` | key ID |
+| `APPLE_ISSUER_ID` | issuer ID |
+| `APPLE_TEAM_ID` | team ID from the developer account |
+
+Apple manages certificate and profiles itself; none of them is kept here.

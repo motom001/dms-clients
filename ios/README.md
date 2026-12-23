@@ -1,0 +1,72 @@
+# Ablago für iPhone und iPad
+
+**Deutsch** · [English](README.en.md)
+
+Die App für dein eigenes [Ablago](https://github.com/motom001/dms): Briefe scannen, aus anderen Apps teilen, unterwegs etwas finden oder vorzeigen und Aufgaben abhaken. Für alles andere, etwa Mappenarten und Einstellungen, ist Ablago im Browser da.
+
+> **Stand:** erste Version zum Ausprobieren. Sie kommt über TestFlight, danach in den App Store ([#81](https://github.com/motom001/dms-clients/issues/81)).
+
+![Start mit neuer Post, Suche nach einer Seriennummer und die gefundene Mappe (erfundene Beispieldaten)](bilder/app-de.jpg)
+
+## Voraussetzungen
+
+- **iPhone oder iPad ab iOS 17.**
+- **Ablago ab 0.355.0**, vom Gerät aus erreichbar: mit `https://` von überall oder mit `http://` nur im Heimnetz (zum Beispiel `192.168.…`, `….fritz.box`, `….home.arpa`) und über ein VPN. Über das Internet verbindet sich die App nie unverschlüsselt.
+
+## Verbinden
+
+1. Tipp die Adresse deines Ablago ein. Das ist die Adresse, die auch im Browser oben steht.
+2. Die App zeigt einen kurzen Code. Öffne Ablago im Browser unter **Mein Konto → Meine Geräte**, gib den Code ein und erlaube das iPhone.
+
+Kennt dein Ablago das iPhone dort noch nicht, wähl in der App **Mit API-Schlüssel verbinden** und leg unter **Mein Konto → API-Schlüssel** einen mit der Stufe „lesen und schreiben“ an.
+
+Mit **Mit Beispieldaten umsehen** siehst du die App ganz ohne Ablago.
+
+## Was die App in Ablago darf
+
+Der Zugang hat die Stufe **„lesen und schreiben“**: Die App sieht und ändert, was du selbst siehst und ändern darfst. Weniger reicht nicht, denn mit „nur lesen“ gibt es kein Scannen und kein Abhaken, und mit „Post einliefern“ keine Suche. Gelöscht wird nichts; verwerfen lässt sich nur Post, die gerade erst angelegt wurde.
+
+**Trennen:** in Ablago unter **Mein Konto → Meine Geräte**, das wirkt sofort, auch wenn das iPhone weg ist. In der App löscht **Dieses iPhone trennen** Adresse, Schlüssel und wartende Post vom Gerät.
+
+## Datenschutz
+
+- Die App spricht nur mit deinem Ablago. Keine Telemetrie, keine Werbung, keine Dienste von anderen.
+- Der Schlüssel liegt im Schlüsselbund dieses Geräts und wandert nicht in Backups oder auf andere Geräte.
+- Dokumente lädt die App erst beim Öffnen. Auf dem Gerät bleibt nur Post, die noch nicht verschickt ist.
+- Beim Wechsel in eine andere App verdeckt sie den Inhalt. Öffnen lässt sie sich nur mit Face ID, Touch ID oder Gerätecode; das kannst du in den Einstellungen der App ausschalten.
+
+## Entwickeln
+
+Die App braucht nichts außer Xcode ab Version 26, auch keine fremden Pakete.
+
+| Ordner | Inhalt |
+| --- | --- |
+| `Core/` | Swift-Paket `AblagoCore`: Adresse, Schnittstelle, Einliefern, Beispieldaten. Ohne Oberfläche, Tests laufen auch unter Linux |
+| `App/` | die App (SwiftUI) |
+| `Share/` | Erweiterung für das Teilen-Menü |
+| `Shared/` | was App und Erweiterung teilen: Farben, Schlüsselbund, Texte |
+| `UITests/` | geht mit den Beispieldaten durch die App und macht Bildschirmfotos |
+| `Config/` | Version, Rechte und Einstellungen für Xcode |
+
+```sh
+cd ios/Core && swift test          # Logik
+cd ios && scripts/check-texts.py   # jeder Text auf Deutsch und Englisch?
+open ios/Ablago.xcodeproj          # App im Simulator starten
+```
+
+Alle Texte stehen in `Shared/Localizable.xcstrings`. Der Workflow „iOS“ prüft die Logik gegen ein echtes Ablago, baut die App und legt die Bildschirmfotos als Artefakt ab.
+
+### Neue Version und TestFlight
+
+Version in `VERSION` und `Config/Base.xcconfig` erhöhen, Abschnitt in `CHANGELOG.md` schreiben, mergen. Danach entsteht das Release `ios-v…`, und der Workflow „iOS: TestFlight“ baut, signiert und lädt hoch. Von Hand geht es unter **Actions → iOS: TestFlight → Run workflow**.
+
+Einmalig nötig ist dafür die GitHub-Umgebung `testflight`, nur für den Branch `main`, mit diesen Secrets:
+
+| Secret | Inhalt |
+| --- | --- |
+| `APPLE_API_KEY` | Inhalt der Datei `AuthKey_….p8` (App Store Connect → Benutzer und Zugriff → Integrationen, Team-Schlüssel mit der Rolle „Admin“) |
+| `APPLE_KEY_ID` | Schlüssel-ID |
+| `APPLE_ISSUER_ID` | Aussteller-ID |
+| `APPLE_TEAM_ID` | Team-ID aus dem Entwicklerkonto |
+
+Zertifikat und Profile verwaltet Apple selbst, hier liegt keins davon.

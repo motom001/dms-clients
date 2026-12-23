@@ -1,0 +1,207 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// What can go wrong, by what the person can do about it. `message` is Ablago's own sentence, never the key.
+public enum AblagoError: Error, Equatable, Sendable {
+    case offline
+    case unreachable
+    case untrustedCertificate
+    case redirected
+    case notAblago
+    case disconnected
+    case forbidden(message: String?)
+    case notFound
+    case tooLarge
+    case tooMany
+    case pairingUnknown
+    case server(status: Int, message: String?)
+
+    /// Nothing is wrong with the request itself: trying again later may work.
+    public var isTemporary: Bool {
+        switch self {
+        case .offline, .unreachable, .tooMany: true
+        case .server(let status, _): status >= 500
+        default: false
+        }
+    }
+}
+
+/// One exchange with the server. The app uses `HTTPTransport`, the demo and the tests bring their own.
+public protocol Transport: Sendable {
+    func send(_ request: URLRequest) async throws -> (Data, Int)
+}
+
+/// Ablago's public API v1, only what the app needs.
+public struct AblagoClient: Sendable {
+    public let address: ServerAddress
+    private let key: String?
+    private let transport: any Transport
+
+    public init(address: ServerAddress, key: String?, transport: any Transport = HTTPTransport.shared) {
+        self.address = address
+        self.key = key
+        self.transport = transport
+    }
+
+    // MARK: Connecting
+
+    /// Asks for a code to show. Works without a key.
+    public func requestPairing() async throws -> Pairing {
+        let (data, status) = try await exchange("POST", "geraete/koppeln", json: ["art": "iphone"])
+        switch status {
+        case 201: return try decode(data)
+        // This Ablago is older than the app and does not know iPhones yet.
+        case 422: throw AblagoError.pairingUnknown
+        case 404, 405: throw AblagoError.notAblago
+        default: throw failure(status, data)
+        }
+    }
+
+    /// Has the person decided? The key comes exactly once.
+    public func collectKey(_ pairing: Pairing) async throws -> PairingState {
+        struct Answer: Decodable { let stand: String?; let schluessel: String? }
+        let (data, status) = try await exchange("POST", "geraete/koppeln/abholen", json: ["abholen": pairing.secret])
+        let answer = try? JSONDecoder().decode(Answer.self, from: data)
+        switch status {
+        case 202: return .waiting
+        case 410: return .expired
+        case 403 where answer?.stand == "abgelehnt": return .declined
+        case 200:
+            guard let key = answer?.schluessel else { throw AblagoError.notAblago }
+            return .allowed(key: key)
+        default: throw failure(status, data)
+        }
+    }
+
+    // MARK: Reading
+
+    public func me() async throws -> Me { try await get("ich") }
+    public func counters() async throws -> Counters { try await get("ich/zaehler") }
+    public func types() async throws -> [FolderType] { try await get("typen") }
+    public func tasks() async throws -> [AblagoTask] { try await get("aufgaben") }
+    public func folder(_ id: String) async throws -> FolderDetails { try await get("mappen/\(try Self.segment(id))") }
+
+    public func favourites() async throws -> FolderPage {
+        try await get("mappen", ["sicht": "favoriten", "anzahl": "200"])
+    }
+
+    /// Post that nobody has dealt with yet, newest first.
+    public func newPost(type: FolderType) async throws -> FolderPage {
+        try await get("mappen", [
+            "sicht": "link", "link": "typ=\(type.key ?? "post")&stand=Neu",
+            "sortierung": "_erstellt", "absteigend": "true", "anzahl": "100",
+        ])
+    }
+
+    /// Titles, values and the text of the documents, like the search field in the browser.
+    public func search(_ text: String) async throws -> FolderPage {
+        try await get("mappen", ["sicht": "suche", "link": "", "suche": text, "volltext": "true", "anzahl": "50"])
+    }
+
+    public func content(of document: String) async throws -> Data {
+        let (data, status) = try await exchange("GET", "dokumente/\(try Self.segment(document))/inhalt", timeout: 300)
+        guard status == 200 else { throw failure(status, data) }
+        return data
+    }
+
+    // MARK: Changing
+
+    public func complete(task id: String) async throws {
+        try await change("POST", "aufgaben/\(try Self.segment(id))/erledigt")
+    }
+
+    public func setFavourite(_ on: Bool, folder id: String) async throws {
+        try await change(on ? "PUT" : "DELETE", "mappen/\(try Self.segment(id))/favorit")
+    }
+
+    /// First half of delivering a letter: the post itself. Its id is kept, so a second try does not create a second post.
+    public func createPost(subject: String?, channel: String) async throws -> Folder {
+        var values = ["kanal": channel]
+        if let subject, !subject.isEmpty { values["betreff"] = String(subject.prefix(250)) }
+        let (data, status) = try await exchange("POST", "post", json: values)
+        guard status == 201 else { throw failure(status, data) }
+        return try decode(data)
+    }
+
+    /// Second half: the file.
+    public func upload(_ file: Data, name: String, mime: String, toPost id: String) async throws {
+        let query = ["register": "dokumente", "name": name, "typ": mime]
+        let (data, status) = try await exchange(
+            "POST", "mappen/\(try Self.segment(id))/dokumente", query, body: file, timeout: 600)
+        guard status == 201 else { throw failure(status, data) }
+    }
+
+    /// Takes back a post that stayed empty because the person gave up. It goes to the bin, not away for good.
+    public func discardPost(_ id: String) async throws {
+        try await change("DELETE", "mappen/\(try Self.segment(id))")
+    }
+
+    // MARK: Plumbing
+
+    private func get<T: Decodable>(_ path: String, _ query: [String: String] = [:]) async throws -> T {
+        let (data, status) = try await exchange("GET", path, query)
+        guard status == 200 else { throw failure(status, data) }
+        return try decode(data)
+    }
+
+    private func change(_ method: String, _ path: String) async throws {
+        let (data, status) = try await exchange(method, path)
+        guard (200..<300).contains(status) else { throw failure(status, data) }
+    }
+
+    private func decode<T: Decodable>(_ data: Data) throws -> T {
+        do { return try JSONDecoder().decode(T.self, from: data) } catch { throw AblagoError.notAblago }
+    }
+
+    private func exchange(
+        _ method: String, _ path: String, _ query: [String: String] = [:],
+        json: [String: String]? = nil, body: Data? = nil, timeout: TimeInterval = 20
+    ) async throws -> (Data, Int) {
+        guard var parts = URLComponents(url: address.url, resolvingAgainstBaseURL: false) else { throw AblagoError.notFound }
+        parts.path += "/api/v1/" + path
+        if !query.isEmpty {
+            // URLComponents leaves "+" as it is, the server reads it as a space.
+            parts.percentEncodedQuery = query.sorted { $0.key < $1.key }
+                .map { "\(Self.escaped($0.key))=\(Self.escaped($0.value))" }
+                .joined(separator: "&")
+        }
+        guard let url = parts.url else { throw AblagoError.notFound }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        if let json {
+            request.httpBody = try JSONEncoder().encode(json)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        } else if let body {
+            request.httpBody = body
+            request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        }
+        return try await transport.send(request)
+    }
+
+    private func failure(_ status: Int, _ data: Data) -> AblagoError {
+        struct Message: Decodable { let fehler: String }
+        let message = (try? JSONDecoder().decode(Message.self, from: data))?.fehler
+        switch status {
+        case 300..<400: return .redirected
+        case 401: return .disconnected
+        case 403: return .forbidden(message: message)
+        case 404: return .notFound
+        case 413: return .tooLarge
+        case 429: return .tooMany
+        default: return .server(status: status, message: message)
+        }
+    }
+
+    private static let unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+    private static func escaped(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "" }
+
+    /// Ids come from the server, but one with a slash must never lead to another call.
+    private static func segment(_ id: String) throws -> String {
+        guard !id.isEmpty, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) else { throw AblagoError.notFound }
+        return id
+    }
+}

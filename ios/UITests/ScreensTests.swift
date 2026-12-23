@@ -1,0 +1,86 @@
+import XCTest
+
+/// Goes through the app with the sample data, as a person would, and keeps a picture of every screen (light and dark,
+/// German and English). The pictures are attached to the CI run and end up in the README and the App Store.
+final class ScreensTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor func testGermanLight() { walk(language: "de", dark: false) }
+    @MainActor func testEnglishDark() { walk(language: "en", dark: true) }
+
+    /// The first screen refuses an address where the key would travel readable, without asking the network.
+    @MainActor func testRefusesPlainHTTPOnTheInternet() {
+        let app = launch(language: "de", arguments: [])
+        let address = app.textFields["address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 20))
+        address.tap()
+        address.typeText("http://ablago.example.org")
+        app.buttons["Verbinden"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Heimnetz'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor private func launch(language: String, arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments + ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_GB"]
+        app.launch()
+        return app
+    }
+
+    @MainActor private func walk(language: String, dark: Bool) {
+        let german = language == "de"
+        let app = launch(language: language, arguments: dark ? ["-dark"] : [])
+
+        let demo = app.buttons["demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 20))
+        keep("\(language)-1-willkommen", app)
+        demo.tap()
+
+        XCTAssertTrue(app.staticTexts[german ? "Ahornstrom – Abschlag 2027" : "Ahornstrom – instalments 2027"].waitForExistence(timeout: 20))
+        keep("\(language)-2-start", app)
+
+        tab(app, 1).tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("WV714")
+        let machine = app.staticTexts[german ? "Waschmaschine Wavia WM 714" : "Washing machine Wavia WM 714"]
+        XCTAssertTrue(machine.waitForExistence(timeout: 10))
+        keep("\(language)-3-suche", app)
+        machine.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'WV714-2107-55931'")).firstMatch.waitForExistence(timeout: 10))
+        keep("\(language)-4-mappe", app)
+
+        let receipt = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", german ? "Kassenbon" : "Receipt")).firstMatch
+        for _ in 0..<4 where !receipt.isHittable { app.swipeUp() }
+        receipt.tap()
+        let close = app.buttons[german ? "Schließen" : "Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        keep("\(language)-5-dokument", app)
+        close.tap()
+
+        tab(app, 2).tap()
+        let task = app.staticTexts[german ? "Beitrag 2027 zahlen" : "Pay the premium for 2027"].firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        keep("\(language)-6-zu-erledigen", app)
+        task.tap()
+        let done = app.buttons[german ? "Erledigt" : "Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        keep("\(language)-7-aufgabe", app)
+        done.tap()
+        // The question before it is final. The button underneath has the same name but cannot be tapped meanwhile.
+        let confirm = app.buttons["confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        keep("\(language)-8-rueckfrage", app)
+        confirm.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor private func tab(_ app: XCUIApplication, _ index: Int) -> XCUIElement { app.tabBars.buttons.element(boundBy: index) }
+
+    @MainActor private func keep(_ name: String, _ app: XCUIApplication) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

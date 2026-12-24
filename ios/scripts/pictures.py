@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory() as raw:
     for test in json.loads((pathlib.Path(raw) / "manifest.json").read_text()):
         for attachment in test["attachments"]:
             source = pathlib.Path(raw) / attachment["exportedFileName"]
+            if source.suffix != ".png":  # what Xcode adds itself when a test fails
+                continue
             # Xcode adds "_0_<UUID>" to the name given in the test.
             name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.)", "", attachment["suggestedHumanReadableName"])
             (folder / name).write_bytes(source.read_bytes())

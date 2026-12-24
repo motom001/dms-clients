@@ -1,11 +1,10 @@
 import AblagoCore
 import SwiftUI
 import UniformTypeIdentifiers
-import VisionKit
 
 struct StartView: View {
     @Environment(Session.self) private var session
-    @State private var showsScanner = false
+    @State private var camera: CameraModel?
     @State private var showsFiles = false
     @State private var showsSettings = false
     @State private var arrival: Arrival?
@@ -30,6 +29,7 @@ struct StartView: View {
                 if let problem { ProblemText(problem) }
             }
             ProblemSection()
+            if !drafts.isEmpty { unfinished }
             if !session.outbox.waiting.isEmpty { waiting }
             Section("start.newPost") {
                 ForEach(session.newPost.prefix(8)) { folder in
@@ -55,14 +55,30 @@ struct StartView: View {
         .sheet(item: $arrival) { arrival in
             ArrivalView(arrival: arrival) { scan() }
         }
-        .fullScreenCover(isPresented: $showsScanner) {
-            Scanner { pages in
-                showsScanner = false
-                if !pages.isEmpty { deliver(pages) }
+        .fullScreenCover(item: $camera) { model in
+            CameraScreen(model: model) { isComplete in
+                camera = nil
+                if isComplete { deliver(model.scan) } else { session.desk.remove(model.scan) }
             }
-            .ignoresSafeArea()
         }
         .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.pdf, .image, .data], onCompletion: importFile)
+    }
+
+    /// Letters whose camera was left before "Done", for example by a call.
+    private var drafts: [Scan] { camera == nil ? session.desk.unfinished.filter { !$0.pages.isEmpty } : [] }
+
+    private var unfinished: some View {
+        Section("start.draft") {
+            ForEach(drafts) { scan in
+                Button { camera = CameraModel(desk: session.desk, scan: scan.id) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("start.draft.continue")
+                        Text("arrival.pages \(scan.pages.count)").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .swipeActions { Button("action.delete", role: .destructive) { session.desk.remove(scan.id) } }
+            }
+        }
     }
 
     private var waiting: some View {
@@ -87,13 +103,20 @@ struct StartView: View {
 
     private func scan() {
         problem = nil
-        if VNDocumentCameraViewController.isSupported { showsScanner = true } else { showsFiles = true }
+        if hasCamera { camera = CameraModel(desk: session.desk, scan: session.desk.begin()) } else { showsFiles = true }
     }
 
-    private func deliver(_ pages: [Data]) {
-        let subject = String(localized: "scan.subject \(Date.now.formatted(date: .numeric, time: .shortened))")
-        let delivery = Delivery(name: "Scan.pdf", mime: "application/pdf", subject: subject, channel: "Scan")
-        send(delivery, pages: pages.count) { try await PDFMaker.document(from: pages) }
+    private var hasCamera: Bool {
+        #if DEBUG
+        if SampleLetter.isWanted { return true }
+        #endif
+        return Camera.isAvailable
+    }
+
+    private func deliver(_ scan: UUID) {
+        guard let letter = session.desk.scan(scan), !letter.pages.isEmpty else { return }
+        let subject = String(localized: "scan.subject \(letter.created.formatted(date: .numeric, time: .shortened))")
+        send(subject, pages: letter.pages.count) { try await session.send(scan) }
     }
 
     private func importFile(_ result: Result<URL, any Error>) {
@@ -102,21 +125,20 @@ struct StartView: View {
         let delivery = Delivery(
             name: url.lastPathComponent, mime: type.preferredMIMEType ?? "application/octet-stream",
             subject: url.deletingPathExtension().lastPathComponent, channel: "Hochgeladen")
-        send(delivery, pages: nil) {
+        send(delivery.subject ?? delivery.name, pages: nil) {
             guard url.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
             defer { url.stopAccessingSecurityScopedResource() }
-            return try Data(contentsOf: url)
+            return try await session.outbox.deliver(try Data(contentsOf: url), delivery)
         }
     }
 
-    private func send(_ delivery: Delivery, pages: Int?, file: @escaping () async throws -> Data) {
+    private func send(_ subject: String, pages: Int?, deliver: @escaping () async throws -> String?) {
         isPreparing = true
         problem = nil
         Task {
             defer { isPreparing = false }
             do {
-                let post = try await session.outbox.deliver(try await file(), delivery)
-                arrival = Arrival(postId: post, subject: delivery.subject ?? delivery.name, pages: pages)
+                arrival = Arrival(postId: try await deliver(), subject: subject, pages: pages)
                 await session.refresh()
             } catch {
                 problem = errorText(error)

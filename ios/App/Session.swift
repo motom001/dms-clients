@@ -7,6 +7,7 @@ final class Session {
     let client: AblagoClient
     let isDemo: Bool
     let outbox: Outbox
+    let desk: ScanDesk
     let text = FieldText(locale: .current, yes: String(localized: "value.yes"), no: String(localized: "value.no"))
 
     private(set) var me: Me?
@@ -22,11 +23,14 @@ final class Session {
         self.client = client
         self.isDemo = isDemo
         outbox = Outbox(client: client, keepsFiles: !isDemo)
+        desk = ScanDesk(isDemo: isDemo)
     }
 
     var isDisconnected: Bool { problem as? AblagoError == .disconnected }
 
     func refresh() async {
+        // Finished letters from the last time, when the app was left too early.
+        for scan in desk.finished { _ = try? await send(scan.id) }
         await outbox.sendAll()
         do {
             async let me = client.me()
@@ -52,6 +56,20 @@ final class Session {
         } catch {
             problem = error
         }
+    }
+
+    private var sending: Set<UUID> = []
+
+    /// Sends a photographed letter. Returns the id of the post, or nil when it has to wait or is already on its way.
+    func send(_ scan: UUID) async throws -> String? {
+        guard desk.scan(scan) != nil, sending.insert(scan).inserted else { return nil }
+        defer { sending.remove(scan) }
+        desk.finish(scan)
+        let file = try await desk.document(scan)
+        guard let letter = desk.scan(scan) else { return nil }
+        let subject = String(localized: "scan.subject \(letter.created.formatted(date: .numeric, time: .shortened))")
+        let delivery = Delivery(id: scan, name: "Scan.pdf", mime: "application/pdf", subject: subject, channel: "Scan", created: letter.created)
+        return try await outbox.deliver(file, delivery) { desk.remove(scan) }
     }
 
     func complete(_ task: AblagoTask) async throws {

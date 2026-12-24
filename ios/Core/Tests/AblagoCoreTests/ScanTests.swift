@@ -1,0 +1,231 @@
+import Foundation
+import Testing
+
+@testable import AblagoCore
+
+/// Made-up pages: black bars like letters on paper, with light, blur and grain as wanted.
+private struct Paper {
+    var width = 600
+    var height = 800
+    var blur = 0
+    /// How far the hand moved while the picture was taken, in pixels, diagonally.
+    var shake = 1
+    var light: (Int, Int) -> Double = { _, _ in 0.8 }
+
+    func isInk(_ x: Int, _ y: Int) -> Bool { x > 60 && x < width - 60 && y % 24 < 12 && x % 9 < 3 }
+
+    func grey() -> GreyPicture {
+        var values = (0..<width * height).map { index in
+            let ink = (0..<shake).count { isInk(index % width - $0, index / width - $0) }
+            return 1 - 0.9 * Double(ink) / Double(shake)
+        }
+        for _ in 0..<blur { values = soften(values) }
+        let pixels = values.enumerated().map { index, value in
+            UInt8(min(max(value * light(index % width, index / width) * 255 + Double(index * 7919 % 5) - 2, 0), 255))
+        }
+        return GreyPicture(width: width, height: height, pixels: pixels)!
+    }
+
+    private func soften(_ values: [Double]) -> [Double] {
+        var result = values
+        for y in 1..<height - 1 {
+            for x in 1..<width - 1 {
+                let at = y * width + x
+                result[at] = (values[at] * 2 + values[at - 1] + values[at + 1] + values[at - width] + values[at + width]) / 6
+            }
+        }
+        return result
+    }
+}
+
+@Suite struct PageCheckTests {
+    @Test func sharpPagePasses() {
+        #expect(PageCheck(Paper().grey()).problem == nil)
+    }
+
+    @Test func moreBlurGivesASmallerNumber() throws {
+        let values = try [0, 3, 12].map { try #require(PageCheck(Paper(blur: $0).grey()).sharpness) }
+        #expect(values[0] > values[1] && values[1] > values[2])
+    }
+
+    @Test func blurredPageIsFound() {
+        #expect(PageCheck(Paper(blur: 14).grey()).problem == .blurred)
+    }
+
+    /// Such a picture still has narrow edges, only pale ones.
+    @Test func shakenPageIsFound() {
+        #expect(PageCheck(Paper(shake: 14).grey()).problem == .blurred)
+    }
+
+    @Test func shadowIsNoProblemButNightIs() {
+        #expect(PageCheck(Paper(light: { x, _ in x < 300 ? 0.35 : 0.8 }).grey()).problem == nil)
+        #expect(PageCheck(Paper(light: { _, _ in 0.07 }).grey()).problem == .dark)
+    }
+
+    @Test func emptyPageIsNotCalledBlurred() {
+        let page = GreyPicture(width: 600, height: 800, pixels: [UInt8](repeating: 200, count: 480_000))!
+        #expect(PageCheck(page).sharpness == nil)
+        #expect(PageCheck(page).problem == nil)
+    }
+
+    @Test func refusesWrongSizes() {
+        #expect(GreyPicture(width: 3, height: 3, pixels: [0]) == nil)
+        #expect(PageLight(width: 600, height: 800, pixels: [0]) == nil)
+    }
+}
+
+@Suite struct PageLightTests {
+    /// Paper with a shadow on the left, and a rectangle of another colour at 240...359 / 240...359.
+    private func light(_ rectangle: (red: Double, green: Double, blue: Double)) throws -> PageLight {
+        var pixels: [UInt8] = []
+        for y in 0..<720 {
+            for x in 0..<600 {
+                let shade = x < 180 ? 0.4 : 0.8
+                let inside = (240..<360).contains(x) && (240..<360).contains(y)
+                let colour = inside ? rectangle : (red: 1.0, green: 0.97, blue: 0.9)
+                pixels += [colour.red, colour.green, colour.blue, 1].map { UInt8($0 * shade * 255) }
+            }
+        }
+        return try #require(PageLight(width: 600, height: 720, pixels: pixels))
+    }
+
+    @Test func liftsTheShadowToTheLevelOfTheRest() throws {
+        let page = try light((1, 0.97, 0.9))
+        #expect(page.columns == 50 && page.rows == 60)
+        let shadow = Double(page.gains[30 * 50 + 5]) * 0.4, rest = Double(page.gains[30 * 50 + 40]) * 0.8
+        #expect(abs(shadow - rest) < 0.02)
+    }
+
+    @Test func colouredBarKeepsItsColour() throws {
+        let page = try light((0.1, 0.3, 0.6))
+        #expect(abs(page.gains[25 * 50 + 25] - page.gains[25 * 50 + 45]) < 0.02)
+    }
+
+    @Test func neverDarkensAndNeverExaggerates() throws {
+        let page = try light((0.02, 0.02, 0.02))
+        #expect(page.gains.allSatisfy { $0 >= 1 && Double($0) <= PageLight.highestGain })
+    }
+
+    @Test func blackPictureGivesNothing() {
+        #expect(PageLight(width: 120, height: 120, pixels: [UInt8](repeating: 0, count: 57600)) == nil)
+    }
+}
+
+@Suite struct ShutterWatchTests {
+    private func page(_ shift: Double = 0, size: Double = 0.7) -> PageCorners {
+        let low = 0.1 + shift, high = 0.1 + shift + size
+        return PageCorners(
+            topLeft: .init(x: low, y: low), topRight: .init(x: high, y: low),
+            bottomRight: .init(x: high, y: high), bottomLeft: .init(x: low, y: high))
+    }
+
+    /// Looks ten times a second and gives back the last hint and how often it wanted a picture.
+    private func watch(
+        _ watch: inout ShutterWatch, from start: Double, for duration: Double, focusing: Bool = false, dark: Bool = false,
+        _ corners: (Int) -> PageCorners?
+    ) -> (last: ShutterWatch.Hint, shots: Int) {
+        var last = ShutterWatch.Hint.search, shots = 0
+        for step in 0..<Int(duration * 10) {
+            last = watch.look(corners(step), at: start + Double(step) / 10, isFocusing: focusing, isDark: dark)
+            if last == .shoot { shots += 1 }
+        }
+        return (last, shots)
+    }
+
+    @Test func stillPageIsTakenOnce() {
+        var shutter = ShutterWatch()
+        let result = watch(&shutter, from: 0, for: 5) { _ in page() }
+        #expect(result.shots == 1 && result.last == .next)
+    }
+
+    @Test func movingFocusingDarkOrSmallPageIsNotTaken() {
+        var shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3) { page(Double($0 % 2) * 0.05) }.shots == 0)
+        shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3, focusing: true) { _ in page() }.shots == 0)
+        shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3, dark: true) { _ in page() } == (.light, 0))
+        shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3) { _ in page(size: 0.3) } == (.closer, 0))
+    }
+
+    @Test func nextPageIsTakenAfterTheFirstIsGone() {
+        var shutter = ShutterWatch()
+        _ = watch(&shutter, from: 0, for: 2) { _ in page() }
+        #expect(watch(&shutter, from: 2, for: 1) { _ in nil }.last == .search)
+        #expect(watch(&shutter, from: 3, for: 2) { _ in page() }.shots == 1)
+    }
+
+    @Test func oneMissedFrameDoesNotMatter() {
+        var shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3) { $0 % 4 == 3 ? nil : page() }.shots == 1)
+    }
+
+    @Test func badPictureIsTakenAgain() {
+        var shutter = ShutterWatch()
+        _ = watch(&shutter, from: 0, for: 2) { _ in page() }
+        shutter.again()
+        #expect(watch(&shutter, from: 2, for: 2) { _ in page() }.shots == 1)
+    }
+
+    @Test func pressedByHandCountsToo() {
+        var shutter = ShutterWatch()
+        _ = shutter.look(page(), at: 0, isFocusing: false, isDark: false)
+        shutter.pressed()
+        #expect(watch(&shutter, from: 0.1, for: 3) { _ in page() } == (.next, 0))
+    }
+}
+
+@Suite struct PageEdgeTests {
+    private func corners(_ left: Double, _ top: Double, _ right: Double, _ bottom: Double) -> PageCorners {
+        PageCorners(
+            topLeft: .init(x: left, y: top), topRight: .init(x: right, y: top),
+            bottomRight: .init(x: right, y: bottom), bottomLeft: .init(x: left, y: bottom))
+    }
+
+    /// Paper from 20 to 80 percent of the picture on a table.
+    private func picture(table: UInt8) -> GreyPicture {
+        let pixels = (0..<300 * 400).map { index -> UInt8 in
+            (60..<240).contains(index % 300) && (80..<320).contains(index / 300) ? 220 : table
+        }
+        return GreyPicture(width: 300, height: 400, pixels: pixels)!
+    }
+
+    @Test func rightCornersWinOverWrongOnes() {
+        let right = corners(0.2, 0.2, 0.8, 0.8), wrong = corners(0, 0.75, 1, 1)
+        let table = picture(table: 50)
+        #expect(PageEdge.score(right, in: table) > 0.9)
+        #expect(PageEdge.score(wrong, in: table) < 0.1)
+        #expect(PageEdge.best(of: [wrong, right], in: table) == right)
+    }
+
+    @Test func darkBarAtTheTopBelongsToThePage() {
+        let table = picture(table: 50)
+        var pixels = table.pixels
+        for y in 80..<100 { for x in 60..<240 { pixels[y * 300 + x] = 45 } }
+        let letter = GreyPicture(width: 300, height: 400, pixels: pixels)!
+        let whole = corners(0.2, 0.2, 0.8, 0.8), withoutBar = corners(0.2, 0.25, 0.8, 0.8)
+        #expect(PageEdge.best(of: [withoutBar, whole], in: letter) == whole)
+    }
+
+    @Test func looseCornersMoveToTheEdgeOfThePaper() {
+        let table = picture(table: 50)
+        let right = corners(0.2, 0.2, 0.8, 0.8)
+        #expect(PageEdge.tightened(corners(0.185, 0.19, 0.812, 0.815), in: table).distance(to: right) < 0.006)
+        #expect(PageEdge.tightened(corners(0.205, 0.205, 0.8, 0.795), in: table).distance(to: right) < 0.006)
+        // A tilted side.
+        var tilted = right
+        tilted.topLeft.y = 0.185
+        #expect(PageEdge.tightened(tilted, in: table).distance(to: right) < 0.006)
+        // No edge to see: nothing moves.
+        #expect(PageEdge.tightened(right, in: picture(table: 218)).distance(to: right) < 0.001)
+    }
+
+    @Test func withoutAnyEdgeTheFirstReasonableSuggestionCounts() {
+        let white = picture(table: 218)
+        let page = corners(0.2, 0.2, 0.8, 0.8)
+        #expect(PageEdge.best(of: [page], in: white) == page)
+        #expect(PageEdge.best(of: [corners(0, 0.75, 1, 1)], in: white) == nil)
+        #expect(PageEdge.best(of: [], in: white) == nil)
+    }
+}

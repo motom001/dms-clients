@@ -22,6 +22,18 @@ If your Ablago does not know the iPhone there yet, choose **Connect with an API 
 
 With **Look around with sample data** you see the app without any Ablago.
 
+## Photographing letters
+
+Put the page down and hold the iPhone above it. The app finds the sheet and takes the picture by itself as soon as it lies still, close enough and in enough light; the button works too.
+
+- **Sharpness:** every page gets several pictures, the sharpest stays. If the text is still hard to read, the app offers **Try again** at once.
+- **Light:** it evens out shadows in the background while you go on photographing. If that does not make the page easier to read, the original picture stays.
+- **Checking:** tap the pages at the bottom left to rotate or delete them, or to take them without cropping and with the original light.
+
+![Question about a blurred page, finished page with even light, letter in New post (made-up sample data)](bilder/scan-en.jpg)
+
+The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue.
+
 ## What the app may do in Ablago
 
 The access has the level **"read and write"**: the app sees and changes what you yourself may see and change. Less is not enough: "read only" allows no scanning and no ticking off, "deliver post" no search. Nothing is deleted; only post that was created a moment ago can be discarded.

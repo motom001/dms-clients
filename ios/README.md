@@ -22,6 +22,18 @@ Kennt dein Ablago das iPhone dort noch nicht, wähl in der App **Mit API-Schlüs
 
 Mit **Mit Beispieldaten umsehen** siehst du die App ganz ohne Ablago.
 
+## Briefe fotografieren
+
+Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und löst selbst aus, sobald es ruhig, nah genug und hell genug liegt; mit dem Knopf geht es auch von Hand.
+
+- **Schärfe:** Je Seite entstehen mehrere Bilder, das schärfste bleibt. Ist der Text trotzdem schwer zu lesen, bietet die App gleich **Noch mal** an.
+- **Licht:** Schatten gleicht sie im Hintergrund aus, während du weiterfotografierst. Wird die Seite dadurch nicht besser lesbar, bleibt das ursprüngliche Bild.
+- **Nachsehen:** Tipp unten links auf die Seiten, um sie zu drehen, zu löschen oder ohne Zuschnitt und ohne ausgeglichenes Licht zu nehmen.
+
+![Rückfrage bei einer unscharfen Seite, fertige Seite mit ausgeglichenem Licht, abgelegter Brief (erfundene Beispieldaten)](bilder/scan-de.jpg)
+
+Alles davon rechnet das iPhone selbst. Wirst du unterbrochen, liegt der Brief auf dem Start zum Weitermachen.
+
 ## Was die App in Ablago darf
 
 Der Zugang hat die Stufe **„lesen und schreiben“**: Die App sieht und ändert, was du selbst siehst und ändern darfst. Weniger reicht nicht, denn mit „nur lesen“ gibt es kein Scannen und kein Abhaken, und mit „Post einliefern“ keine Suche. Gelöscht wird nichts; verwerfen lässt sich nur Post, die gerade erst angelegt wurde.

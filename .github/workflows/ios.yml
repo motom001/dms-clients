@@ -45,9 +45,9 @@ jobs:
   app:
     name: App
     needs: core
-    # GitHub often has no free macos-26 for a long time; Xcode 26 is on this one too.
-    runs-on: macos-15
-    timeout-minutes: 40
+    # GitHub often has no free Mac with Apple's own chip for hours; the ones with Intel wait less. Xcode 26 is on both.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app
     steps:

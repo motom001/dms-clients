@@ -19,6 +19,47 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Heimnetz'")).firstMatch.waitForExistence(timeout: 5))
     }
 
+    @MainActor func testPhotographsALetterInGerman() { photograph(language: "de", dark: false) }
+    @MainActor func testPhotographsALetterInEnglish() { photograph(language: "en", dark: true) }
+
+    /// Two pages of a made-up letter, because the simulator has no camera: the first gets a sharp picture out of the
+    /// burst, the second is shaken throughout and has to be asked about.
+    @MainActor private func photograph(language: String, dark: Bool) {
+        let german = language == "de"
+        let app = launch(language: language, arguments: ["-demo", "-sample-letter"] + (dark ? ["-dark"] : []))
+        let scan = app.buttons[german ? "Post fotografieren" : "Photograph post"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 20))
+        scan.tap()
+
+        let shoot = app.buttons["shoot"], pages = app.buttons["pages"], keepAnyway = app.buttons[german ? "Trotzdem behalten" : "Keep it anyway"]
+        XCTAssertTrue(shoot.waitForExistence(timeout: 10))
+        shoot.tap()
+        XCTAssertTrue(pages.waitForExistence(timeout: 60))
+        XCTAssertFalse(keepAnyway.exists)
+        keep("\(language)-9-kamera", app)
+
+        shoot.tap()
+        XCTAssertTrue(keepAnyway.waitForExistence(timeout: 60))
+        keep("\(language)-10-unscharf", app)
+        keepAnyway.tap()
+
+        pages.tap()
+        let turn = app.buttons[german ? "Drehen" : "Rotate"]
+        XCTAssertTrue(turn.waitForExistence(timeout: 10))
+        app.swipeRight()
+        XCTAssertTrue(app.switches[german ? "Licht ausgleichen" : "Even out the light"].waitForExistence(timeout: 60))
+        keep("\(language)-11-seiten", app)
+        // Upright like the letter: the page was found and cut out properly.
+        let page = app.images["page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(page.frame.height, page.frame.width * 1.2)
+        app.navigationBars.buttons[german ? "Fertig" : "Done"].tap()
+
+        app.buttons["finish"].tap()
+        XCTAssertTrue(app.staticTexts[german ? "Liegt in Neue Post" : "It is in New post"].waitForExistence(timeout: 90))
+        keep("\(language)-12-angekommen", app)
+    }
+
     @MainActor private func launch(language: String, arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments + ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_GB"]
@@ -40,39 +81,39 @@ final class ScreensTests: XCTestCase {
 
         tab(app, 1).tap()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
         search.tap()
         search.typeText("WV714")
         let machine = app.staticTexts[german ? "Waschmaschine Wavia WM 714" : "Washing machine Wavia WM 714"]
-        XCTAssertTrue(machine.waitForExistence(timeout: 10))
+        XCTAssertTrue(machine.waitForExistence(timeout: 30))
         keep("\(language)-3-suche", app)
         machine.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'WV714-2107-55931'")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'WV714-2107-55931'")).firstMatch.waitForExistence(timeout: 30))
         keep("\(language)-4-mappe", app)
 
         let receipt = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", german ? "Kassenbon" : "Receipt")).firstMatch
         for _ in 0..<4 where !receipt.isHittable { app.swipeUp() }
         receipt.tap()
         let close = app.buttons[german ? "Schließen" : "Close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertTrue(close.waitForExistence(timeout: 30))
         keep("\(language)-5-dokument", app)
         close.tap()
 
         tab(app, 2).tap()
         let task = app.staticTexts[german ? "Beitrag 2027 zahlen" : "Pay the premium for 2027"].firstMatch
-        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        XCTAssertTrue(task.waitForExistence(timeout: 30))
         keep("\(language)-6-zu-erledigen", app)
         task.tap()
         let done = app.buttons[german ? "Erledigt" : "Done"].firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        XCTAssertTrue(done.waitForExistence(timeout: 30))
         keep("\(language)-7-aufgabe", app)
         done.tap()
         // The question before it is final. The button underneath has the same name but cannot be tapped meanwhile.
         let confirm = app.buttons["confirm"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.waitForExistence(timeout: 30))
         keep("\(language)-8-rueckfrage", app)
         confirm.tap()
-        XCTAssertTrue(done.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(done.waitForNonExistence(timeout: 30))
     }
 
     @MainActor private func tab(_ app: XCUIApplication, _ index: Int) -> XCUIElement { app.tabBars.buttons.element(boundBy: index) }

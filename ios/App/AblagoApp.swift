@@ -63,6 +63,7 @@ final class AppModel {
             AccountStore.delete()
             session?.outbox.removeAll()
         }
+        session?.desk.removeAll()
         session = nil
         lock.unlockWithoutAsking()
     }

@@ -33,9 +33,14 @@ final class Outbox {
     isolated deinit { monitor.cancel() }
 
     /// Keeps the file first, then tries to send. Returns the id of the post, or nil when it has to wait.
-    func deliver(_ file: Data, _ delivery: Delivery) async throws -> String? {
-        try store(file, delivery)
-        waiting.append(Item(delivery: delivery))
+    /// `kept` is called as soon as the file is safe here.
+    func deliver(_ file: Data, _ delivery: Delivery, kept: () -> Void = {}) async throws -> String? {
+        // The same letter again, because the app stopped right after keeping it? Then it already lies here.
+        if !waiting.contains(where: { $0.id == delivery.id }) {
+            try store(file, delivery)
+            waiting.append(Item(delivery: delivery))
+        }
+        kept()
         do {
             return try await send(delivery.id)
         } catch let error as AblagoError where error.isTemporary {

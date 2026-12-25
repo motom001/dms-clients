@@ -4,6 +4,17 @@ Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je V
 
 ## 0.7.0
 
+Die Kamera ist ruhiger, fotografiert nur noch, was sie soll, und sieht aus wie im Entwurf der App.
+
+- Oben steht nur noch das Licht. Unten wählst du **Dokument** (findet die Seite und löst selbst aus) oder **Foto** (ganzes Bild, mit dem Knopf).
+- Ist es zu dunkel, bietet sie **Licht einschalten** oder **Selbst auslösen** an.
+- Nach **Fertig** siehst du alle Seiten, bevor der Brief in Neue Post geht.
+- Der gelbe Rahmen zittert nicht mehr mit, und die App verlangt keine völlig ruhige Hand. Liegt die Seite gut, steht da „Passt, gleich kommt das Foto“.
+- Sie löst erst aus, wenn die ganze Seite im Bild ist und das iPhone gerade darüber ist, und sagt sonst, was fehlt.
+- Bei gefalteten Briefen nimmt sie die ganze Seite statt nur den Teil zwischen zwei Falzen.
+- Während du dir die Seiten ansiehst, macht sie keine Fotos.
+- Dieselbe Seite landet nicht mehr mehrmals im Brief. Mit dem Knopf geht es trotzdem.
+
 Kleine Hilfen genau dann, wenn du sie brauchst.
 
 - Beim ersten Brief zeigt die Kamera einmal, wie gefaltete Briefe gut lesbar werden: Falze glatt streichen, auf einen hellen Tisch legen.

@@ -138,9 +138,9 @@ nonisolated final class Camera: NSObject, @unchecked Sendable {
 nonisolated extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     func captureOutput(_ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastLook > 0.12, let picture = CMSampleBufferGetImageBuffer(buffer) else { return }
+        guard now - lastLook > 0.09, let picture = CMSampleBufferGetImageBuffer(buffer) else { return }
         lastLook = now
-        let corners = PageFinder.corners(VNImageRequestHandler(cvPixelBuffer: picture, orientation: .up))
+        let corners = PageFinder.corners(VNImageRequestHandler(cvPixelBuffer: picture, orientation: .up))?.ordered
         seen(Sight(corners: corners, isFocusing: device?.isAdjustingFocus ?? false, isDark: isDark))
     }
 }

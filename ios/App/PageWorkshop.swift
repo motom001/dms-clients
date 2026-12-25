@@ -32,8 +32,8 @@ actor PageWorkshop {
         .workingColorSpace: colours, .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false,
     ])
 
-    /// The sharpest of the photos, and whether it is good enough.
-    func choose(from photos: [Data]) -> Choice? {
+    /// The sharpest of the photos, and whether it is good enough. `expected`: where the page lay just before.
+    func choose(from photos: [Data], expected: PageCorners? = nil) -> Choice? {
         // All of them show the same page, so what was found in one helps with the others.
         var found: [PageCorners?] = []
         for photo in photos {
@@ -43,10 +43,11 @@ actor PageWorkshop {
         for (index, photo) in photos.enumerated() {
             autoreleasepool {
                 guard let image = Self.upright(photo) else { return }
-                var suggestions = [found[index]].compactMap { $0 } + found.compactMap { $0 }
+                var suggestions = [found[index]].compactMap { $0 } + found.compactMap { $0 } + [expected].compactMap { $0 }
                 suggestions += PageFinder.rectangles(VNImageRequestHandler(ciImage: image))
                 let corners = self.grey(image, longSide: 800).flatMap { small in
-                    PageEdge.best(of: suggestions, in: small).map { PageEdge.tightened($0, in: small) }
+                    let whole = suggestions.map { PageEdge.grown($0, in: small) }
+                    return PageEdge.best(of: suggestions + whole, in: small).map { PageEdge.tightened($0, in: small) }
                 }
                 guard let grey = grey(cut(image, corners), longSide: CGFloat(PageCheck.longSide)) else { return }
                 let check = PageCheck(grey)
@@ -57,6 +58,27 @@ actor PageWorkshop {
             }
         }
         return best?.choice
+    }
+
+    /// The sharpest of the photos as it is, without looking for a page.
+    func choosePhoto(from photos: [Data]) -> Choice? {
+        var best: (photo: Data, sharpness: Double)?
+        for photo in photos {
+            autoreleasepool {
+                guard let image = Self.upright(photo), let grey = grey(image, longSide: CGFloat(PageCheck.longSide)) else { return }
+                let sharpness = PageCheck(grey).sharpness ?? 0
+                if best.map({ sharpness > $0.sharpness }) ?? true { best = (photo, sharpness) }
+            }
+        }
+        return best.map { Choice(photo: $0.photo, corners: nil, problem: nil) }
+    }
+
+    /// The words on a page as iOS reads them quickly: good enough to recognise the page.
+    func words(on choice: Choice) -> [String] {
+        autoreleasepool {
+            guard let image = Self.upright(choice.photo) else { return [] }
+            return jpeg(Self.scaled(cut(image, choice.corners), longSide: 2000, enlarges: false)).map { lines(in: $0) } ?? []
+        }
     }
 
     /// `turns`: quarter turns clockwise.
@@ -111,12 +133,14 @@ actor PageWorkshop {
     }
 
     /// How many letters iOS can read, quickly. Only to compare two versions of the same page.
-    private func letters(in page: Data) -> Int {
+    private func letters(in page: Data) -> Int { lines(in: page).map(\.count).reduce(0, +) }
+
+    private func lines(in page: Data) -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .fast
         request.usesLanguageCorrection = false
-        guard (try? VNImageRequestHandler(data: page).perform([request])) != nil else { return 0 }
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first }.filter { $0.confidence >= 0.3 }.map(\.string.count).reduce(0, +)
+        guard (try? VNImageRequestHandler(data: page).perform([request])) != nil else { return [] }
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first }.filter { $0.confidence >= 0.3 }.map(\.string)
     }
 
     // MARK: Pixels

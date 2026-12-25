@@ -15,6 +15,8 @@ nonisolated struct Scan: Codable, Identifiable, Sendable {
         var isPlain = false
         var hasBright = false
         var isReady = false
+        /// Kept although it is hard to read. Optional, because letters from older versions do not say it.
+        var isBlurred: Bool?
     }
 
     let id: UUID
@@ -53,8 +55,11 @@ final class ScanDesk {
         return scan.id
     }
 
-    func add(_ choice: PageWorkshop.Choice, to id: UUID) throws {
-        let page = Scan.Page(id: UUID(), corners: choice.corners)
+    /// `isPhoto`: a picture and no letter, so it stays as it is.
+    func add(_ choice: PageWorkshop.Choice, to id: UUID, isPhoto: Bool = false) throws {
+        var page = Scan.Page(id: UUID(), corners: choice.corners)
+        page.isPlain = isPhoto
+        page.isBlurred = choice.problem == .blurred ? true : nil
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var folder = folder
         var values = URLResourceValues()

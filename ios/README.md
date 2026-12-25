@@ -80,7 +80,13 @@ Alle Texte stehen in `Shared/Localizable.xcstrings`. Der Workflow „iOS“ prü
 
 Version in `VERSION` und `Config/Base.xcconfig` erhöhen, Abschnitt in `CHANGELOG.md` schreiben, mergen. Danach entsteht das Release `ios-v…`, und der Workflow „iOS: TestFlight“ baut, signiert und lädt hoch. Von Hand geht es unter **Actions → iOS: TestFlight → Run workflow**.
 
-Einmalig nötig ist dafür die GitHub-Umgebung `testflight`, nur für den Branch `main`, mit diesen Secrets:
+Einmalig anzulegen ist dafür im Entwicklerkonto von Apple:
+
+- die App Group `group.app.ablago.clients.ios`,
+- die App-IDs `app.ablago.clients.ios` und `app.ablago.clients.ios.share`, beide mit der Fähigkeit **App Groups** und dieser Gruppe,
+- die App in App Store Connect mit der ersten der beiden App-IDs.
+
+Dazu kommt die GitHub-Umgebung `testflight`, nur für den Branch `main`, mit diesen Secrets:
 
 | Secret | Inhalt |
 | --- | --- |

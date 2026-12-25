@@ -2,6 +2,12 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.3.1
+
+Vorbereitung für TestFlight.
+
+- Die Datenschutzangaben der App nennen jetzt auch die Zeitmessung der Kamera. Sie bleibt auf dem iPhone.
+
 ## 0.3.0
 
 Briefe kommen auch bei schlechter Verbindung von selbst an.

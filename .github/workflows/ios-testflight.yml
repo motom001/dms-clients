@@ -50,9 +50,12 @@ jobs:
     name: TestFlight
     needs: setup
     if: needs.setup.outputs.ready == 'true'
-    runs-on: macos-26
+    # The Mac and the Xcode with which the workflow "iOS" has already built the same archive.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     environment: testflight
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

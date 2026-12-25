@@ -22,6 +22,8 @@ final class Outbox {
     private(set) var isOnline = true
     /// A letter has arrived.
     @ObservationIgnored var onArrival: (() -> Void)?
+    /// The post of each letter that has arrived while the app runs, so that "Assign" can open it.
+    @ObservationIgnored private(set) var arrivedPosts: [UUID: String] = [:]
 
     private let client: AblagoClient
     private let library: String
@@ -164,7 +166,7 @@ final class Outbox {
         let others = Set(waiting.filter { $0.id != id }.compactMap(\.delivery.postId))
         do {
             let step = try await delivery.prepare(size: size, with: client, others: others) { @MainActor sent in try self.remember(sent) }
-            guard case .upload(let post) = step else { return arrived(id) }
+            guard case .upload(let post) = step else { return arrived(id, post: delivery.postId) }
             // Deleted in the meantime?
             guard waiting.contains(where: { $0.id == id }) else {
                 try? await client.discardPost(post)
@@ -179,7 +181,7 @@ final class Outbox {
                 }
             } else {
                 try await client.upload(files[id] ?? Data(), name: delivery.name, mime: delivery.mime, toPost: post)
-                arrived(id)
+                arrived(id, post: post)
             }
         } catch {
             delivery.failed(with: error)
@@ -203,7 +205,8 @@ final class Outbox {
         }
     }
 
-    private func arrived(_ id: UUID) {
+    private func arrived(_ id: UUID, post: String? = nil) {
+        if let post = post ?? waiting.first(where: { $0.id == id })?.delivery.postId { arrivedPosts[id] = post }
         forget(id)
         onArrival?()
     }

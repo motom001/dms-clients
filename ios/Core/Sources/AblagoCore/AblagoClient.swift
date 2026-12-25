@@ -145,6 +145,9 @@ public struct AblagoClient: Sendable {
         return answer.all
     }
 
+    /// What Ablago read in a new letter, and where it may belong.
+    public func recognition(ofPost id: String) async throws -> Recognition { try await get("post/\(try Self.segment(id))/erkennung") }
+
     public func notes(ofFolder id: String) async throws -> [Note] { try await get("mappen/\(try Self.segment(id))/notizen") }
 
     func contentRequest(of document: String, opened: Bool) throws -> URLRequest {
@@ -167,6 +170,21 @@ public struct AblagoClient: Sendable {
 
     public func handOver(task id: String, to recipient: Recipient) async throws {
         try await change("POST", "aufgaben/\(try Self.segment(id))/delegieren", json: [recipient.isRole ? "rolle" : "empfaengerId": recipient.id])
+    }
+
+    /// The documents of the post move to the folder; the post stays, marked "Assigned", as in the browser.
+    public func assign(post id: String, to folder: String) async throws {
+        try await change("POST", "post/\(try Self.segment(id))/zuordnen", json: ["ziel": folder])
+    }
+
+    /// "Just done, no folder": nothing more to do with this letter. It stays findable in the search.
+    public func finish(post id: String) async throws {
+        struct Change: Encodable { let werte: [String: String] }
+        var request = try request("PUT", "mappen/\(try Self.segment(id))", [:], timeout: 20)
+        request.httpBody = try JSONEncoder().encode(Change(werte: ["stand": "Erledigt"]))
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (data, status) = try await transport.send(request)
+        guard (200..<300).contains(status) else { throw Self.failure(status, data) }
     }
 
     public func addNote(_ text: String, toFolder id: String) async throws {

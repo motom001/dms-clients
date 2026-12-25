@@ -4,6 +4,13 @@ Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je V
 
 ## 0.8.0
 
+Neue Post erledigst du jetzt auf dem iPhone.
+
+- **Neue Post ansehen:** Ein Brief zeigt oben die erste Seite und **Das hat Ablago erkannt**: Absender, Datum, Betrag und Nummern.
+- **Zuordnen:** zuerst der Vorschlag von Ablago mit Grund, dann deine Favoriten und die Suche nach jeder Mappe. **Nur erledigt, ohne Mappe** für Briefe, die nirgends hingehören.
+- Nach dem Fotografieren führt **Zuordnen** gleich zum Brief.
+- **Neue Post** steht auch in **Zu erledigen**.
+- **Erinnerung antippen** öffnet die Mappe mit der Aufgabe.
 - Ohne Verbindung sagt die Kamera gleich, dass der Brief sicher auf dem iPhone bleibt und später rausgeht.
 
 ## 0.7.0

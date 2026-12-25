@@ -15,6 +15,8 @@ final class Session {
     let text = FieldText(locale: .current, yes: String(localized: "value.yes"), no: String(localized: "value.no"))
 
     var tab = MainTab.start
+    /// A folder to open in "To do", for example from a reminder on the locked iPhone.
+    var opening: FolderLink?
     /// The search field on the start screen was tapped: the search opens with the keyboard.
     var wantsToSearch = false
     private(set) var me: Me?
@@ -310,6 +312,22 @@ final class Session {
         let day = later.day()
         try await client.remind(ofFolder: task.folderId, on: day, text: task.text)
         say(String(localized: "later.done \(text.date(day))"))
+    }
+
+    /// "Put in folder": the documents of the letter move there, and it leaves "New post".
+    func assign(_ post: Folder, to target: FolderLink) async throws {
+        try await client.assign(post: post.id, to: target.id)
+        newPost.removeAll { $0.id == post.id }
+        say(String(localized: "assign.done \(target.title)"))
+        await refresh()
+    }
+
+    /// "Just done, no folder".
+    func finish(_ post: Folder) async throws {
+        try await client.finish(post: post.id)
+        newPost.removeAll { $0.id == post.id }
+        say(String(localized: "assign.finished"))
+        await refresh()
     }
 
     func say(_ sentence: String) {

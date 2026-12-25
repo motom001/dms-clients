@@ -92,6 +92,12 @@ final class DeadlineReminders {
                 content.body = "\(task.text) · \(text.date(date))"
             }
             content.sound = .default
+            // Only ids: what a tap opens. The text stays as chosen above.
+            content.userInfo = [NotificationTaps.libraryKey: library]
+            if let task = named[reminder.taskId] {
+                content.userInfo[NotificationTaps.folderKey] = task.folderId
+                content.threadIdentifier = library
+            }
             let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.at)
             let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))

@@ -5,6 +5,8 @@ import SwiftUI
 struct AblagoApp: App {
     @State private var model = AppModel()
 
+    init() { NotificationTaps.shared.listen() }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -42,6 +44,8 @@ final class AppModel {
     /// Just connected: the app asks now what iOS would otherwise ask in the middle of something else.
     var isSettingUp = false
     let lock = AppLock()
+    /// A reminder that was tapped, until its library is open.
+    @ObservationIgnored private var tap: NotificationTaps.Tap?
 
     #if DEBUG
     @ObservationIgnored private(set) var breakingLine: BreakingLine?
@@ -54,6 +58,10 @@ final class AppModel {
             for key in [DeadlineReminders.key, DeadlineReminders.othersKey, DeadlineReminders.titlesKey, DeadlineReminders.badgeKey, FoldTip.key, StartView.tipKey, TourView.key, CameraModel.byItselfKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         #endif
+        NotificationTaps.shared.onTap = { [weak self] in
+            self?.tap = $0
+            self?.openTap()
+        }
         if ProcessInfo.processInfo.arguments.contains("-demo") {
             startDemo()
             return
@@ -94,6 +102,17 @@ final class AppModel {
         sessions = accounts.all.map { Session(account: $0, reminders: reminders) }
         enter(active.id)
         lock.lockIfWanted()
+        openTap()
+    }
+
+    /// The folder of the tapped reminder, in "To do" of its library.
+    private func openTap() {
+        guard let tap, let target = sessions.first(where: { $0.library == tap.library }) ?? session else { return }
+        self.tap = nil
+        if target !== session { change(to: target) }
+        target.tab = .tasks
+        let title = target.tasks.first { $0.folderId == tap.folder }?.folderTitle ?? ""
+        target.opening = FolderLink(id: tap.folder, title: title)
     }
 
     func connect(_ address: ServerAddress, key: String) async throws {

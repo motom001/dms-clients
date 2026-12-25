@@ -88,7 +88,7 @@ struct StartView: View {
         .sheet(isPresented: $showsTour) { TourView() }
         .fullScreenCover(isPresented: $scansCode) { NumberScanner { path.append($0) } }
         .sheet(item: $arrival) { arrival in
-            ArrivalView(arrival: arrival) { scan() }
+            ArrivalView(arrival: arrival) { scan() } assign: { post in path.append(FolderLink(id: post, title: arrival.subject)) }
         }
         .sheet(item: $protected, onDismiss: showWaitingArrival) { item in
             ProtectedImportView(item: item) { outcome, sentence in
@@ -183,7 +183,7 @@ struct StartView: View {
     private func deliver(_ scan: UUID) {
         guard let letter = session.desk.scan(scan), !letter.pages.isEmpty else { return }
         let subject = String(localized: "scan.subject \(letter.created.formatted(date: .numeric, time: .shortened))")
-        send(subject, pages: letter.pages.count) { try await session.send(scan) }
+        send(subject, pages: letter.pages.count, delivery: scan) { try await session.send(scan) }
     }
 
     private func chooseFile() {
@@ -214,19 +214,21 @@ struct StartView: View {
             defer { url.stopAccessingSecurityScopedResource() }
             let file = try Data(contentsOf: url)
             if protect(file, delivery) { return }
-            send(delivery.subject ?? delivery.name, pages: nil) { try await session.outbox.deliver(file, delivery) }
+            send(delivery.subject ?? delivery.name, pages: nil, delivery: delivery.id) { try await session.outbox.deliver(file, delivery) }
         } catch {
             problem = errorText(error)
         }
     }
 
-    private func send(_ subject: String, pages: Int?, deliver: @escaping () async throws -> Outbox.Outcome) {
+    private func send(_ subject: String, pages: Int?, delivery: UUID, deliver: @escaping () async throws -> Outbox.Outcome) {
         isPreparing = true
         problem = nil
         Task {
             defer { isPreparing = false }
             do {
-                show(Arrival(outcome: try await deliver(), subject: subject, pages: pages))
+                let outcome = try await deliver()
+                let post = outcome == .arrived ? session.outbox.arrivedPosts[delivery] : nil
+                show(Arrival(outcome: outcome, subject: subject, pages: pages, post: post))
                 await session.refresh()
             } catch {
                 problem = errorText(error)
@@ -290,7 +292,7 @@ struct NewPostRow: View {
     }
 }
 
-private struct NewPostView: View {
+struct NewPostView: View {
     @Environment(Session.self) private var session
 
     var body: some View {
@@ -307,12 +309,15 @@ struct Arrival: Identifiable {
     let pages: Int?
     /// What became of the password of a protected PDF.
     var note: String?
+    /// The letter in "New post", once it has arrived.
+    var post: String?
 }
 
 /// "It is in New post" – or honestly "It is being sent" or "It is waiting".
 private struct ArrivalView: View {
     let arrival: Arrival
     let another: () -> Void
+    let assign: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
     private var symbol: String {
@@ -353,7 +358,17 @@ private struct ArrivalView: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("action.done") { dismiss() }.buttonStyle(MainButtonStyle())
+            if case .arrived = arrival.outcome, let post = arrival.post {
+                Button("post.assign") {
+                    dismiss()
+                    assign(post)
+                }
+                .buttonStyle(MainButtonStyle())
+                .accessibilityIdentifier("assignNow")
+                Button("action.done") { dismiss() }
+            } else {
+                Button("action.done") { dismiss() }.buttonStyle(MainButtonStyle())
+            }
             Button("arrival.another") {
                 dismiss()
                 another()

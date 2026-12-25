@@ -361,4 +361,46 @@ struct DemoTests {
         try await delivery.send(DemoTransport.pdf(["Brief"]), with: client)
         #expect(try await client.counters().newPost == 3)
     }
+    @Test func readsTheRecognitionAndAssignsTheLetter() async throws {
+        let script = Script([
+            (#"""
+            {"absender":[{"mappeId":"lg","typId":"organisation","titel":"Lindgrün","stark":true,"punkte":9,"gruende":["Versicherungsnummer"]}],
+             "eindeutig":"lg","angaben":{"datum":{"wert":"2026-12-20","sicherheit":"hoch"},"betrag":{"wert":{"betrag":104.9,"waehrung":"EUR"}},
+             "nummern":[{"label":"Versicherungsnummer","wert":"HR-1"}],"gutschrift":false},
+             "neuerAbsender":null,"ausgehend":false,
+             "ziele":[{"mappeId":"hr","typId":"vertrag","titel":"Hausrat","punkte":7,"gruende":["Versicherungsnummer"]}],"dokumente":1,"zeit":3}
+            """#, 200),
+            (#"{"post":{},"ziel":{},"aufgeloest":false}"#, 200),
+            (#"{"id":"p1"}"#, 200),
+        ])
+        let client = AblagoClient(address: try ServerAddress("https://example.org/dms"), key: "dms_test", transport: script)
+        let seen = try await client.recognition(ofPost: "p1")
+        #expect(seen.sender?.title == "Lindgrün")
+        #expect(seen.amount == 104.9)
+        #expect(seen.numbers.first?.value == "HR-1")
+        #expect(seen.choices().map { $0.folderId } == ["hr", "lg"])
+        try await client.assign(post: "p1", to: "hr")
+        try await client.finish(post: "p1")
+        let requests = await script.requests
+        #expect(requests.map { $0.url?.path ?? "" } == ["/dms/api/v1/post/p1/erkennung", "/dms/api/v1/post/p1/zuordnen", "/dms/api/v1/mappen/p1"])
+        #expect(requests.map { $0.httpMethod ?? "" } == ["GET", "POST", "PUT"])
+        let body = try #require(requests[1].httpBody)
+        #expect(try JSONSerialization.jsonObject(with: body) as? [String: String] == ["ziel": "hr"])
+        let done = try #require(requests[2].httpBody.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: [String: String]] })
+        #expect(done == ["werte": ["stand": "Erledigt"]])
+    }
+
+    @Test func theDemoSortsItsPost() async throws {
+        let client = AblagoClient(address: DemoTransport.address, key: nil, transport: DemoTransport(german: true))
+        let types = try await client.types()
+        let post = try #require(types.first { $0.system == "post" })
+        let before = try await client.newPost(type: post).folders.map(\.id)
+        #expect(before.contains("strom") && before.contains("rauchmelder"))
+        let seen = try await client.recognition(ofPost: "strom")
+        #expect(!seen.choices().isEmpty)
+        try await client.assign(post: "strom", to: try #require(seen.choices().first).folderId)
+        try await client.finish(post: "rauchmelder")
+        let after = try await client.newPost(type: post).folders.map(\.id)
+        #expect(!after.contains("strom") && !after.contains("rauchmelder"))
+    }
 }

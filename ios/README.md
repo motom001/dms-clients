@@ -67,11 +67,20 @@ Büro und Privat, oder deine Ablage und die deiner Eltern: Tipp auf dein Bild un
 - Beim Teilen aus anderen Apps wählst du die Ablage.
 - Jede Ablage hat eigene Zugangsdaten, wartende Briefe und Offline-Mappen. **Trennen** entfernt nur die, in der du gerade bist.
 
+## Neue Post zuordnen
+
+Tipp auf einen Brief in **Neue Post**, auf dem Start oder in **Zu erledigen**. Oben stehen die erste Seite und **Das hat Ablago erkannt**: Absender, Datum, Betrag und Nummern.
+
+- **Zuordnen** zeigt zuerst den Vorschlag von Ablago mit seinem Grund, dann deine Favoriten. Oben suchst du jede andere Mappe. **In „…“ ablegen** legt die Dokumente in die Mappe, wie **Zuordnen** im Browser.
+- **Nur erledigt, ohne Mappe** für Briefe, die nirgends hingehören. Über die Suche findest du sie weiter.
+- Nach dem Fotografieren führt **Zuordnen** gleich zum Brief. Neue Mappen legst du im Browser an. Ohne Verbindung geht Zuordnen nicht.
+
 ## Aufgaben und Fristen
 
 - **Erledigt:** Die Aufgabe verschwindet sofort, und ein paar Sekunden lang kannst du unten **Rückgängig** tippen. Erst danach erfährt Ablago davon, oder sofort, wenn du die App verlässt. Mit VoiceOver bleibt mehr Zeit.
 - **Erinnern:** Sieht die App zum ersten Mal eine Frist, fragt sie auf dem Start, ob sie dich vorher erinnern soll. Erst nach **Ja, erinnern** fragt iOS nach Mitteilungen; **Nein danke** fragt nicht wieder. Einschalten und ausschalten geht im Benutzermenü (dein Bild oben rechts) unter **Auf diesem iPhone → Mitteilungen**. Dort gibt es auch eine Zahl am App-Symbol; sie zeigt den Stand vom letzten Öffnen.
 - Erinnert wird drei Tage vor der Frist um 9 Uhr, ist das schon vorbei, am Tag selbst. Das iPhone plant die Erinnerungen selbst, ohne Push über Apple. Abgehakte und verschobene Fristen fallen beim nächsten Laden weg.
+- Tippst du auf eine Erinnerung, öffnet sich die Mappe mit der Aufgabe, auch aus einer anderen Ablage.
 
 ## Was die App in Ablago darf
 

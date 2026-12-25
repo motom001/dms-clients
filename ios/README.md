@@ -88,7 +88,7 @@ Der Zugang hat die Stufe **„lesen und schreiben“**: Die App sieht und änder
 
 ## Entwickeln
 
-Die App braucht nichts außer Xcode ab Version 26, auch keine fremden Pakete.
+Die App braucht nichts außer Xcode ab Version 27, auch keine fremden Pakete.
 
 | Ordner | Inhalt |
 | --- | --- |

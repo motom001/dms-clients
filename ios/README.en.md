@@ -88,7 +88,7 @@ The access has the level **"read and write"**: the app sees and changes what you
 
 ## Development
 
-The app needs nothing but Xcode 26 or later, and no third-party packages.
+The app needs nothing but Xcode 27 or later, and no third-party packages.
 
 | Folder | Content |
 | --- | --- |

@@ -780,6 +780,40 @@
         }
       }
     },
+    "comparison.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablago fragt im Browser, ob das dein Gerät ist. Dort muss dieselbe Zahl stehen:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the browser, Ablago asks whether this is your device. The same number must be shown there:"
+          }
+        }
+      }
+    },
+    "comparison.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätige am Computer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm on your computer"
+          }
+        }
+      }
+    },
     "document.problem" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -953,6 +987,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With http:// your access could be read along the way. That only works in your home network. Use an address with https://."
+          }
+        }
+      }
+    },
+    "error.invitationExpired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser QR-Code gilt nicht mehr. Lass dir in Ablago einen neuen zeigen und scanne ihn."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This QR code is no longer valid. Have Ablago show you a new one and scan it."
+          }
+        }
+      }
+    },
+    "error.invitationUsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen QR-Code hat schon ein anderes Gerät benutzt. War das nicht deins, tippe in Ablago auf „Nein“. Lass dir dann einen neuen QR-Code zeigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another device has already used this QR code. If it was not yours, choose “No” in Ablago. Then have it show you a new QR code."
           }
         }
       }
@@ -1208,6 +1276,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No documents"
+          }
+        }
+      }
+    },
+    "folder.linked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpft"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked"
           }
         }
       }
@@ -1837,6 +1922,125 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version %@"
+          }
+        }
+      }
+    },
+    "setup.camera.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Fotografieren deiner Post braucht die App die Kamera. Die Bilder gehen nur an dein Ablago."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To photograph your post, the app needs the camera. The pictures only go to your Ablago."
+          }
+        }
+      }
+    },
+    "setup.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst das später in den Einstellungen der App ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this later in the settings of the app."
+          }
+        }
+      }
+    },
+    "setup.lock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App sperren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock the app"
+          }
+        }
+      }
+    },
+    "setup.lock.no" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Sperre weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue without a lock"
+          }
+        }
+      }
+    },
+    "setup.lock.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möchtest du die App sperren? Dann öffnet sie sich nur mit Face ID, Touch ID oder deinem Gerätecode."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Would you like to lock the app? Then it only opens with Face ID, Touch ID or your passcode."
+          }
+        }
+      }
+    },
+    "setup.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "setup.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
           }
         }
       }
@@ -2527,13 +2731,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tipp dort auf „Weiter“, bis der QR-Code erscheint, und scanne ihn."
+            "value" : "Lass dir dort den QR-Code zeigen und scanne ihn."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose “Next” there until the QR code appears, and scan it."
+            "value" : "Have it show you the QR code there and scan it."
           }
         }
       }

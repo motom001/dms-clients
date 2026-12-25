@@ -91,6 +91,10 @@ public actor DemoTransport: Transport {
                 ("nummer", t("Versicherungsnummer", "Policy number"), "text"), ("jaehrlich", t("Jährlich", "Per year"), "betrag"),
                 ("naechste_zahlung", t("Nächste Zahlung", "Next payment"), "datum"),
             ]),
+            type("rechnung", t("Rechnung", "Invoice"), [
+                ("betrag", t("Betrag", "Amount"), "betrag"), ("datum", t("Datum", "Date"), "datum"),
+                ("geraet", t("Gerät", "Device"), "referenz"), ("haendler", t("Händler", "Shop"), "referenz"),
+            ]),
             type("organisation", t("Organisation", "Organisation"), [
                 ("ort", t("Ort", "Town"), "text"), ("telefon", t("Telefon", "Phone"), "text"),
             ]),
@@ -116,6 +120,9 @@ public actor DemoTransport: Transport {
             ]),
             folder("versichertenkarte", "ausweis", t("Versichertenkarte Lena", "Health insurance card Lena"), [
                 "nummer": "X000000000", "gueltig_bis": inDays(800),
+            ]),
+            folder("kaufrechnung", "rechnung", t("Rechnung Waschmaschine", "Invoice washing machine"), [
+                "betrag": ["betrag": 549.0, "waehrung": "EUR"], "datum": inDays(-520), "geraet": "waschmaschine", "haendler": "elektro",
             ]),
             folder("lindgruen", "organisation", "Lindgrün Versicherung AG", ["ort": "Ahornfeld", "telefon": "0123 456789"]),
             folder("elektro", "organisation", "Elektro Beispiel", ["ort": "Ahornfeld"]),
@@ -176,8 +183,13 @@ public actor DemoTransport: Transport {
         let references = Dictionary(uniqueKeysWithValues: folders.map { folder in
             (folder["id"] as? String ?? "", ["titel": folder["titel"] ?? "", "typId": folder["typId"] ?? ""])
         })
+        let backlinks: [[String: Any]] = folders.flatMap { source in
+            (source["werte"] as? [String: Any] ?? [:]).filter { $0.value as? String == id }.map { field in
+                ["quelleId": source["id"] ?? "", "quelleTypId": source["typId"] ?? "", "feldKey": field.key, "titel": source["titel"] ?? ""]
+            }
+        }
         return json([
-            "mappe": folder, "favorit": favourites.contains(id), "bezuege": references,
+            "mappe": folder, "favorit": favourites.contains(id), "bezuege": references, "rueckverweise": backlinks,
             "aufgaben": openTasks.filter { $0["mappeId"] as? String == id },
             "dokumente": names.map { ["id": $0.0, "name": $0.1, "mime": "application/pdf", "groesse": 24_000, "ocr": ["seiten": 1]] },
         ])

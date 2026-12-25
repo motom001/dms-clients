@@ -48,20 +48,48 @@ final class ConnectionTests: XCTestCase {
 
     /// From the QR code to the first screen with the own post. The browser is played by the pretended Ablago.
     @MainActor func testConnectsWithTheQRCode() async throws {
+        let app = try await scan("ablago://verbinden?adresse=http%3A%2F%2Flocalhost%3A18099&einladung=once")
+        // No further touch and nothing to type: after the scan comes the number to compare.
+        XCTAssertTrue(app.staticTexts["comparison"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["comparison"].label, "47")
+        keep("de-15-vergleich", app)
+        try await allow(app)
+    }
+
+    /// An Ablago that does not invite yet: the QR code holds the address only, and the app shows a code.
+    @MainActor func testConnectsWithTheQRCodeOfAnOlderAblago() async throws {
+        let app = try await scan("ablago://verbinden?adresse=http%3A%2F%2Flocalhost%3A18099")
+        XCTAssertTrue(app.staticTexts["Gib diesen Code in Ablago ein"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(text(app, "Tipp im Browser unter dem QR-Code").exists, app.debugDescription)
+        keep("de-16-code", app)
+        try await allow(app)
+    }
+
+    @MainActor private func scan(_ code: String) async throws -> XCUIApplication {
         guard (try? await tell("up")) != nil else { throw XCTSkip("scripts/pretend-ablago.py is not running") }
         let app = XCUIApplication()
-        app.launchArguments = [
-            "-fresh", "-sample-code", "ablago://verbinden?adresse=http%3A%2F%2Flocalhost%3A18099", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
-        ]
+        app.resetAuthorizationStatus(for: .camera)
+        app.launchArguments = ["-fresh", "-sample-code", code, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
         let scan = app.buttons["scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 60), app.debugDescription)
         scan.tap()
-        // No further touch: after the scan comes the code.
-        XCTAssertTrue(app.staticTexts["Gib diesen Code in Ablago ein"].waitForExistence(timeout: 60), app.debugDescription)
-        XCTAssertTrue(text(app, "Tipp im Browser unter dem QR-Code").exists, app.debugDescription)
-        keep("de-15-code", app)
+        return app
+    }
+
+    /// The person says yes in the browser, does without the lock and answers iOS about the camera.
+    @MainActor private func allow(_ app: XCUIApplication) async throws {
         _ = try await tell("allow")
+        XCTAssertTrue(app.staticTexts["Verbunden"].waitForExistence(timeout: 60), app.debugDescription)
+        keep("de-17-einrichten", app)
+        // A simulator without a code has nothing to lock with.
+        let withoutLock = app.buttons["withoutLock"], next = app.buttons["next"]
+        if withoutLock.exists { withoutLock.tap() }
+        XCTAssertTrue(next.waitForExistence(timeout: 20), app.debugDescription)
+        keep("de-18-kamera", app)
+        next.tap()
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if question.waitForExistence(timeout: 20) { question.buttons.element(boundBy: 1).tap() }
         XCTAssertTrue(app.buttons["Post fotografieren"].waitForExistence(timeout: 60), app.debugDescription)
         _ = try await tell("up")
     }

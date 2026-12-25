@@ -2,6 +2,15 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.6.0
+
+Verbinden in einem Zug, und von Mappe zu Mappe springen.
+
+- **Kein Code mehr zum Abtippen:** Nach dem Scan fragt Ablago im Browser nur noch, ob das dein iPhone ist. Das braucht die nächste Version von Ablago; bis dahin zeigt die App weiter einen Code.
+- Solange die App auf deine Bestätigung wartet, bleibt der Bildschirm an.
+- **Gleich am Anfang** fragt die App, ob sie sich mit Face ID sperren soll, und nach der Kamera.
+- **Verknüpft:** Eine Mappe zeigt jetzt auch, was auf sie verweist, zum Beispiel die Rechnungen zu einem Auto. Ein Tipp führt hin.
+
 ## 0.4.0
 
 Verbinden, ohne eine Adresse zu tippen.

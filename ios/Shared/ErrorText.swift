@@ -19,6 +19,8 @@ func errorText(_ error: any Error) -> String {
         case .tooLarge: String(localized: "error.tooLarge")
         case .tooMany: String(localized: "error.tooMany")
         case .pairingUnknown: String(localized: "error.pairingUnknown")
+        case .invitationUsed: String(localized: "error.invitationUsed")
+        case .invitationExpired: String(localized: "error.invitationExpired")
         case .server(_, let message): message ?? String(localized: "error.server")
         }
     default: String(localized: "error.other")

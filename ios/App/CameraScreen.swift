@@ -126,7 +126,6 @@ struct CameraScreen: View {
     /// true: the letter is complete.
     let done: (Bool) -> Void
     @Environment(\.scenePhase) private var phase
-    @Environment(\.openURL) private var openURL
     @State private var showsPages = false
     @State private var asksToDiscard = false
 
@@ -203,28 +202,15 @@ struct CameraScreen: View {
 
     @ViewBuilder private var viewfinder: some View {
         switch model.state {
-        case .starting: ProgressView()
-        case .notAllowed:
-            ContentUnavailableView {
-                Label("camera.notAllowed", systemImage: "camera")
-            } description: {
-                Text("camera.notAllowed.text")
-            } actions: {
-                Button("camera.settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
-            }
-        case .notWorking:
-            ContentUnavailableView {
-                Label("camera.notWorking", systemImage: "camera")
-            } description: {
-                Text("camera.notWorking.text")
-            }
+        case .starting, .notAllowed, .notWorking: CameraProblem(state: model.state)
         case .running:
             ZStack(alignment: .bottom) {
                 #if DEBUG
                 if SampleLetter.isWanted { SampleLetter.preview }
                 #endif
                 if let camera = model.camera {
-                    Viewfinder(camera: camera, outline: model.outline, turned: { model.angle = $0 })
+                    Viewfinder(
+                        session: camera.session, device: camera.device, outline: model.outline, turned: { model.angle = $0 })
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
@@ -311,15 +297,44 @@ struct CameraScreen: View {
     }
 }
 
-/// The live picture with a frame around the page.
-private struct Viewfinder: UIViewRepresentable {
-    let camera: Camera
-    let outline: PageCorners?
-    let turned: @MainActor (CGFloat) -> Void
+/// Instead of the live picture, as long as there is none.
+struct CameraProblem: View {
+    let state: CameraModel.State
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        switch state {
+        case .starting, .running: ProgressView()
+        case .notAllowed:
+            ContentUnavailableView {
+                Label("camera.notAllowed", systemImage: "camera")
+            } description: {
+                Text("camera.notAllowed.text")
+            } actions: {
+                Button("camera.settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            }
+        case .notWorking:
+            ContentUnavailableView {
+                Label("camera.notWorking", systemImage: "camera")
+            } description: {
+                Text("camera.notWorking.text")
+            }
+        }
+    }
+}
+
+/// The live picture, with a frame around the page if there is one.
+struct Viewfinder: UIViewRepresentable {
+    let session: AVCaptureSession
+    let device: AVCaptureDevice?
+    /// true: fills the whole view and cuts off the edges.
+    var fills = false
+    var outline: PageCorners?
+    var turned: @MainActor (CGFloat) -> Void = { _ in }
 
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
-        view.show(camera, turned: turned)
+        view.show(session, device: device, fills: fills, turned: turned)
         return view
     }
 
@@ -334,15 +349,15 @@ private struct Viewfinder: UIViewRepresentable {
 
         var outline: PageCorners? { didSet { if outline != oldValue { draw() } } }
 
-        func show(_ camera: Camera, turned: @escaping @MainActor (CGFloat) -> Void) {
-            preview.session = camera.session
-            preview.videoGravity = .resizeAspect
+        func show(_ session: AVCaptureSession, device: AVCaptureDevice?, fills: Bool, turned: @escaping @MainActor (CGFloat) -> Void) {
+            preview.session = session
+            preview.videoGravity = fills ? .resizeAspectFill : .resizeAspect
             frameLayer.strokeColor = UIColor(Theme.leaf).cgColor
             frameLayer.fillColor = UIColor(Theme.leaf).withAlphaComponent(0.18).cgColor
             frameLayer.lineWidth = 3
             frameLayer.lineJoin = .round
             layer.addSublayer(frameLayer)
-            guard let device = camera.device else { return }
+            guard let device else { return }
             let rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: preview)
             self.rotation = rotation
             watching = rotation.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak self] _, _ in

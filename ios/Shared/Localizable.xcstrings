@@ -701,13 +701,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Code ist abgelaufen. Tippe auf „Verbinden“ für einen neuen."
+            "value" : "Der Code ist abgelaufen. Verbinde dich noch einmal, dann bekommst du einen neuen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The code has expired. Tap “Connect” for a new one."
+            "value" : "The code has expired. Connect once more to get a new one."
           }
         }
       }
@@ -725,6 +725,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Ablago in the browser: My account → My devices → Connect a new device → iPhone. The code is valid for 10 minutes."
+          }
+        }
+      }
+    },
+    "code.text.scanned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipp im Browser unter dem QR-Code auf „Weiter“ und gib den Code dort ein. Er gilt 10 Minuten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose “Next” below the QR code in the browser and enter the code there. It is valid for 10 minutes."
           }
         }
       }
@@ -1412,6 +1429,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Post of %@"
+          }
+        }
+      }
+    },
+    "scanner.foreign" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser QR-Code ist nicht von Ablago. Du findest den richtigen unter Mein Konto → Meine Geräte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This QR code is not from Ablago. You find the right one under My account → My devices."
+          }
+        }
+      }
+    },
+    "scanner.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte die Kamera auf den QR-Code in Ablago"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point the camera at the QR code in Ablago"
           }
         }
       }
@@ -2340,13 +2391,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sie steht oben im Browser, wenn Ablago offen ist. Schneller geht es mit dem QR-Code unter Mein Konto → Meine Geräte: Halte die iPhone-Kamera darauf."
+            "value" : "Sie steht oben im Browser, wenn Ablago offen ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It is at the top of the browser while Ablago is open. The QR code under My account → My devices is quicker: point the iPhone camera at it."
+            "value" : "It is at the top of the browser while Ablago is open."
           }
         }
       }
@@ -2419,6 +2470,74 @@
         }
       }
     },
+    "welcome.scan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code scannen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan QR code"
+          }
+        }
+      }
+    },
+    "welcome.step.devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geh zu Mein Konto → Meine Geräte → Neues Gerät verbinden → iPhone und iPad."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to My account → My devices → Connect a new device → iPhone and iPad."
+          }
+        }
+      }
+    },
+    "welcome.step.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Ablago am Computer im Browser."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Ablago in the browser on your computer."
+          }
+        }
+      }
+    },
+    "welcome.step.scan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipp dort auf „Weiter“, bis der QR-Code erscheint, und scanne ihn."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose “Next” there until the QR code appears, and scan it."
+          }
+        }
+      }
+    },
     "welcome.text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2449,6 +2568,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welcome to Ablago"
+          }
+        }
+      }
+    },
+    "welcome.withAddress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse eintippen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the address"
           }
         }
       }

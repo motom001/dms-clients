@@ -46,6 +46,26 @@ final class ConnectionTests: XCTestCase {
         try await expect(posts: 2, files: 2)
     }
 
+    /// From the QR code to the first screen with the own post. The browser is played by the pretended Ablago.
+    @MainActor func testConnectsWithTheQRCode() async throws {
+        guard (try? await tell("up")) != nil else { throw XCTSkip("scripts/pretend-ablago.py is not running") }
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-fresh", "-sample-code", "ablago://verbinden?adresse=http%3A%2F%2Flocalhost%3A18099", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
+        ]
+        app.launch()
+        let scan = app.buttons["scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 60), app.debugDescription)
+        scan.tap()
+        // No further touch: after the scan comes the code.
+        XCTAssertTrue(app.staticTexts["Gib diesen Code in Ablago ein"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(text(app, "Tipp im Browser unter dem QR-Code").exists, app.debugDescription)
+        keep("de-15-code", app)
+        _ = try await tell("allow")
+        XCTAssertTrue(app.buttons["Post fotografieren"].waitForExistence(timeout: 60), app.debugDescription)
+        _ = try await tell("up")
+    }
+
     @MainActor private func photograph(_ app: XCUIApplication) {
         app.buttons["Post fotografieren"].tap()
         let shoot = app.buttons["shoot"]

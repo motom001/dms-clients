@@ -2,6 +2,14 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.4.0
+
+Verbinden, ohne eine Adresse zu tippen.
+
+- **QR-Code scannen** geht jetzt direkt in der App. Der erste Bildschirm sagt in drei Schritten, wo du den Code in Ablago findest.
+- Nach dem Scan zeigt die App gleich den Code zum Erlauben.
+- Die Adresse eintippen oder einen API-Schlüssel nehmen geht weiter über **Adresse eintippen**.
+
 ## 0.3.1
 
 Vorbereitung für TestFlight.

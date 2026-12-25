@@ -1,14 +1,18 @@
 import AblagoCore
 import SwiftUI
 
-/// First start: whose Ablago is it, and may this iPhone in? The person types the address or scans the QR code from
-/// "My devices", then confirms a short code in the browser. Nobody types a password or a key.
+/// First start: whose Ablago is it, and may this iPhone in? The person scans the QR code from "My devices" or types the
+/// address, then confirms a short code in the browser. Nobody types a password or a key.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     @State private var input = ""
     @State private var step = Step.address
     @State private var problem: String?
     @State private var isBusy = false
+    @State private var showsScanner = false
+    /// The address came from the QR code: the page for the code is already open in the browser.
+    @State private var hasScanned = false
+    @State private var showsAddress = false
     @State private var showsKeyField = false
     @State private var key = ""
     @State private var attempt: Attempt?
@@ -40,10 +44,19 @@ struct WelcomeView: View {
         .onChange(of: model.addressFromLink, initial: true) { _, address in
             guard let address else { return }
             input = address
+            showsAddress = true
+            hasScanned = false
             attempt = nil
             step = .address
             problem = nil
             model.addressFromLink = nil
+        }
+        .fullScreenCover(isPresented: $showsScanner) {
+            CodeScanner { address in
+                input = address
+                hasScanned = true
+                connect()
+            }
         }
         .task(id: attempt) { await waitForPermission() }
     }
@@ -53,6 +66,45 @@ struct WelcomeView: View {
             Text("welcome.title").font(.largeTitle.bold()).multilineTextAlignment(.center)
             Text("welcome.text").foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
+        if showsAddress { addressWay } else { scanWay }
+        Button("welcome.demo") { model.startDemo() }.font(.subheadline).accessibilityIdentifier("demo")
+    }
+
+    /// The quick way: nobody has to know an address.
+    @ViewBuilder private var scanWay: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            instruction(1, "welcome.step.open")
+            instruction(2, "welcome.step.devices")
+            instruction(3, "welcome.step.scan")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
+        if let problem { ProblemText(problem) }
+        Button { showsScanner = true } label: {
+            if isBusy { ProgressView().tint(Theme.onAccent) } else { Label("welcome.scan", systemImage: "qrcode.viewfinder") }
+        }
+        .buttonStyle(MainButtonStyle())
+        .disabled(isBusy)
+        .accessibilityIdentifier("scan")
+        Button("welcome.withAddress") {
+            showsAddress = true
+            problem = nil
+        }
+        .font(.subheadline)
+        .disabled(isBusy)
+        .accessibilityIdentifier("withAddress")
+    }
+
+    private func instruction(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(verbatim: "\(number)").font(.headline).foregroundStyle(Theme.accent)
+            Text(text)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var addressWay: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("welcome.address").font(.headline)
             TextField("welcome.address", text: $input, prompt: Text(verbatim: "ablago.example.org"))
@@ -61,7 +113,7 @@ struct WelcomeView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.continue)
-                .onSubmit { connect() }
+                .onSubmit { connectByAddress() }
                 .padding(12)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 12))
                 .accessibilityIdentifier("address")
@@ -74,18 +126,23 @@ struct WelcomeView: View {
             }
         }
         if let problem { ProblemText(problem) }
-        Button { connect() } label: {
+        Button { connectByAddress() } label: {
             if isBusy { ProgressView().tint(Theme.onAccent) } else { Text("welcome.connect") }
         }
         .buttonStyle(MainButtonStyle())
         .disabled(isBusy || input.trimmingCharacters(in: .whitespaces).isEmpty || (showsKeyField && key.isEmpty))
         VStack(spacing: 14) {
+            Button("welcome.scan", systemImage: "qrcode.viewfinder") {
+                showsKeyField = false
+                key = ""
+                showsScanner = true
+            }
+            .disabled(isBusy)
             Button(showsKeyField ? "welcome.withCode" : "welcome.withKey") {
                 showsKeyField.toggle()
                 key = ""
                 problem = nil
             }
-            Button("welcome.demo") { model.startDemo() }.accessibilityIdentifier("demo")
         }
         .font(.subheadline)
     }
@@ -99,7 +156,7 @@ struct WelcomeView: View {
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
             .accessibilityLabel(Text(verbatim: code.map(String.init).joined(separator: " ")))
             .textSelection(.enabled)
-        Text("code.text").multilineTextAlignment(.center)
+        Text(hasScanned ? "code.text.scanned" : "code.text").multilineTextAlignment(.center)
         HStack(spacing: 10) {
             ProgressView()
             Text("code.waiting").foregroundStyle(.secondary)
@@ -109,6 +166,11 @@ struct WelcomeView: View {
             attempt = nil
             step = .address
         }
+    }
+
+    private func connectByAddress() {
+        hasScanned = false
+        connect()
     }
 
     private func connect() {
@@ -128,6 +190,7 @@ struct WelcomeView: View {
                     }
                 }
             } catch AblagoError.pairingUnknown {
+                showsAddress = true
                 showsKeyField = true
                 problem = errorText(AblagoError.pairingUnknown)
             } catch {

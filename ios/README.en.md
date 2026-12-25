@@ -15,10 +15,11 @@ The app for your own [Ablago](https://github.com/motom001/dms): scan letters, sh
 
 ## Connect
 
-1. Type the address of your Ablago. It is the address your browser shows at the top.
-2. The app shows a short code. Open Ablago in the browser under **My account → My devices**, enter the code and allow the iPhone.
+1. Open Ablago in the browser on your computer: **My account → My devices → Connect a new device → iPhone and iPad**, then **Next** until the QR code appears.
+2. Tap **Scan QR code** in the app and point the iPhone at it.
+3. The app shows a short code. Enter it in the browser and allow the iPhone.
 
-If your Ablago does not know the iPhone there yet, choose **Connect with an API key** in the app and create one with the level "read and write" under **My account → API keys**.
+Without the QR code, choose **Type the address**. It is the address your browser shows at the top. If your Ablago does not know the iPhone yet, choose **Connect with an API key** there and create one with the level "read and write" under **My account → API keys**.
 
 With **Look around with sample data** you see the app without any Ablago.
 

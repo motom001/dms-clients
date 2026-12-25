@@ -11,7 +11,9 @@ final class ScreensTests: XCTestCase {
     /// The first screen refuses an address where the key would travel readable, without asking the network.
     @MainActor func testRefusesPlainHTTPOnTheInternet() {
         let app = launch(language: "de", arguments: [])
-        let address = app.textFields["address"]
+        let byAddress = app.buttons["withAddress"], address = app.textFields["address"]
+        XCTAssertTrue(byAddress.waitForExistence(timeout: 20))
+        byAddress.tap()
         XCTAssertTrue(address.waitForExistence(timeout: 20))
         address.tap()
         address.typeText("http://ablago.example.org")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A made-up Ablago for UITests/ConnectionTests.swift: only what the app needs to deliver a letter, and it can be out of
-reach or slow. POST /test/down, /test/up, /test/slow and GET /test/state are for the test itself."""
+reach or slow. POST /test/down, /test/up, /test/slow, /test/allow (the person allows the iPhone) and GET /test/state are for the test itself."""
 import json
 import re
 import sys
@@ -54,6 +54,10 @@ class Handler(BaseHTTPRequestHandler):
         data = self.body(slow=mode == "slow" and upload is not None)
         if mode == "down":
             return self.answer({"fehler": "Wartung"}, 503)
+        if path == "geraete/koppeln":
+            return self.answer({"code": "K7PX-3MNA", "abholen": "secret", "intervall": 1}, 201)
+        if path == "geraete/koppeln/abholen":
+            return self.answer({"schluessel": "dms_test"}) if mode == "allow" else self.answer({"stand": "wartet"}, 202)
         if self.headers.get("Authorization") != "Bearer dms_test":
             return self.answer({"fehler": "Schlüssel"}, 401)
         with lock:

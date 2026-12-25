@@ -585,3 +585,10 @@ struct Viewfinder: UIViewRepresentable {
         }
     }
 }
+
+/// Whether the tip on folded letters is still to come. Kept on this iPhone only.
+enum FoldTip {
+    static let key = "foldTip"
+    static var isDue: Bool { !UserDefaults.standard.bool(forKey: key) }
+    static func seen() { UserDefaults.standard.set(true, forKey: key) }
+}

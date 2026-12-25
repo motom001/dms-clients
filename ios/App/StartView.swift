@@ -18,6 +18,8 @@ struct StartView: View {
     @State private var arrival: Arrival?
     /// A letter that got here while the camera was still closing: iOS would drop a sheet shown at that moment.
     @State private var arrivalAfterCamera: Arrival?
+    /// Chosen under "It is in New post", done once that sheet is gone.
+    @State private var afterArrival: (() -> Void)?
     @State private var showsCamera = false
     @State private var protected: ProtectedImport?
     @State private var problem: String?
@@ -87,15 +89,8 @@ struct StartView: View {
         }
         .sheet(isPresented: $showsTour) { TourView() }
         .fullScreenCover(isPresented: $scansCode) { NumberScanner { path.append($0) } }
-        .sheet(item: $arrival) { arrival in
-            ArrivalView(arrival: arrival) { scan() } assign: { post in path.append(FolderLink(id: post, title: arrival.subject)) }
-        }
-        .sheet(item: $protected, onDismiss: showWaitingArrival) { item in
-            ProtectedImportView(item: item) { outcome, sentence in
-                arrivalAfterCamera = Arrival(outcome: outcome, subject: item.delivery.subject ?? item.delivery.name, pages: nil, note: sentence)
-                Task { await session.refresh() }
-            }
-        }
+        .sheet(item: $arrival, onDismiss: arrivalIsGone) { arrivalView($0) }
+        .sheet(item: $protected, onDismiss: arrivalIsGone) { ProtectedImportView(item: $0, result: arrivalView) }
         .onChange(of: camera == nil) { _, isClosing in if !isClosing { showsCamera = true } }
         .fullScreenCover(item: $camera, onDismiss: cameraIsGone) { model in
             CameraScreen(model: model) { isComplete in
@@ -166,6 +161,19 @@ struct StartView: View {
         }
         .padding(.top, 10)
         .padding(.leading, 4)
+    }
+
+    private func arrivalView(_ arrival: Arrival) -> ArrivalView {
+        ArrivalView(arrival: arrival) {
+            afterArrival = { scan() }
+        } assign: { post in
+            afterArrival = { path.append(FolderLink(id: post, title: arrival.subject)) }
+        }
+    }
+
+    private func arrivalIsGone() {
+        afterArrival?()
+        afterArrival = nil
     }
 
     private func scan() {
@@ -314,7 +322,7 @@ struct Arrival: Identifiable {
 }
 
 /// "It is in New post" – or honestly "It is being sent" or "It is waiting".
-private struct ArrivalView: View {
+struct ArrivalView: View {
     let arrival: Arrival
     let another: () -> Void
     let assign: (String) -> Void
@@ -360,8 +368,8 @@ private struct ArrivalView: View {
             Spacer(minLength: 0)
             if case .arrived = arrival.outcome, let post = arrival.post {
                 Button("post.assign") {
-                    dismiss()
                     assign(post)
+                    dismiss()
                 }
                 .buttonStyle(MainButtonStyle())
                 .accessibilityIdentifier("assignNow")
@@ -370,8 +378,8 @@ private struct ArrivalView: View {
                 Button("action.done") { dismiss() }.buttonStyle(MainButtonStyle())
             }
             Button("arrival.another") {
-                dismiss()
                 another()
+                dismiss()
             }
         }
         .padding(24)

@@ -10,7 +10,8 @@ enum Theme {
     static let taskText = dynamic(0x835700, 0xE3B655)
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? color(dark) : color(light) })
+        // SwiftUI also asks from the thread it draws on, so this must not belong to the main one.
+        Color(uiColor: UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? color(dark) : color(light) })
     }
 
     private nonisolated static func color(_ hex: UInt32) -> UIColor {

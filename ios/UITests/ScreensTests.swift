@@ -33,7 +33,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 20))
         scan.tap()
 
-        let shoot = app.buttons["shoot"], pages = app.buttons["pages"], keepAnyway = app.buttons[german ? "Trotzdem behalten" : "Keep it anyway"]
+        let shoot = app.buttons["shoot"], pages = app.buttons["pages"], keepAnyway = app.buttons[german ? "Trotzdem nehmen" : "Keep it anyway"]
         XCTAssertTrue(shoot.waitForExistence(timeout: 10))
         // The tip on folded letters, before the first page only.
         let foldTip = app.buttons["foldTip"]
@@ -46,23 +46,26 @@ final class ScreensTests: XCTestCase {
         keep("\(language)-9-kamera", app)
 
         shoot.tap()
-        XCTAssertTrue(keepAnyway.waitForExistence(timeout: 60))
+        XCTAssertTrue(keepAnyway.waitForExistence(timeout: 120))
         keep("\(language)-10-unscharf", app)
         keepAnyway.tap()
 
-        pages.tap()
-        let turn = app.buttons[german ? "Drehen" : "Rotate"]
-        XCTAssertTrue(turn.waitForExistence(timeout: 10))
-        app.swipeRight()
-        XCTAssertTrue(app.switches[german ? "Licht ausgleichen" : "Even out the light"].waitForExistence(timeout: 60))
+        app.buttons["finish"].tap()
+        let first = app.buttons["tile1"], send = app.buttons["send"]
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
         keep("\(language)-11-seiten", app)
+        first.tap()
+        XCTAssertTrue(app.switches[german ? "Licht ausgleichen" : "Even out the light"].waitForExistence(timeout: 60))
+        keep("\(language)-11-seite-1", app)
         // Upright like the letter: the page was found and cut out properly.
         let page = app.images["page"].firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(page.frame.height, page.frame.width * 1.2)
-        app.navigationBars.buttons[german ? "Fertig" : "Done"].tap()
+        XCTAssertTrue(app.buttons[german ? "Drehen" : "Rotate"].exists)
+        app.navigationBars.buttons[german ? "Fertig" : "Done"].firstMatch.tap()
 
-        app.buttons["finish"].tap()
+        XCTAssertTrue(send.waitForExistence(timeout: 10))
+        send.tap()
         XCTAssertTrue(app.staticTexts[german ? "Liegt in Neue Post" : "It is in New post"].waitForExistence(timeout: 90))
         keep("\(language)-12-angekommen", app)
     }

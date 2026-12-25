@@ -26,13 +26,14 @@ With **Look around with sample data** you see the app without any Ablago.
 
 ## Photographing letters
 
-Put the page down and hold the iPhone above it. The app finds the sheet and takes the picture by itself as soon as it lies still, close enough and in enough light; the button works too.
+Put the page down and hold the iPhone above it. The app finds the sheet and takes the picture by itself as soon as the whole page is in the picture, straight, close enough and in enough light; the button works too. If it is too dark, it offers to turn on the light.
 
 - **Sharpness:** every page gets several pictures, the sharpest stays. If the text is still hard to read, the app offers **Try again** at once.
 - **Light:** it evens out shadows in the background while you go on photographing. If that does not make the page easier to read, the original picture stays.
-- **Checking:** tap the pages at the bottom left to rotate or delete them, or to take them without cropping and with the original light.
+- **Checking:** after **Done** you see all pages. Tap one to rotate or delete it, or to take it without cropping and with the original light. **Put in New post** sends the letter.
+- **Photo:** switched to **Photo** at the bottom, the whole picture is kept without cropping, for example for a type plate. Then only the button takes the picture.
 
-![Question about a blurred page, finished page with even light, letter in New post (made-up sample data)](bilder/scan-en.jpg)
+![Question about a blurred page, all pages of the letter, one page with even light (made-up sample data)](bilder/scan-en.jpg)
 
 The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue. With the first letter, the camera reminds you once to smooth the folds.
 

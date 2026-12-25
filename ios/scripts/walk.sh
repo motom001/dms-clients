@@ -13,7 +13,8 @@ mkdir -p build
 # For the test of a bad line (UITests/ConnectionTests.swift); the simulator reaches the Mac under localhost.
 scripts/pretend-ablago.py 18099 > build/pretend-ablago.log 2>&1 &
 trap 'kill %1' EXIT
-xcode build-for-testing -quiet -IDEBuildingContinueBuildingAfterErrors=YES
+# Optimised like the real app: without it, checking a photographed page takes half a minute and more.
+xcode build-for-testing -quiet -IDEBuildingContinueBuildingAfterErrors=YES SWIFT_OPTIMIZATION_LEVEL=-O
 for try in 1 2 3; do
   rm -rf build/test.xcresult
   # A test that hangs ends after ten minutes and says so, instead of taking the whole run with it.

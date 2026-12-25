@@ -6,24 +6,67 @@ import SwiftUI
 @Observable
 final class CameraModel: Identifiable {
     enum State: Equatable { case starting, running, notAllowed, notWorking }
+    /// `document` finds the page and takes it by itself, `photo` takes the whole picture when the button is pressed.
+    enum Mode: CaseIterable { case document, photo }
+    /// Whether the camera shoots by itself. Kept on this iPhone only, on as long as nobody has said anything.
+    static let byItselfKey = "shootsByItself"
 
     let desk: ScanDesk
     let scan: UUID
     private(set) var state = State.starting
     private(set) var hint = ShutterWatch.Hint.search
     private(set) var outline: PageCorners?
+    /// This page is already in the letter, so it was not taken again by itself.
+    private(set) var isKnown = false
     private(set) var isShooting = false
     /// A page that is hard to read; the person decides.
     private(set) var doubtful: PageWorkshop.Choice?
     private(set) var failed = false
-    var isAutomatic = true
+    /// This page came in a moment ago.
+    private(set) var isFresh = false
+    var mode = Mode.document {
+        didSet {
+            guard mode != oldValue else { return }
+            watch.back()
+            outline = nil
+            isKnown = false
+            failed = false
+            hint = .search
+        }
+    }
+    /// The person wants to press the button for the next page.
+    private(set) var isByHand = false
+    var isAutomatic: Bool {
+        mode == .document && !isByHand && UserDefaults.standard.object(forKey: Self.byItselfKey) as? Bool ?? true
+    }
+    /// Too dark, and the lamp of the iPhone could help.
+    var needsLight: Bool { mode == .document && hint == .light && hasTorch && !isTorchOn && !isByHand && doubtful == nil }
+    /// Something lies over the live picture: nothing happens by itself meanwhile.
+    var isPaused = false {
+        didSet {
+            guard isPaused != oldValue else { return }
+            if isPaused {
+                countBefore = pages.count
+            } else if pages.count < countBefore {
+                watch.again()
+                lastWords = []
+            } else {
+                watch.back()
+            }
+            outline = nil
+        }
+    }
     var hasTorch: Bool { camera?.device?.hasTorch ?? false }
-    var isTorchOn = false { didSet { camera?.setTorch(isTorchOn) } }
+    var isTorchOn = false { didSet { if isTorchOn != oldValue { camera?.setTorch(isTorchOn) } } }
     /// How the preview is turned; the photo gets the same.
     var angle: CGFloat = 90
 
     private(set) var camera: Camera?
     private var watch = ShutterWatch()
+    private var countBefore = 0
+    /// What the text on the last page says, to recognise it.
+    private var lastWords: [String] = []
+    private var nextHint: (hint: ShutterWatch.Hint, since: Double)?
 
     init(desk: ScanDesk, scan: UUID) {
         self.desk = desk
@@ -61,33 +104,64 @@ final class CameraModel: Identifiable {
     }
 
     private func look(_ sight: Sight) {
-        guard state == .running, !isShooting, doubtful == nil else { return }
-        outline = sight.corners
-        let next = watch.look(
-            sight.corners, at: ProcessInfo.processInfo.systemUptime, isFocusing: sight.isFocusing, isDark: sight.isDark)
+        guard state == .running, mode == .document, !isShooting, !isPaused, doubtful == nil else { return }
+        let time = ProcessInfo.processInfo.systemUptime
+        let next = watch.look(sight.corners, at: time, isFocusing: sight.isFocusing, isDark: sight.isDark)
+        outline = watch.outline
         if next == .shoot {
-            if isAutomatic { Task { await shoot() } }
+            if isAutomatic { Task { await shoot(byItself: true) } }
             return
         }
-        // Without automatic, nothing is "in the box" just because it lay still.
-        let shown = !isAutomatic && next == .next ? .hold : next
-        if shown != hint { hint = shown }
+        // Pressing by hand, nothing is "in the box" just because it lay still.
+        show(!isAutomatic && next == .next && !isFresh ? .ready : next, at: time)
+    }
+
+    /// A hint stays until another one has held for a moment, otherwise nobody can read them.
+    private func show(_ next: ShutterWatch.Hint, at time: Double) {
+        guard next != hint else {
+            nextHint = nil
+            return
+        }
+        if nextHint?.hint != next { nextHint = (next, time) }
+        guard let since = nextHint?.since, time - since >= 0.4 else { return }
+        hint = next
+        nextHint = nil
+        if next != .next { isKnown = false }
     }
 
     func press() async {
         watch.pressed()
-        await shoot()
+        await shoot(byItself: false)
     }
 
-    private func shoot() async {
-        guard !isShooting, doubtful == nil else { return }
+    private func shoot(byItself: Bool) async {
+        guard !isShooting, !isPaused, doubtful == nil else { return }
         isShooting = true
         failed = false
+        isKnown = false
         defer { isShooting = false }
-        guard let photos = try? await photograph(), let choice = await PageWorkshop.shared.choose(from: photos) else {
+        if mode == .photo {
+            guard let photos = try? await photograph(), let choice = await PageWorkshop.shared.choosePhoto(from: photos) else {
+                failed = true
+                return
+            }
+            keep(choice, isPhoto: true)
+            return
+        }
+        // Where the page lay just now, turned like the photo.
+        let place = watch.outline?.ordered.turned(quarters: Int((angle / 90).rounded()))
+        guard let photos = try? await photograph(), let choice = await PageWorkshop.shared.choose(from: photos, expected: place) else {
             failed = true
             watch.again()
             return
+        }
+        if byItself, !pages.isEmpty, !lastWords.isEmpty {
+            // Looking away and back again makes no new page. Whoever wants it twice presses the button.
+            if SamePage.isSame(await PageWorkshop.shared.words(on: choice), lastWords) {
+                isKnown = true
+                hint = .next
+                return
+            }
         }
         if choice.problem == nil { keep(choice) } else { doubtful = choice }
     }
@@ -100,10 +174,19 @@ final class CameraModel: Identifiable {
         return try await camera.shoot(angle: angle)
     }
 
-    private func keep(_ choice: PageWorkshop.Choice) {
+    private func keep(_ choice: PageWorkshop.Choice, isPhoto: Bool = false) {
         do {
-            try desk.add(choice, to: scan)
+            try desk.add(choice, to: scan, isPhoto: isPhoto)
             hint = .next
+            isByHand = false
+            isFresh = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.6))
+                isFresh = false
+            }
+            lastWords = []
+            if isPhoto { return }
+            Task { lastWords = await PageWorkshop.shared.words(on: choice) }
         } catch {
             failed = true
             watch.again()
@@ -114,6 +197,8 @@ final class CameraModel: Identifiable {
         if let doubtful { keep(doubtful) }
         doubtful = nil
     }
+
+    func byHand() { isByHand = true }
 
     func tryAgain() {
         doubtful = nil
@@ -129,10 +214,17 @@ struct CameraScreen: View {
     @State private var showsPages = false
     @State private var asksToDiscard = false
     @State private var showsFoldTip = FoldTip.isDue
+    @State private var isComplete = false
 
     var body: some View {
         running
-            .sheet(isPresented: $showsPages) { ScanPagesView(desk: model.desk, scan: model.scan) }
+            .onChange(of: showsPages || asksToDiscard) { _, isCovered in model.isPaused = isCovered }
+            .fullScreenCover(isPresented: $showsPages, onDismiss: { if isComplete { done(true) } }) {
+                ScanPagesView(desk: model.desk, scan: model.scan) {
+                    isComplete = true
+                    showsPages = false
+                }
+            }
             .confirmationDialog("camera.discard.ask", isPresented: $asksToDiscard, titleVisibility: .visible) {
                 Button("camera.discard", role: .destructive) { done(false) }
                 Button("camera.discard.not", role: .cancel) {}
@@ -161,7 +253,8 @@ struct CameraScreen: View {
                 if now > before { say("camera.pages \(now)") }
                 if showsFoldTip { foldTipSeen() }
             }
-            .onChange(of: model.hint) { _, hint in if model.state == .running { say(text(hint)) } }
+            .onChange(of: model.isKnown) { _, isKnown in if isKnown { say("camera.known") } }
+            .onChange(of: model.hint) { if model.state == .running { say(message) } }
             .sensoryFeedback(.success, trigger: model.pages.count) { before, now in now > before }
             .sensoryFeedback(.warning, trigger: model.doubtful != nil) { _, isDoubtful in isDoubtful }
     }
@@ -175,9 +268,14 @@ struct CameraScreen: View {
             top
             ZStack {
                 viewfinder
-                if let doubtful = model.doubtful { doubt(doubtful) }
+                if let doubtful = model.doubtful {
+                    doubt(doubtful)
+                } else if model.needsLight {
+                    moreLight
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            modes
             bottom
         }
         .background(.black)
@@ -197,8 +295,8 @@ struct CameraScreen: View {
                         .labelStyle(.iconOnly).frame(minWidth: 32, minHeight: 32)
                 }
                 .toggleStyle(.button)
+                .tint(model.isTorchOn ? Color.yellow : Color.white)
             }
-            Toggle("camera.automatic", isOn: $model.isAutomatic).toggleStyle(.button)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
@@ -218,12 +316,13 @@ struct CameraScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
-                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil {
+                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil, !model.needsLight {
                     foldTip.frame(maxHeight: .infinity, alignment: .top)
                 }
-                if model.doubtful == nil {
-                    Text(model.failed ? "camera.failed" : text(model.hint))
+                if model.doubtful == nil, !model.needsLight {
+                    Text(message)
                         .font(.headline)
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 16).padding(.vertical, 9)
                         .background(.black.opacity(0.65), in: .capsule)
                         .foregroundStyle(.white)
@@ -258,32 +357,76 @@ struct CameraScreen: View {
         withAnimation { showsFoldTip = false }
     }
 
-    private func text(_ hint: ShutterWatch.Hint) -> LocalizedStringResource {
-        switch hint {
+    private var message: LocalizedStringResource {
+        if model.failed { return "camera.failed" }
+        if model.isFresh { return "camera.taken" }
+        if model.mode == .photo { return "camera.hint.photo" }
+        if model.isKnown { return "camera.known" }
+        if model.hint == .light, model.isByHand { return "camera.hint.press" }
+        return switch model.hint {
         case .search: "camera.hint.search"
         case .closer: "camera.hint.closer"
+        case .farther: "camera.hint.farther"
+        case .straight: "camera.hint.straight"
         case .light: "camera.hint.light"
-        case .hold, .shoot: "camera.hint.hold"
+        case .hold: "camera.hint.hold"
+        case .ready, .shoot: model.isAutomatic ? "camera.hint.ready" : "camera.hint.press"
         case .next: "camera.hint.next"
         }
     }
 
+    /// Below the live picture: what is being photographed.
+    private var modes: some View {
+        HStack(spacing: 8) {
+            ForEach(CameraModel.Mode.allCases, id: \.self) { mode in
+                let isOn = model.mode == mode
+                Button(mode == .document ? "camera.mode.document" : "camera.mode.photo") { model.mode = mode }
+                    .font(.subheadline.weight(isOn ? .semibold : .regular))
+                    .padding(.horizontal, 14).padding(.vertical, 5)
+                    .foregroundStyle(isOn ? Color.black : Color.white)
+                    .background(isOn ? Color.white : Color.clear, in: .capsule)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .disabled(model.isShooting || model.doubtful != nil)
+        .padding(.top, 4)
+    }
+
+    private var moreLight: some View {
+        panel {
+            Text("camera.light").font(.headline)
+            HStack(spacing: 10) {
+                Button { model.isTorchOn = true } label: { Label("camera.light.on", systemImage: "flashlight.on.fill") }
+                    .buttonStyle(PanelButtonStyle(isMain: true))
+                Button("camera.light.press") { model.byHand() }.buttonStyle(PanelButtonStyle(isMain: false))
+            }
+        }
+    }
+
+    /// A question at the bottom of the live picture, so that the page remains to be seen.
+    private func panel(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(spacing: 10, content: content)
+            .foregroundStyle(.white)
+            .padding(16)
+            .frame(maxWidth: 420)
+            .background(.black.opacity(0.8), in: .rect(cornerRadius: 18))
+            .padding(16)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+    }
+
     private func doubt(_ choice: PageWorkshop.Choice) -> some View {
-        VStack(spacing: 14) {
-            Label(
-                choice.problem == .dark ? "camera.doubt.dark" : "camera.doubt.blurred",
-                systemImage: choice.problem == .dark ? "moon" : "eye.slash"
-            )
-            .font(.title3.bold())
+        let number = model.pages.count + 1
+        return panel {
+            Text(choice.problem == .dark ? "camera.doubt.dark \(number)" : "camera.doubt.blurred \(number)").font(.headline)
             Text(choice.problem == .dark ? "camera.doubt.dark.text" : "camera.doubt.blurred.text")
                 .font(.subheadline).multilineTextAlignment(.center)
-            Button("camera.again") { model.tryAgain() }.buttonStyle(MainButtonStyle())
-            Button("camera.keep") { model.keepAnyway() }.frame(minHeight: 44)
+            HStack(spacing: 10) {
+                Button("camera.again") { model.tryAgain() }.buttonStyle(PanelButtonStyle(isMain: true))
+                Button("camera.keep") { model.keepAnyway() }.buttonStyle(PanelButtonStyle(isMain: false))
+            }
         }
-        .padding(20)
-        .frame(maxWidth: 360)
-        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 20))
-        .padding(20)
         .accessibilityAddTraits(.isModal)
     }
 
@@ -292,13 +435,14 @@ struct CameraScreen: View {
             Group {
                 if let last = model.pages.last {
                     Button { showsPages = true } label: {
-                        PagePicture(desk: model.desk, page: last)
-                            .frame(width: 48, height: 64)
-                            .clipShape(.rect(cornerRadius: 6))
-                            .overlay(alignment: .topTrailing) {
-                                Text(verbatim: "\(model.pages.count)").font(.footnote.bold())
-                                    .padding(6).background(Theme.leaf, in: .circle).foregroundStyle(.black).offset(x: 10, y: -10)
-                            }
+                        VStack(alignment: .leading, spacing: 4) {
+                            PagePicture(desk: model.desk, page: last)
+                                .frame(width: 42, height: 56)
+                                .clipShape(.rect(cornerRadius: 4))
+                            Text("arrival.pages \(model.pages.count)").font(.caption2)
+                            if model.pages.contains(where: { !$0.isReady }) { Text("camera.working").font(.caption2) }
+                        }
+                        .multilineTextAlignment(.leading)
                     }
                     .accessibilityLabel(Text("camera.pages \(model.pages.count)"))
                     .accessibilityIdentifier("pages")
@@ -316,15 +460,34 @@ struct CameraScreen: View {
             .disabled(model.isShooting || model.state != .running || model.doubtful != nil)
             .accessibilityLabel(Text("camera.shoot"))
             .accessibilityIdentifier("shoot")
-            Button("action.done") { done(true) }
+            Button("action.done") { showsPages = true }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(red: 0.122, green: 0.306, blue: 0.475))
                 .font(.headline)
                 .frame(minHeight: 44)
+                .opacity(model.pages.isEmpty ? 0 : 1)
                 .disabled(model.pages.isEmpty || model.isShooting || model.doubtful != nil)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityIdentifier("finish")
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+}
+
+/// The two answers in a question over the live picture.
+private struct PanelButtonStyle: ButtonStyle {
+    let isMain: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 8)
+            .foregroundStyle(isMain ? Color.black : Color.white)
+            .background(isMain ? Color.white : Color(white: 0.28), in: .rect(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 

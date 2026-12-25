@@ -101,6 +101,9 @@ final class ConnectionTests: XCTestCase {
         shoot.tap()
         XCTAssertTrue(app.buttons["pages"].waitForExistence(timeout: 60), app.debugDescription)
         app.buttons["finish"].tap()
+        let send = app.buttons["send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 30), app.debugDescription)
+        send.tap()
     }
 
     @MainActor private func text(_ app: XCUIApplication, _ start: String) -> XCUIElement {

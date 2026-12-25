@@ -101,6 +101,13 @@ final class ScreensTests: XCTestCase {
         keep("\(language)-5-dokument", app)
         close.tap()
 
+        // From the washing machine to its invoice.
+        let invoice = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", german ? "Rechnung Waschmaschine" : "Invoice washing machine")).firstMatch
+        for _ in 0..<4 where !invoice.isHittable { app.swipeUp() }
+        keep("\(language)-19-verknuepft", app)
+        invoice.tap()
+        XCTAssertTrue(app.navigationBars[german ? "Rechnung Waschmaschine" : "Invoice washing machine"].waitForExistence(timeout: 30))
+
         tab(app, 2).tap()
         let task = app.staticTexts[german ? "Beitrag 2027 zahlen" : "Pay the premium for 2027"].firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 30))

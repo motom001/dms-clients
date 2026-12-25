@@ -41,9 +41,14 @@ struct AddressTests {
     }
 
     @Test func readsTheQRCode() throws {
-        let link = try #require(URL(string: "ablago://verbinden?adresse=https%3A%2F%2Fablago.example.org"))
-        #expect(ConnectLink.address(in: link) == "https://ablago.example.org")
-        #expect(ConnectLink.address(in: try #require(URL(string: "https://example.org?adresse=x"))) == nil)
-        #expect(ConnectLink.address(in: try #require(URL(string: "ablago://loeschen?adresse=x"))) == nil)
+        let link = try #require(URL(string: "ablago://verbinden?adresse=https%3A%2F%2Fablago.example.org&einladung=a-b_c"))
+        #expect(ConnectLink(link)?.address == "https://ablago.example.org")
+        #expect(ConnectLink(link)?.invitation == "a-b_c")
+        // From an older Ablago: only the address.
+        let older = ConnectLink(try #require(URL(string: "ablago://verbinden?adresse=https%3A%2F%2Fablago.example.org")))
+        #expect(older?.address == "https://ablago.example.org")
+        #expect(older?.invitation == nil)
+        #expect(ConnectLink(try #require(URL(string: "https://example.org?adresse=x"))) == nil)
+        #expect(ConnectLink(try #require(URL(string: "ablago://loeschen?adresse=x"))) == nil)
     }
 }

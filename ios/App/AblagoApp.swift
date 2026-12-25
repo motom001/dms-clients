@@ -16,7 +16,7 @@ struct AblagoApp: App {
                 #endif
                 // The QR code under "My devices" in Ablago. Only fills in the address; connecting stays a tap of the person.
                 .onOpenURL { url in
-                    if let address = ConnectLink.address(in: url) { model.addressFromLink = address }
+                    if let link = ConnectLink(url) { model.link = link }
                 }
         }
         .backgroundTask(.urlSession(Uploads.identifier)) { await Uploads.shared.deliverEvents() }
@@ -29,7 +29,9 @@ final class AppModel {
     private(set) var session: Session?
     /// iOS has started the app in the background while the iPhone is locked: the key cannot be read before it is unlocked.
     private(set) var waitsForUnlock = false
-    var addressFromLink: String?
+    var link: ConnectLink?
+    /// Just connected: the app asks now what iOS would otherwise ask in the middle of something else.
+    var isSettingUp = false
     let lock = AppLock()
 
     init() {
@@ -75,6 +77,7 @@ final class AppModel {
     func connect(_ account: Account) throws {
         try AccountStore.save(account)
         session = Session(client: AblagoClient(address: account.address, key: account.key), isDemo: false)
+        isSettingUp = true
     }
 
     func startDemo() {
@@ -91,6 +94,7 @@ final class AppModel {
         }
         session?.desk.removeAll()
         session = nil
+        isSettingUp = false
         lock.unlockWithoutAsking()
     }
 }
@@ -102,7 +106,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if let session = model.session {
+            if model.session != nil, model.isSettingUp {
+                SetupView()
+            } else if let session = model.session {
                 MainView().environment(session).id(ObjectIdentifier(session))
             } else if model.waitsForUnlock {
                 Logo().frame(width: 96)

@@ -15,9 +15,10 @@ Die App für dein eigenes [Ablago](https://github.com/motom001/dms): Briefe scan
 
 ## Verbinden
 
-1. Öffne Ablago am Computer im Browser: **Mein Konto → Meine Geräte → Neues Gerät verbinden → iPhone und iPad**, dann **Weiter**, bis der QR-Code erscheint.
+1. Öffne Ablago am Computer im Browser: **Mein Konto → Meine Geräte → Neues Gerät verbinden → iPhone und iPad**, dann weiter, bis der QR-Code erscheint.
 2. Tipp in der App auf **QR-Code scannen** und halt das iPhone darauf.
-3. Die App zeigt einen kurzen Code. Gib ihn im Browser ein und erlaube das iPhone.
+3. Im Browser fragt Ablago, ob das dein iPhone ist. Steht auf beiden dieselbe Zahl, wähl **Ja, verbinden**. Ein älteres Ablago kennt das noch nicht: Dann zeigt die App einen kurzen Code, den du im Browser eingibst.
+4. Zum Schluss fragt die App, ob sie sich sperren soll, und nach der Kamera.
 
 Ohne QR-Code geht es über **Adresse eintippen**. Das ist die Adresse, die im Browser oben steht. Kennt dein Ablago das iPhone noch nicht, wähl dort **Mit API-Schlüssel verbinden** und leg unter **Mein Konto → API-Schlüssel** einen mit der Stufe „lesen und schreiben“ an.
 

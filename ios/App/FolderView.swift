@@ -9,6 +9,8 @@ struct FolderView: View {
     @State private var problem: String?
     @State private var asked: AblagoTask?
     @State private var shown: Document?
+    /// Types of linked folders the person opened or closed; until then short lists are open.
+    @State private var unfolded: [String: Bool] = [:]
 
     var body: some View {
         List {
@@ -17,6 +19,7 @@ struct FolderView: View {
                 ForEach(details.tasks.filter(isMine)) { taskCard($0) }
                 values(details)
                 documents(details)
+                linked(details)
             } else if problem == nil {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
@@ -108,6 +111,33 @@ struct FolderView: View {
             }
             if details.documents.isEmpty { Text("folder.documents.none").foregroundStyle(.secondary) }
         }
+    }
+
+    /// What links to this folder. From a vehicle to its invoices, and on from there.
+    @ViewBuilder private func linked(_ details: FolderDetails) -> some View {
+        let groups = details.linked(session.types, language: session.text.language)
+        if !groups.isEmpty {
+            Section("folder.linked") {
+                ForEach(groups) { group in
+                    DisclosureGroup(isExpanded: isUnfolded(group)) {
+                        ForEach(group.folders) { folder in
+                            NavigationLink(value: FolderLink(id: folder.id, title: folder.title)) { Text(verbatim: folder.title) }
+                        }
+                    } label: {
+                        HStack {
+                            Text(verbatim: group.name)
+                            Spacer()
+                            Text(verbatim: group.folders.count.formatted()).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    private func isUnfolded(_ group: LinkedFolders) -> Binding<Bool> {
+        Binding(get: { unfolded[group.id] ?? (group.folders.count <= 5) }, set: { unfolded[group.id] = $0 })
     }
 
     private func load() async {

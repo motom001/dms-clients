@@ -1,8 +1,8 @@
 import AblagoCore
 import SwiftUI
 
-/// First start: whose Ablago is it, and may this iPhone in? The person scans the QR code from "My devices" or types the
-/// address, then confirms a short code in the browser. Nobody types a password or a key.
+/// First start: whose Ablago is it, and may this iPhone in? The person scans the QR code from "My devices" and says yes in
+/// the browser. With a typed address, or an Ablago older than invitations, it is a short code. Nobody types a password or a key.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     @State private var input = ""
@@ -12,12 +12,14 @@ struct WelcomeView: View {
     @State private var showsScanner = false
     /// The address came from the QR code: the page for the code is already open in the browser.
     @State private var hasScanned = false
+    /// Counts only for the address it came with.
+    @State private var invited: ConnectLink?
     @State private var showsAddress = false
     @State private var showsKeyField = false
     @State private var key = ""
     @State private var attempt: Attempt?
 
-    private enum Step: Equatable { case address, code(String) }
+    private enum Step: Equatable { case address, code(String), comparison(String) }
 
     private struct Attempt: Equatable {
         let id = UUID()
@@ -33,6 +35,7 @@ struct WelcomeView: View {
                 switch step {
                 case .address: addressStep
                 case .code(let code): codeStep(code)
+                case .comparison(let number): comparisonStep(number)
                 }
             }
             .padding(24)
@@ -41,24 +44,29 @@ struct WelcomeView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(uiColor: .systemGroupedBackground))
-        .onChange(of: model.addressFromLink, initial: true) { _, address in
-            guard let address else { return }
-            input = address
+        .onChange(of: model.link, initial: true) { _, link in
+            guard let link else { return }
+            input = link.address
+            invited = link
             showsAddress = true
             hasScanned = false
             attempt = nil
             step = .address
             problem = nil
-            model.addressFromLink = nil
+            model.link = nil
         }
         .fullScreenCover(isPresented: $showsScanner) {
-            CodeScanner { address in
-                input = address
+            CodeScanner { link in
+                input = link.address
+                invited = link
                 hasScanned = true
                 connect()
             }
         }
         .task(id: attempt) { await waitForPermission() }
+        // The person looks at the browser meanwhile; a dark iPhone would have to be unlocked again.
+        .onChange(of: attempt) { UIApplication.shared.isIdleTimerDisabled = attempt != nil }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     @ViewBuilder private var addressStep: some View {
@@ -157,6 +165,22 @@ struct WelcomeView: View {
             .accessibilityLabel(Text(verbatim: code.map(String.init).joined(separator: " ")))
             .textSelection(.enabled)
         Text(hasScanned ? "code.text.scanned" : "code.text").multilineTextAlignment(.center)
+        waiting
+    }
+
+    @ViewBuilder private func comparisonStep(_ number: String) -> some View {
+        Text("comparison.title").font(.title.bold()).multilineTextAlignment(.center)
+        Text("comparison.text").multilineTextAlignment(.center)
+        Text(verbatim: number)
+            .font(.system(size: 64, weight: .bold, design: .rounded))
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
+            .accessibilityIdentifier("comparison")
+        waiting
+    }
+
+    @ViewBuilder private var waiting: some View {
         HStack(spacing: 10) {
             ProgressView()
             Text("code.waiting").foregroundStyle(.secondary)
@@ -194,6 +218,8 @@ struct WelcomeView: View {
                 showsKeyField = true
                 problem = errorText(AblagoError.pairingUnknown)
             } catch {
+                // The invitation counts once. After that the address alone still leads to a code.
+                if [.invitationUsed, .invitationExpired].contains(error as? AblagoError) { invited = nil }
                 problem = errorText(error)
             }
         }
@@ -201,10 +227,19 @@ struct WelcomeView: View {
 
     private func pair(_ address: ServerAddress) async throws {
         let client = AblagoClient(address: address, key: nil)
-        let pairing = try await client.requestPairing()
-        step = .code(pairing.code)
+        let invitation = invited?.address == input ? invited?.invitation : nil
+        let pairing = try await client.requestPairing(invitation: invitation, device: Self.device)
+        invited = nil
+        step = pairing.comparison.map(Step.comparison) ?? .code(pairing.code)
         attempt = Attempt(client: client, pairing: pairing)
     }
+
+    private static let device: String = {
+        var system = utsname()
+        uname(&system)
+        let identifier = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return DeviceName.model(identifier, kind: UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")
+    }()
 
     /// Checks the key before it is kept.
     private func connect(_ address: ServerAddress, key: String) async throws {

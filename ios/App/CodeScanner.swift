@@ -59,8 +59,8 @@ private nonisolated final class CodeCamera: NSObject, AVCaptureMetadataOutputObj
 @Observable
 private final class CodeScannerModel {
     private(set) var state = CameraModel.State.starting
-    /// The address in the right code.
-    private(set) var address: String?
+    /// What the right code holds.
+    private(set) var link: ConnectLink?
     /// There is a QR code, but not one from Ablago.
     private(set) var isForeign = false
     private(set) var camera: CodeCamera?
@@ -89,13 +89,13 @@ private final class CodeScannerModel {
     func stop() { camera?.stop() }
 
     private func look(_ text: String) {
-        guard address == nil else { return }
-        if let found = URL(string: text).flatMap(ConnectLink.address) { address = found } else { isForeign = true }
+        guard link == nil else { return }
+        if let found = URL(string: text).flatMap(ConnectLink.init) { link = found } else { isForeign = true }
     }
 }
 
 struct CodeScanner: View {
-    let found: (String) -> Void
+    let found: (ConnectLink) -> Void
     @State private var model = CodeScannerModel()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -119,15 +119,15 @@ struct CodeScanner: View {
             if phase == .active { Task { await model.start() } }
             if phase == .background { model.stop() }
         }
-        .onChange(of: model.address) { _, address in
-            guard let address else { return }
-            found(address)
+        .onChange(of: model.link) { _, link in
+            guard let link else { return }
+            found(link)
             dismiss()
         }
         .onChange(of: model.isForeign) {
             AccessibilityNotification.Announcement(String(localized: "scanner.foreign")).post()
         }
-        .sensoryFeedback(.success, trigger: model.address)
+        .sensoryFeedback(.success, trigger: model.link)
         .sensoryFeedback(.warning, trigger: model.isForeign)
     }
 

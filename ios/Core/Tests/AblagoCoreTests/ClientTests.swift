@@ -55,6 +55,38 @@ struct ClientTests {
         #expect(await script.requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == nil })
     }
 
+    @Test func anInvitationNeedsNoCode() async throws {
+        let script = Script([(#"{"code":"47","vergleich":"47","abholen":"geheim","intervall":3}"#, 201)])
+        let pairing = try await client(script, key: nil).requestPairing(invitation: "einmal", device: DeviceName.model("iPhone17,1", kind: "iPhone"))
+        #expect(pairing.comparison == "47")
+        let body = try #require(await script.requests.first?.httpBody)
+        #expect(try JSONDecoder().decode([String: String].self, from: body) == ["art": "iphone", "einladung": "einmal", "name": "iPhone 16 Pro"])
+        #expect(DeviceName.model("iPad99,1", kind: "iPad") == "iPad")
+    }
+
+    @Test(arguments: [(409, AblagoError.invitationUsed), (410, .invitationExpired)])
+    func anInvitationIsForOneDeviceAndTenMinutes(status: Int, expected: AblagoError) async throws {
+        let client = try client(Script([(#"{"fehler":"Nein"}"#, status)]), key: nil)
+        await #expect(throws: expected) { try await client.requestPairing(invitation: "einmal") }
+    }
+
+    @Test func showsWhatLinksToAFolder() async throws {
+        let script = Script([
+            (#"[{"id":"r","name":"Rechnung","felder":[]},{"id":"g","name":"Gutachten","felder":[]}]"#, 200),
+            (#"""
+            {"mappe":{"id":"m-1","typId":"f","titel":"Motorrad"},"rueckverweise":[
+            {"quelleId":"2","quelleTypId":"r","feldKey":"a","titel":"Rechnung 10"},{"quelleId":"1","quelleTypId":"r","feldKey":"a","titel":"Rechnung 9"},
+            {"quelleId":"1","quelleTypId":"r","feldKey":"b","titel":"Rechnung 9"},{"quelleId":"3","quelleTypId":"g","feldKey":"a","titel":"ABE"},
+            {"quelleId":"4","quelleTypId":"g","feldKey":"a","titel":"Nicht sichtbar","verborgen":true}]}
+            """#, 200),
+        ])
+        let client = try client(script)
+        let types = Dictionary(uniqueKeysWithValues: try await client.types().map { ($0.id, $0) })
+        let linked = try await client.folder("m-1").linked(types, language: "de")
+        #expect(linked.map(\.name) == ["Gutachten", "Rechnung"])
+        #expect(linked.map { $0.folders.map(\.title) } == [["ABE"], ["Rechnung 9", "Rechnung 10"]])
+    }
+
     @Test(arguments: [
         (302, AblagoError.redirected), (401, .disconnected), (403, .forbidden(message: "Nein")), (404, .notFound),
         (413, .tooLarge), (429, .tooMany), (500, .server(status: 500, message: "Nein")),

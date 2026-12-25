@@ -175,15 +175,41 @@ public struct AblagoTask: Decodable, Sendable, Identifiable, Hashable {
     public var canComplete: Bool { kind != "passung" && done == nil }
 }
 
+/// A folder that links to the one on the screen, e.g. an invoice to the car.
+public struct Backlink: Decodable, Sendable {
+    public let id: String
+    public let typeId: String
+    public let title: String?
+    /// The person may not read it.
+    public let hidden: Bool?
+
+    enum CodingKeys: String, CodingKey { case id = "quelleId", typeId = "quelleTypId", title = "titel", hidden = "verborgen" }
+}
+
+/// The linked folders of one type.
+public struct LinkedFolders: Sendable, Identifiable {
+    public struct Item: Sendable, Hashable, Identifiable {
+        public let id: String
+        public let title: String
+    }
+
+    /// The type.
+    public let id: String
+    public let name: String
+    public let folders: [Item]
+}
+
 public struct FolderDetails: Decodable, Sendable {
     public let folder: Folder
     public var favourite: Bool
     public let documents: [Document]
     public var tasks: [AblagoTask]
     public let references: [String: Reference]
+    let backlinks: [Backlink]
 
     enum CodingKeys: String, CodingKey {
         case folder = "mappe", favourite = "favorit", documents = "dokumente", tasks = "aufgaben", references = "bezuege"
+        case backlinks = "rueckverweise"
     }
 
     public init(from decoder: Decoder) throws {
@@ -193,7 +219,22 @@ public struct FolderDetails: Decodable, Sendable {
         documents = try box.decodeIfPresent([Document].self, forKey: .documents) ?? []
         tasks = try box.decodeIfPresent([AblagoTask].self, forKey: .tasks) ?? []
         references = try box.decodeIfPresent([String: Reference].self, forKey: .references) ?? [:]
+        backlinks = try box.decodeIfPresent([Backlink].self, forKey: .backlinks) ?? []
     }
+
+    /// What links to this folder, by type. A folder that does so through several fields counts once.
+    public func linked(_ types: [String: FolderType], language: String) -> [LinkedFolders] {
+        var seen: Set<String> = [folder.id]
+        let readable = backlinks.filter { $0.hidden != true && types[$0.typeId] != nil && seen.insert($0.id).inserted }
+        return Dictionary(grouping: readable, by: \.typeId).map { typeId, links in
+            let name = types[typeId]?.name(in: language) ?? ""
+            let items = links.map { LinkedFolders.Item(id: $0.id, title: $0.title.nonEmpty ?? name) }
+            return LinkedFolders(id: typeId, name: name, folders: items.sorted { Self.sorts($0.title, $1.title) })
+        }
+        .sorted { Self.sorts($0.name, $1.name) }
+    }
+
+    private static func sorts(_ a: String, _ b: String) -> Bool { a.localizedStandardCompare(b) == .orderedAscending }
 }
 
 public struct Pairing: Decodable, Sendable {
@@ -202,8 +243,10 @@ public struct Pairing: Decodable, Sendable {
     /// Secret, never shown: with it the app collects its key.
     public let secret: String
     public let interval: Int
+    /// After an invitation: the number that also stands in the browser. Nobody types anything.
+    public let comparison: String?
 
-    enum CodingKeys: String, CodingKey { case code, secret = "abholen", interval = "intervall" }
+    enum CodingKeys: String, CodingKey { case code, secret = "abholen", interval = "intervall", comparison = "vergleich" }
 }
 
 public enum PairingState: Equatable, Sendable {

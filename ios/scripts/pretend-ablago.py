@@ -55,6 +55,8 @@ class Handler(BaseHTTPRequestHandler):
         if mode == "down":
             return self.answer({"fehler": "Wartung"}, 503)
         if path == "geraete/koppeln":
+            if json.loads(data).get("einladung") == "once":
+                return self.answer({"code": "47", "vergleich": "47", "abholen": "secret", "intervall": 1}, 201)
             return self.answer({"code": "K7PX-3MNA", "abholen": "secret", "intervall": 1}, 201)
         if path == "geraete/koppeln/abholen":
             return self.answer({"schluessel": "dms_test"}) if mode == "allow" else self.answer({"stand": "wartet"}, 202)

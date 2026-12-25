@@ -54,7 +54,10 @@ struct RemindersTests {
         }
         let plan = Reminders.plan(tasks, now: start, calendar: berlin)
         #expect(plan.count == Reminders.most)
-        #expect(plan.first?.taskId == "a79")
+        // Tomorrow's deadline is reminded of on its day, the one in four days three days before: both tomorrow morning.
+        #expect(plan.first?.at == time(2026, 12, 26, 9))
+        #expect(plan.contains { $0.taskId == "a79" })
+        #expect(!plan.contains { $0.taskId == "a0" })
         #expect(plan.map(\.at) == plan.map(\.at).sorted())
     }
 }

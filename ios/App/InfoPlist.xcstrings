@@ -7,13 +7,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damit du Briefe fotografieren kannst."
+            "value" : "Damit du Briefe fotografieren und den QR-Code zum Verbinden scannen kannst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So that you can photograph letters."
+            "value" : "So that you can photograph letters and scan the QR code to connect."
           }
         }
       }

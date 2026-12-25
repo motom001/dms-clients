@@ -105,7 +105,7 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>So that you can photograph letters.</string>
+	<string>So that you can photograph letters and scan the QR code to connect.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>So that only you see your documents.</string>
 	<key>NSLocalNetworkUsageDescription</key>

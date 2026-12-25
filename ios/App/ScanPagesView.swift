@@ -28,6 +28,8 @@ struct ScanPagesView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("action.done") { dismiss() } } }
         }
         .tint(Theme.accent)
+        // A page that is still on its way must not push the shown one aside.
+        .onAppear { if shown == nil { shown = pages.last?.id } }
     }
 
     private func tools(_ page: Scan.Page) -> some View {

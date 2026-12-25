@@ -25,7 +25,7 @@ With **Look around with sample data** you see the app without any Ablago.
 
 ## Photographing letters
 
-Put the page down and hold the iPhone above it. The app finds the sheet and takes the picture by itself as soon as it lies still, close enough and in enough light; the button works too.
+Put the page down and hold the iPhone above it. The app finds the sheet and takes the picture by itself as soon as the whole page is in the picture, straight, close enough and in enough light; the button works too.
 
 - **Sharpness:** every page gets several pictures, the sharpest stays. If the text is still hard to read, the app offers **Try again** at once.
 - **Light:** it evens out shadows in the background while you go on photographing. If that does not make the page easier to read, the original picture stays.

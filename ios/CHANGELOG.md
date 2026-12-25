@@ -2,6 +2,16 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.4.1
+
+Die Kamera ist ruhiger und fotografiert nur noch, was sie soll.
+
+- Der gelbe Rahmen zittert nicht mehr mit, und die App verlangt keine völlig ruhige Hand. Liegt die Seite gut, steht da „Passt, gleich kommt das Foto“.
+- Sie löst erst aus, wenn die ganze Seite im Bild ist und das iPhone gerade darüber ist, und sagt sonst, was fehlt.
+- Bei gefalteten Briefen nimmt sie die ganze Seite statt nur den Teil zwischen zwei Falzen.
+- Während du dir die Seiten ansiehst, macht sie keine Fotos.
+- Dieselbe Seite landet nicht mehr mehrmals im Brief. Mit dem Knopf geht es trotzdem.
+
 ## 0.4.0
 
 Verbinden, ohne eine Adresse zu tippen.

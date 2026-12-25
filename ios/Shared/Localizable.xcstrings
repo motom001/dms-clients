@@ -416,19 +416,36 @@
         }
       }
     },
+    "camera.hint.farther" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas weiter weg, damit die ganze Seite drauf ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little farther away, so that the whole page fits"
+          }
+        }
+      }
+    },
     "camera.hint.hold" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruhig halten"
+            "value" : "Etwas ruhiger halten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold still"
+            "value" : "Hold a little steadier"
           }
         }
       }
@@ -467,6 +484,23 @@
         }
       }
     },
+    "camera.hint.ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt, gleich kommt das Foto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good, taking the picture"
+          }
+        }
+      }
+    },
     "camera.hint.search" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -484,6 +518,23 @@
         }
       }
     },
+    "camera.hint.straight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halt das iPhone gerade über die Seite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the iPhone straight above the page"
+          }
+        }
+      }
+    },
     "camera.keep" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -497,6 +548,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep it anyway"
+          }
+        }
+      }
+    },
+    "camera.known" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite hast du schon. Mit dem Knopf fotografierst du sie noch mal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have this page. Press the button to take it again."
           }
         }
       }

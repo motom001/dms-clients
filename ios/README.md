@@ -25,7 +25,7 @@ Mit **Mit Beispieldaten umsehen** siehst du die App ganz ohne Ablago.
 
 ## Briefe fotografieren
 
-Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und löst selbst aus, sobald es ruhig, nah genug und hell genug liegt; mit dem Knopf geht es auch von Hand.
+Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und löst selbst aus, sobald es ganz im Bild, gerade, nah genug und hell genug liegt; mit dem Knopf geht es auch von Hand.
 
 - **Schärfe:** Je Seite entstehen mehrere Bilder, das schärfste bleibt. Ist der Text trotzdem schwer zu lesen, bietet die App gleich **Noch mal** an.
 - **Licht:** Schatten gleicht sie im Hintergrund aus, während du weiterfotografierst. Wird die Seite dadurch nicht besser lesbar, bleibt das ursprüngliche Bild.

@@ -12,11 +12,28 @@ final class CameraModel: Identifiable {
     private(set) var state = State.starting
     private(set) var hint = ShutterWatch.Hint.search
     private(set) var outline: PageCorners?
+    /// This page is already in the letter, so it was not taken again by itself.
+    private(set) var isKnown = false
     private(set) var isShooting = false
     /// A page that is hard to read; the person decides.
     private(set) var doubtful: PageWorkshop.Choice?
     private(set) var failed = false
     var isAutomatic = true
+    /// Something lies over the live picture: nothing happens by itself meanwhile.
+    var isPaused = false {
+        didSet {
+            guard isPaused != oldValue else { return }
+            if isPaused {
+                countBefore = pages.count
+            } else if pages.count < countBefore {
+                watch.again()
+                lastWords = []
+            } else {
+                watch.back()
+            }
+            outline = nil
+        }
+    }
     var hasTorch: Bool { camera?.device?.hasTorch ?? false }
     var isTorchOn = false { didSet { camera?.setTorch(isTorchOn) } }
     /// How the preview is turned; the photo gets the same.
@@ -24,6 +41,10 @@ final class CameraModel: Identifiable {
 
     private(set) var camera: Camera?
     private var watch = ShutterWatch()
+    private var countBefore = 0
+    /// What the text on the last page says, to recognise it.
+    private var lastWords: [String] = []
+    private var nextHint: (hint: ShutterWatch.Hint, since: Double)?
 
     init(desk: ScanDesk, scan: UUID) {
         self.desk = desk
@@ -61,33 +82,56 @@ final class CameraModel: Identifiable {
     }
 
     private func look(_ sight: Sight) {
-        guard state == .running, !isShooting, doubtful == nil else { return }
-        outline = sight.corners
-        let next = watch.look(
-            sight.corners, at: ProcessInfo.processInfo.systemUptime, isFocusing: sight.isFocusing, isDark: sight.isDark)
+        guard state == .running, !isShooting, !isPaused, doubtful == nil else { return }
+        let time = ProcessInfo.processInfo.systemUptime
+        let next = watch.look(sight.corners, at: time, isFocusing: sight.isFocusing, isDark: sight.isDark)
+        outline = watch.outline
         if next == .shoot {
-            if isAutomatic { Task { await shoot() } }
+            if isAutomatic { Task { await shoot(byItself: true) } }
             return
         }
         // Without automatic, nothing is "in the box" just because it lay still.
-        let shown = !isAutomatic && next == .next ? .hold : next
-        if shown != hint { hint = shown }
+        show(!isAutomatic && next == .next ? .ready : next, at: time)
+    }
+
+    /// A hint stays until another one has held for a moment, otherwise nobody can read them.
+    private func show(_ next: ShutterWatch.Hint, at time: Double) {
+        guard next != hint else {
+            nextHint = nil
+            return
+        }
+        if nextHint?.hint != next { nextHint = (next, time) }
+        guard let since = nextHint?.since, time - since >= 0.4 else { return }
+        hint = next
+        nextHint = nil
+        if next != .next { isKnown = false }
     }
 
     func press() async {
         watch.pressed()
-        await shoot()
+        await shoot(byItself: false)
     }
 
-    private func shoot() async {
-        guard !isShooting, doubtful == nil else { return }
+    private func shoot(byItself: Bool) async {
+        guard !isShooting, !isPaused, doubtful == nil else { return }
         isShooting = true
         failed = false
+        isKnown = false
         defer { isShooting = false }
-        guard let photos = try? await photograph(), let choice = await PageWorkshop.shared.choose(from: photos) else {
+        // Where the page lay just now, turned like the photo.
+        let place = watch.outline?.ordered.turned(quarters: Int((angle / 90).rounded()))
+        guard let photos = try? await photograph(), let choice = await PageWorkshop.shared.choose(from: photos, expected: place) else {
             failed = true
             watch.again()
             return
+        }
+        if byItself, !pages.isEmpty, !lastWords.isEmpty {
+            // Looking away and back again makes no new page. Whoever wants it twice presses the button.
+            if SamePage.isSame(await PageWorkshop.shared.words(on: choice), lastWords) {
+                isKnown = true
+                hint = .next
+                return
+            }
         }
         if choice.problem == nil { keep(choice) } else { doubtful = choice }
     }
@@ -104,6 +148,8 @@ final class CameraModel: Identifiable {
         do {
             try desk.add(choice, to: scan)
             hint = .next
+            lastWords = []
+            Task { lastWords = await PageWorkshop.shared.words(on: choice) }
         } catch {
             failed = true
             watch.again()
@@ -131,6 +177,7 @@ struct CameraScreen: View {
 
     var body: some View {
         running
+            .onChange(of: showsPages || asksToDiscard) { _, isCovered in model.isPaused = isCovered }
             .sheet(isPresented: $showsPages) { ScanPagesView(desk: model.desk, scan: model.scan) }
             .confirmationDialog("camera.discard.ask", isPresented: $asksToDiscard, titleVisibility: .visible) {
                 Button("camera.discard", role: .destructive) { done(false) }
@@ -157,6 +204,7 @@ struct CameraScreen: View {
     private var announced: some View {
         layout
             .onChange(of: model.pages.count) { before, now in if now > before { say("camera.pages \(now)") } }
+            .onChange(of: model.isKnown) { _, isKnown in if isKnown { say("camera.known") } }
             .onChange(of: model.hint) { _, hint in if model.state == .running { say(text(hint)) } }
             .sensoryFeedback(.success, trigger: model.pages.count) { before, now in now > before }
             .sensoryFeedback(.warning, trigger: model.doubtful != nil) { _, isDoubtful in isDoubtful }
@@ -215,8 +263,9 @@ struct CameraScreen: View {
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
                 if model.doubtful == nil {
-                    Text(model.failed ? "camera.failed" : text(model.hint))
+                    Text(model.failed ? "camera.failed" : model.isKnown ? "camera.known" : text(model.hint))
                         .font(.headline)
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 16).padding(.vertical, 9)
                         .background(.black.opacity(0.65), in: .capsule)
                         .foregroundStyle(.white)
@@ -231,8 +280,11 @@ struct CameraScreen: View {
         switch hint {
         case .search: "camera.hint.search"
         case .closer: "camera.hint.closer"
+        case .farther: "camera.hint.farther"
+        case .straight: "camera.hint.straight"
         case .light: "camera.hint.light"
-        case .hold, .shoot: "camera.hint.hold"
+        case .hold: "camera.hint.hold"
+        case .ready, .shoot: "camera.hint.ready"
         case .next: "camera.hint.next"
         }
     }

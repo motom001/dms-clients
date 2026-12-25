@@ -3,17 +3,23 @@ import SwiftUI
 
 /// The four places at the bottom, as in the click draft: Start, Search, To do, Favourites.
 struct MainView: View {
+    @Environment(AppModel.self) private var model
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        TabView {
-            Place { StartView() }.tabItem { Label("tab.start", systemImage: "house") }
-            Place { SearchView() }.tabItem { Label("tab.search", systemImage: "magnifyingglass") }
-            Place { TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count)
-            Place { FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }
+        @Bindable var session = session
+        TabView(selection: $session.tab) {
+            Place { StartView(path: $0) }.tabItem { Label("tab.start", systemImage: "house") }.tag(MainTab.start)
+            Place { SearchView(path: $0) }.tabItem { Label("tab.search", systemImage: "magnifyingglass") }.tag(MainTab.search)
+            Place { _ in TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count).tag(MainTab.tasks)
+            Place { _ in FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }.tag(MainTab.favourites)
         }
-        .task(id: phase == .active) { if phase == .active { await session.refresh() } }
+        .task(id: phase == .active) {
+            guard phase == .active else { return }
+            await session.refresh()
+            await model.refreshOthers()
+        }
         .onChange(of: phase) { _, phase in if phase == .background { Task { await session.finishAll() } } }
         // Once, not in each of the four places that show the bar.
         .onChange(of: session.undoable) { _, task in
@@ -22,13 +28,16 @@ struct MainView: View {
     }
 }
 
+enum MainTab { case start, search, tasks, favourites }
+
 /// A place with its own way back.
 private struct Place<Content: View>: View {
-    @ViewBuilder let content: Content
+    @ViewBuilder let content: (Binding<[FolderLink]>) -> Content
+    @State private var path: [FolderLink] = []
 
     var body: some View {
-        NavigationStack {
-            content.navigationDestination(for: FolderLink.self) { FolderView(link: $0) }
+        NavigationStack(path: $path) {
+            content($path).navigationDestination(for: FolderLink.self) { FolderView(link: $0) }
         }
         .safeAreaInset(edge: .bottom) { UndoBar() }
     }
@@ -60,15 +69,32 @@ private struct UndoBar: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let notice = session.notice {
+                Label {
+                    Text(verbatim: notice).lineLimit(3)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(.regularMaterial, in: .rect(cornerRadius: 14))
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.default, value: session.undoable?.id)
+        .animation(.default, value: session.notice)
     }
 }
 
 struct FolderLink: Hashable {
     let id: String
     let title: String
+    /// Opens this document right away: found through a word in it.
+    var document: String?
 }
 
 /// One folder or post in a list.
@@ -93,32 +119,19 @@ struct FolderRow: View {
     }
 }
 
-struct TaskRow: View {
-    let task: AblagoTask
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        NavigationLink(value: FolderLink(id: task.folderId, title: task.folderTitle ?? "")) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: task.text)
-                Text(verbatim: [task.folderTitle, session.due(task)].compactMap { $0?.nilIfEmpty }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
 /// Says why a list may be out of date, and leads back in when the iPhone was disconnected.
 struct ProblemSection: View {
     @Environment(Session.self) private var session
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let problem = session.problem {
+        if session.isOffline {
+            Section { OfflineBadge() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+        } else if let problem = session.problem {
             Section {
                 ProblemText(errorText(problem))
                 if session.isDisconnected {
-                    Button("start.reconnect") { model.disconnect() }
+                    Button("start.reconnect") { model.isAdding = true }
                 } else {
                     Button("action.retry") { Task { await session.refresh() } }
                 }

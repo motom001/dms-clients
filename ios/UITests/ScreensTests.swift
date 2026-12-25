@@ -5,6 +5,16 @@ import XCTest
 final class ScreensTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
+    /// Where a failed test got stuck.
+    @MainActor override func tearDown() async throws {
+        guard (testRun?.failureCount ?? 0) > 0 else { return }
+        let app = XCUIApplication(), picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "de-stuck-\(name.filter(\.isLetter))"
+        picture.lifetime = .keepAlways
+        add(picture)
+        print("STUCK \(name)", app.state.rawValue, app.state == .runningForeground ? app.debugDescription : "")
+    }
+
     @MainActor func testGermanLight() { walk(language: "de", dark: false) }
     @MainActor func testEnglishDark() { walk(language: "en", dark: true) }
 
@@ -89,10 +99,11 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[german ? "Ahornstrom – Abschlag 2027" : "Ahornstrom – instalments 2027"].waitForExistence(timeout: 20))
         keep("\(language)-2-start", app)
 
-        tab(app, 1).tap()
+        // The field on the start screen leads to the search, ready to type.
+        app.buttons["searchOnStart"].firstMatch.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 30))
-        search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 10) { search.tap() }
         search.typeText("WV714")
         let machine = app.staticTexts[german ? "Waschmaschine Wavia WM 714" : "Washing machine Wavia WM 714"]
         XCTAssertTrue(machine.waitForExistence(timeout: 30))
@@ -107,6 +118,15 @@ final class ScreensTests: XCTestCase {
         let close = app.buttons[german ? "Schließen" : "Close"]
         XCTAssertTrue(close.waitForExistence(timeout: 30))
         keep("\(language)-5-dokument", app)
+        app.buttons[german ? "Angaben" : "Details"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[german ? "Mappe" : "Folder"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons[german ? "Fertig" : "Done"].firstMatch.tap()
+        app.buttons[german ? "Vorzeigen" : "Show"].firstMatch.tap()
+        let back = app.buttons[german ? "Fertig" : "Done"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        keep("\(language)-24-vorzeigen", app)
+        back.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
 
         // From the washing machine to its invoice.
@@ -136,6 +156,182 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 30))
         XCTAssertTrue(undo.waitForExistence(timeout: 30))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
+    }
+
+    /// A payslip with a password: checked on the iPhone, remembered, and filed.
+    @MainActor func testFilesAProtectedPDF() {
+        let app = launch(language: "de", arguments: ["-demo", "-sample-protected"])
+        let choose = app.buttons["Datei auswählen"].firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 20))
+        choose.tap()
+        let password = app.secureTextFields["pdfPassword"].firstMatch, send = app.buttons["sendProtected"].firstMatch
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        password.tap()
+        password.typeText("Lena-2026")
+        XCTAssertFalse(send.isEnabled)
+        password.typeText("!")
+        XCTAssertTrue(app.staticTexts["Passwort stimmt"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(send.isEnabled)
+        keep("de-38-pdf-passwort", app)
+        for _ in 0..<3 where !send.isHittable { app.swipeUp() }
+        send.tap()
+        XCTAssertTrue(app.staticTexts["Ablago kann das PDF jetzt lesen."].firstMatch.waitForExistence(timeout: 30))
+        keep("de-39-pdf-abgelegt", app)
+    }
+
+    /// Everything behind the own picture: account, this iPhone, what others may read, and the tour.
+    @MainActor func testAccountAndSettings() {
+        let app = launch(language: "de", arguments: ["-demo"])
+        let menu = app.buttons["userMenu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        menu.tap()
+        let account = app.buttons["myAccount"].firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 10))
+        keep("de-32-benutzermenue", app)
+        account.tap()
+        let name = app.buttons["changeName"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["changePicture"].firstMatch.exists)
+        keep("de-33-mein-konto", app)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.buttons["thisIPhone"].firstMatch.tap()
+        let titles = app.buttons["withTitles"].firstMatch
+        XCTAssertTrue(titles.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["hintsOnly"].firstMatch.isSelected)
+        titles.tap()
+        XCTAssertTrue(titles.isSelected)
+        keep("de-34-auf-diesem-iphone", app)
+        app.buttons["notifications"].firstMatch.tap()
+        XCTAssertTrue(app.switches["badge"].firstMatch.waitForExistence(timeout: 10))
+        keep("de-35-mitteilungen", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(titles.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.buttons["discover"].firstMatch.tap()
+        let tour = app.buttons["tour"].firstMatch
+        XCTAssertTrue(tour.waitForExistence(timeout: 10))
+        keep("de-36-entdecken", app)
+        tour.tap()
+        let next = app.buttons["tourNext"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        keep("de-37-rundgang", app)
+        for _ in 0..<4 { next.tap() }
+        XCTAssertTrue(next.waitForNonExistence(timeout: 10))
+    }
+
+    /// The favourites come along, and without a connection they are still there to read and to show.
+    @MainActor func testFavouritesWithoutAConnection() {
+        let app = launch(language: "de", arguments: ["-demo", "-loses-connection"])
+        XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))
+        tab(app, 3).tap()
+        let toggle = app.switches["offlineSwitch"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        // The label takes most of the width; only the knob on the right switches.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Deine Favoriten liegen auf diesem iPhone'")).firstMatch.waitForExistence(timeout: 10))
+        keep("de-28-offline-schalter", app)
+
+        tab(app, 0).tap()
+        app.buttons["userMenu"].firstMatch.tap()
+        let mine = app.buttons["thisIPhone"].firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 10))
+        mine.tap()
+        let page = app.staticTexts["Offline dabei"].firstMatch
+        for _ in 0..<3 where !page.isHittable { app.swipeUp() }
+        page.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Zuletzt abgeglichen'")).firstMatch.waitForExistence(timeout: 20))
+        keep("de-29-offline-einstellungen", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Fertig"].firstMatch.tap()
+
+        XCUIDevice.shared.press(.home)
+        for _ in 0..<30 where app.state == .runningForeground { Thread.sleep(forTimeInterval: 1) }
+        app.activate()
+        tab(app, 3).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Offline · Stand'")).firstMatch.waitForExistence(timeout: 20))
+        keep("de-30-offline-favoriten", app)
+        app.staticTexts["Versichertenkarte Lena"].firstMatch.tap()
+        let show = app.buttons["show"].firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 20))
+        keep("de-31-offline-mappe", app)
+        show.tap()
+        XCTAssertTrue(app.staticTexts["Hell, Bildschirm bleibt an"].firstMatch.waitForExistence(timeout: 20))
+    }
+
+    /// A type plate leads to its folder, and a word from a receipt to the receipt.
+    @MainActor func testFindsByCodeAndByAWordInADocument() {
+        let app = launch(language: "de", arguments: ["-demo", "-sample-number", "WV714-2107-55931"])
+        XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))
+        app.buttons["Code scannen"].firstMatch.tap()
+        let open = app.buttons["openFound"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        keep("de-25-code", app)
+        open.tap()
+        let machine = app.navigationBars["Waschmaschine Wavia WM 714"]
+        XCTAssertTrue(machine.waitForExistence(timeout: 20))
+
+        tab(app, 1).tap()
+        XCTAssertTrue(app.staticTexts["Zuletzt angesehen"].waitForExistence(timeout: 10))
+        keep("de-26-zuletzt", app)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("549,00")
+        let receipt = app.staticTexts["Kassenbon.pdf"].firstMatch
+        XCTAssertTrue(receipt.waitForExistence(timeout: 20))
+        keep("de-27-suche-dokument", app)
+        receipt.tap()
+        // The receipt itself opens, not only its folder.
+        XCTAssertTrue(app.buttons["Schließen"].firstMatch.waitForExistence(timeout: 20))
+    }
+
+    /// Later, a note, and the task goes to Tom: the list and the folder say where it is.
+    @MainActor func testHandsATaskOver() {
+        let app = launch(language: "de", arguments: ["-demo"])
+        XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))
+        tab(app, 2).tap()
+        XCTAssertTrue(app.staticTexts["Bei Tom Becker"].waitForExistence(timeout: 30))
+        app.staticTexts["Beitrag 2027 zahlen"].firstMatch.tap()
+
+        let handOver = app.buttons["handOver"].firstMatch
+        XCTAssertTrue(handOver.waitForExistence(timeout: 30))
+        app.buttons["later"].firstMatch.tap()
+        let tomorrow = app.buttons["Morgen"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 10))
+        keep("de-20-spaeter", app)
+        tomorrow.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Ablago erinnert dich'")).firstMatch.waitForExistence(timeout: 10))
+
+        app.buttons["addNote"].firstMatch.tap()
+        let note = app.descendants(matching: .any)["note"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 10))
+        note.tap()
+        note.typeText("Betrag geprüft")
+        app.buttons["Speichern"].firstMatch.tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 10))
+
+        handOver.tap()
+        let sentence = app.descendants(matching: .any)["sentence"].firstMatch
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sieht diese Mappe nicht"].waitForExistence(timeout: 10))
+        // Tom is the only one who can read the folder and is chosen already.
+        let send = app.buttons["sendHandOver"].firstMatch
+        XCTAssertTrue(send.isEnabled)
+        keep("de-21-weitergeben", app)
+        sentence.tap()
+        sentence.typeText("Machst du das bis Freitag?")
+        for _ in 0..<3 where !send.isHittable { app.swipeUp() }
+        send.tap()
+        XCTAssertTrue(sentence.waitForNonExistence(timeout: 30))
+        let others = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tom Becker kümmert sich darum'")).firstMatch
+        XCTAssertTrue(others.waitForExistence(timeout: 10))
+        XCTAssertFalse(handOver.exists)
+        keep("de-22-bei-tom", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Bei Tom Becker"].waitForExistence(timeout: 10))
+        keep("de-23-zu-erledigen-bei-tom", app)
     }
 
     @MainActor private func tab(_ app: XCUIApplication, _ index: Int) -> XCUIElement { app.tabBars.buttons.element(boundBy: index) }

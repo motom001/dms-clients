@@ -9,7 +9,12 @@ public actor DemoTransport: Transport {
     public static let address = try! ServerAddress("https://demo.example.org")
 
     private let german: Bool
+    private var name = "Lena Becker"
+    private var picture: Data?
     private var done = Set<String>()
+    /// Task to person.
+    private var handedOver = ["karte": "tom"]
+    private var notes: [String: [String]] = [:]
     private var favourites: Set<String> = ["waschmaschine", "versichertenkarte"]
     private var scanned: [(id: String, title: String, file: Data?, name: String)] = []
 
@@ -22,14 +27,36 @@ public actor DemoTransport: Transport {
         let method = request.httpMethod ?? "GET"
         switch (method, path.first, path.count) {
         case ("GET", "ich", 1):
-            return json(["benutzer": ["id": "lena", "name": "Lena Becker"], "schluessel": ["name": "iPhone", "recht": "schreiben"]])
+            return json(["benutzer": ["id": "lena", "name": name], "schluessel": ["name": "iPhone", "recht": "schreiben"]])
+        case ("GET", "konto", 2):
+            let own: [String: Any] = ["an": true, "selbst": true, "bild": picture.map { "\($0.count)" as Any } ?? NSNull()]
+            let profile: [String: Any] = [
+                "id": "lena", "name": name, "email": "lena@example.org", "ablage": t("Familie Becker", "Becker family"), "profilbild": own,
+            ]
+            return json(profile)
+        case ("PUT", "konto", 2):
+            if path[1] == "profil" { name = body(request)["name"] ?? name } else { picture = request.httpBody }
+            return json([String: Any]())
+        case ("DELETE", "konto", 2):
+            picture = nil
+            return json([String: Any]())
+        case ("GET", "profilbild", 2): return picture.map { ($0, 200) } ?? (Data(), 404)
         case ("GET", "ich", 2):
             return json(["neuePost": post.count, "zuErledigen": openTasks.count, "ueberfaellig": 0])
         case ("GET", "typen", _): return json(types)
-        case ("GET", "aufgaben", _): return json(openTasks)
+        case ("GET", "aufgaben", 1): return json(openTasks)
+        case ("GET", "aufgaben", 2): return json(tasks.filter { handedOver[$0["id"] as? String ?? ""] != nil })
+        case ("GET", "aufgaben", 3):
+            return json(["personen": people.map { ["id": $0.id, "name": $0.name, "liest": $0.canRead] }, "rollen": [Any]()])
         case ("POST", "aufgaben", 3):
-            done.insert(path[1])
+            if path[2] == "delegieren" { handedOver[path[1]] = body(request)["empfaengerId"] } else { done.insert(path[1]) }
             return json([String: Any]())
+        case ("GET", "mappen", 3):
+            return json((notes[path[1]] ?? []).enumerated().map { ["id": "\(path[1])-\($0.offset)", "text": $0.element] })
+        case ("POST", "mappen", 3) where path[2] == "notizen":
+            notes[path[1], default: []].append(body(request)["text"] ?? "")
+            return json([String: Any](), status: 201)
+        case ("POST", "mappen", 3) where path[2] == "erinnerungen": return json([String: Any](), status: 201)
         case ("GET", "mappen", 1): return json(page(query))
         case ("GET", "mappen", 2): return details(path[1])
         case ("PUT", "mappen", 3):
@@ -42,8 +69,8 @@ public actor DemoTransport: Transport {
             scanned.removeAll { $0.id == path[1] }
             return json([String: Any]())
         case ("POST", "post", 1):
-            let values = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: String]
-            let item = (id: "scan-\(scanned.count + 1)", title: values?["betreff"] ?? t("Neue Post", "New post"), file: Data?.none, name: "")
+            let values = body(request)
+            let item = (id: "scan-\(scanned.count + 1)", title: values["betreff"] ?? t("Neue Post", "New post"), file: Data?.none, name: "")
             scanned.insert(item, at: 0)
             return json(folder(item.id, "post", item.title, ["stand": "Neu"]), status: 201)
         case ("POST", "mappen", 3):
@@ -51,12 +78,23 @@ public actor DemoTransport: Transport {
             scanned[index].file = request.httpBody
             scanned[index].name = query["name"] ?? "Scan.pdf"
             return json([String: Any](), status: 201)
-        case ("GET", "dokumente", 3): return document(path[1])
+        case ("GET", "dokumente", 3): return path[2] == "fassung" ? (Self.pdf(lines(path[1])), 200) : document(path[1])
+        case ("POST", "dokumente", 3):
+            struct Question: Decodable { let passwort: String? }
+            let typed = request.httpBody.flatMap { try? JSONDecoder().decode(Question.self, from: $0) }?.passwort
+            let protection: [String: Any] = ["art": "passwort", "entsperrt": typed == nil ? NSNull() as Any : [String: String]() as Any]
+            return json(["pdfSchutz": protection])
         default: return json(["fehler": t("Das gibt es in den Beispieldaten nicht.", "The sample data does not have this.")], status: 404)
         }
     }
 
+    private func body(_ request: URLRequest) -> [String: String] {
+        request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: String] ?? [:]
+    }
+
     // MARK: Contents
+
+    private var people: [(id: String, name: String, canRead: Bool)] { [("tom", "Tom Becker", true), ("jonas", "Jonas Becker", false)] }
 
     private func t(_ de: String, _ en: String) -> String { german ? de : en }
 
@@ -140,8 +178,11 @@ public actor DemoTransport: Transport {
         ]
     }
 
-    private var openTasks: [[String: Any]] {
-        [
+    /// Still to be done by the person who looks around.
+    private var openTasks: [[String: Any]] { tasks.filter { handedOver[$0["id"] as? String ?? ""] == nil } }
+
+    private var tasks: [[String: Any]] {
+        let all: [[String: Any]] = [
             [
                 "id": "beitrag", "mappeId": "hausrat", "empfaengerId": "lena", "art": "frist", "datum": inDays(15),
                 "text": t("Beitrag 2027 zahlen", "Pay the premium for 2027"),
@@ -152,11 +193,21 @@ public actor DemoTransport: Transport {
                 "text": t("Flusensieb reinigen", "Clean the lint filter"),
                 "mappeTitel": t("Waschmaschine Wavia WM 714", "Washing machine Wavia WM 714"),
             ],
-        ].filter { !done.contains($0["id"] as? String ?? "") }
+            [
+                "id": "karte", "mappeId": "versichertenkarte", "empfaengerId": "lena", "art": "manuell",
+                "text": t("Neues Foto für die Karte schicken", "Send a new photo for the card"),
+                "mappeTitel": t("Versichertenkarte Lena", "Health insurance card Lena"),
+            ],
+        ]
+        return all.filter { !done.contains($0["id"] as? String ?? "") }.map { task in
+            guard let holder = people.first(where: { $0.id == handedOver[task["id"] as? String ?? ""] }) else { return task }
+            return task.merging(["empfaengerId": holder.id, "empfaengerName": holder.name]) { _, new in new }
+        }
     }
 
     private func page(_ query: [String: String]) -> [String: Any] {
-        let found: [[String: Any]]
+        var found: [[String: Any]]
+        var excerpts: [String: Any] = [:]
         switch query["sicht"] {
         case "favoriten": found = folders.filter { favourites.contains($0["id"] as? String ?? "") }
         case "link": found = post
@@ -166,13 +217,31 @@ public actor DemoTransport: Transport {
                 let text = "\(folder["titel"] ?? "") \(folder["werte"] ?? "")".lowercased()
                 return words.allSatisfy { text.contains($0) }
             }
+            for folder in folders where !words.isEmpty {
+                guard let id = folder["id"] as? String, let hit = excerpt(id, words.map(String.init)) else { continue }
+                excerpts[id] = hit
+                if !found.contains(where: { $0["id"] as? String == id }) { found.append(folder) }
+            }
         }
-        return ["gesamt": found.count, "von": 0, "mappen": found]
+        return ["gesamt": found.count, "von": 0, "mappen": found, "ausschnitte": excerpts]
     }
 
-    private func details(_ id: String) -> (Data, Int) {
-        guard let folder = (folders + post).first(where: { $0["id"] as? String == id }) else { return json([String: Any](), status: 404) }
-        let names: [(String, String)] = switch id {
+    /// The line of a document that holds all words, marked like Ablago does.
+    private func excerpt(_ folder: String, _ words: [String]) -> [String: String]? {
+        for (id, name) in documents(folder) {
+            for line in lines(id) where words.allSatisfy({ line.lowercased().contains($0) }) {
+                var marked = line
+                for word in words {
+                    if let range = marked.range(of: word, options: .caseInsensitive) { marked.replaceSubrange(range, with: "\u{2}\(marked[range])\u{3}") }
+                }
+                return ["dokument": name, "text": marked]
+            }
+        }
+        return nil
+    }
+
+    private func documents(_ id: String) -> [(String, String)] {
+        switch id {
         case "waschmaschine": [("kassenbon", t("Kassenbon.pdf", "Receipt.pdf")), ("anleitung", t("Anleitung.pdf", "Manual.pdf"))]
         case "hausrat": [("beitragsrechnung", t("Beitragsrechnung 2027.pdf", "Premium 2027.pdf")), ("police", "Police.pdf")]
         case "versichertenkarte": [("karte", t("Versichertenkarte.pdf", "Insurance card.pdf"))]
@@ -180,6 +249,10 @@ public actor DemoTransport: Transport {
         case "rauchmelder": [("ankuendigung", t("Ankündigung.pdf", "Notice.pdf"))]
         default: scanned.filter { $0.id == id && $0.file != nil }.map { ($0.id, $0.name) }
         }
+    }
+
+    private func details(_ id: String) -> (Data, Int) {
+        guard let folder = (folders + post).first(where: { $0["id"] as? String == id }) else { return json([String: Any](), status: 404) }
         let references = Dictionary(uniqueKeysWithValues: folders.map { folder in
             (folder["id"] as? String ?? "", ["titel": folder["titel"] ?? "", "typId": folder["typId"] ?? ""])
         })
@@ -190,20 +263,23 @@ public actor DemoTransport: Transport {
         }
         return json([
             "mappe": folder, "favorit": favourites.contains(id), "bezuege": references, "rueckverweise": backlinks,
-            "aufgaben": openTasks.filter { $0["mappeId"] as? String == id },
-            "dokumente": names.map { ["id": $0.0, "name": $0.1, "mime": "application/pdf", "groesse": 24_000, "ocr": ["seiten": 1]] },
+            "aufgaben": tasks.filter { $0["mappeId"] as? String == id },
+            "dokumente": documents(id).map { ["id": $0.0, "name": $0.1, "mime": "application/pdf", "groesse": 24_000, "ocr": ["seiten": 1]] },
         ])
     }
 
     private func document(_ id: String) -> (Data, Int) {
         if let file = scanned.first(where: { $0.id == id })?.file { return (file, 200) }
-        let lines: [String] = switch id {
+        return (Self.pdf(lines(id)), 200)
+    }
+
+    private func lines(_ id: String) -> [String] {
+        switch id {
         case "kassenbon": ["Elektro Beispiel, Ahornfeld", "", "Wavia WM 714", "WV714-2107-55931", "", "549,00 EUR"]
         case "beitragsrechnung": ["Lindgrün Versicherung AG", "", t("Beitragsrechnung 2027", "Premium 2027"), "HR-3381-2207", "", "104,90 EUR"]
         case "karte": ["Gesundkasse Nord", "", "Lena Becker", "X000000000"]
         default: ["Ablago", "", t("Beispieldokument", "Sample document"), t("Alle Angaben sind erfunden.", "Everything here is made up.")]
         }
-        return (Self.pdf(lines), 200)
     }
 
     private func json(_ value: Any, status: Int = 200) -> (Data, Int) {

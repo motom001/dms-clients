@@ -22,6 +22,52 @@ Kleine Hilfen genau dann, wenn du sie brauchst.
 - Erinnerungen plant die App auf dem iPhone selbst: drei Tage vor der Frist um 9 Uhr. Die Mitteilung sagt nur „Eine Frist läuft ab“. Abgehakte und verschobene Fristen fallen beim nächsten Laden weg.
 - Nach **Erledigt** kannst du ein paar Sekunden lang **Rückgängig** tippen, statt vorher gefragt zu werden. Ablago erfährt es erst danach, oder sofort, wenn du die App verlässt.
 
+„Zu erledigen“, wie es im Entwurf steht.
+
+- **Weitergeben:** Eine Aufgabe geht an eine andere Person oder Rolle, auf Wunsch mit einem Satz dazu. Wer die Mappe nicht sieht, ist ausgegraut. Das braucht die nächste Version von Ablago.
+- **Bei anderen:** Unter den eigenen Aufgaben steht, was gerade bei jemand anderem liegt und was davon fertig ist.
+- **Später:** Ablago erinnert morgen, am Wochenende oder nächste Woche noch einmal.
+- **Notiz dazu** direkt an der Aufgabe. Die Notizen einer Mappe stehen jetzt auch in der App.
+- Ein Punkt zeigt, wie dringend etwas ist: orange ab drei Wochen vorher, rot, wenn es vorbei ist.
+
+Suchen und Vorzeigen, wie es im Entwurf steht.
+
+- Das **Suchfeld** steht jetzt auch auf Start. Die Suche zeigt Mappen und Dokumente getrennt, gefundene Wörter fett, und ohne Eingabe, was du zuletzt angesehen hast.
+- **Code scannen:** Barcode oder QR-Code vor die Kamera halten oder eine gedruckte Nummer antippen. Die App sagt, in welcher Mappe sie steht.
+- **Vorzeigen** neben jedem Dokument: schwarz, hell, der Bildschirm bleibt an, mit Seitenzahl. In einem Dokument gibt es dazu **Teilen** und **Angaben**.
+- In einer Mappe stehen Bezeichnung und Wert in einer Zeile.
+- Start zeigt höchstens fünf neue Briefe und die Anzahl. Alle anderen stehen hinter „Alle anzeigen“.
+
+Die wichtigsten Mappen gehen auch ohne Netz.
+
+- **Favoriten offline dabei:** Ein Schalter, dann genügt der Stern. Ohne Verbindung kannst du die Mappen ansehen, darin suchen und Dokumente vorzeigen. Ändern und Teilen gehen wieder, sobald Ablago erreichbar ist.
+- Offline-Mappen öffnen sich nur mit Face ID oder dem Code, auch wenn die App schon offen war. Ist das iPhone gesperrt, sind sie verschlüsselt, und in einer Sicherung des iPhones fehlen sie.
+- In den Einstellungen steht unter **Offline dabei**, was auf dem iPhone liegt und wie groß es ist. Dort löschst du es auch wieder.
+- Meldest du das iPhone im Browser ab, löscht die App die Offline-Mappen, sobald sie wieder Verbindung hat.
+
+Alles zu dir und diesem iPhone liegt hinter deinem Bild oben rechts.
+
+- **Mein Konto:** Bild und Name änderst du jetzt in der App, sie gelten in ganz Ablago (ab der nächsten Version von Ablago). Passwörter für Dokumente und deine Geräte öffnen sich im Browser.
+- **Auf diesem iPhone:** Sperre, Mitteilungen, Offline dabei und ob die Kamera selbst auslöst, an einer Stelle.
+- **Was Ablago außerhalb der App zeigt:** Mitteilungen sagen weiter nur „Eine Frist läuft ab“. Wenn du willst, steht jetzt der Titel dabei.
+- **Zahl am App-Symbol** für Neue Post und Zu erledigen, auf Wunsch.
+- **Ablago entdecken:** ein kurzer Rundgang und Tipps. Nach dem Verbinden bietet die App ihn einmal an.
+
+Geschützte PDFs, zum Beispiel deine Gehaltsabrechnung.
+
+- **PDF mit Passwort:** Teilst du ein geschütztes PDF oder wählst es in der App aus, fragt die App gleich nach dem Passwort und zeigt, ob es stimmt. Auf Wunsch merkt Ablago es sich für weitere Dokumente; dann lässt du das Feld beim nächsten Mal leer.
+- Ist ein Dokument noch geschützt, fragt die App beim Öffnen. Danach kann Ablago es lesen und finden.
+- Das geht ab der nächsten Version von Ablago. Mit einer älteren öffnet die App das PDF nur auf dem iPhone.
+
+Büro und Privat, oder deine Ablage und die deiner Eltern, in einer App.
+
+- **Weitere Ablage verbinden** steht im Menü hinter deinem Bild. Du arbeitest immer in genau einer Ablage; ihr Name steht oben auf Start, Zu erledigen und Favoriten.
+- **Nichts verpassen:** Kommt in einer anderen Ablage etwas Neues, steht eine Zahl an deinem Bild und im Menü bei der Ablage. Nach dem Wechsel ist der Eintrag markiert.
+- **Mitteilungen** erinnern auch an Fristen aus der anderen Ablage. Unter **Auf diesem iPhone → Mitteilungen** schaltest du das ab.
+- **Teilen** aus anderen Apps fragt, in welche Ablage es soll.
+- Wartende Briefe, Offline-Mappen und Zugang hat jede Ablage für sich. Trennst du eine, bleiben die anderen.
+- Ist das iPhone in Ablago nicht mehr verbunden, führt **Neu verbinden** direkt zum QR-Code. Briefe, die noch warten, gehen danach raus.
+
 ## 0.6.0
 
 Verbinden in einem Zug, und von Mappe zu Mappe springen.

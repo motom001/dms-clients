@@ -26,6 +26,18 @@ public enum Reminders {
     public static let most = 60
     public static let prefix = "frist-"
 
+    /// The name of a reminder says which library it belongs to, so that planning one leaves the others alone. The library
+    /// connected before the app could hold several has no name of its own.
+    public static func id(of taskId: String, in library: String) -> String {
+        prefix + (library.isEmpty ? "" : library + "/") + taskId
+    }
+
+    public static func belongs(_ id: String, to library: String) -> Bool {
+        guard id.hasPrefix(prefix) else { return false }
+        let parts = id.dropFirst(prefix.count).split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+        return (parts.count == 2 ? String(parts[0]) : "") == library
+    }
+
     /// The task to name in the question, or nil: asked only once, and only when there is a deadline to remind of.
     public static func question(_ choice: Choice, _ tasks: [AblagoTask]) -> AblagoTask? {
         guard choice == .open else { return nil }
@@ -33,14 +45,16 @@ public enum Reminders {
     }
 
     /// One reminder for each open deadline: three days before; when that has passed, on the day itself.
-    public static func plan(_ tasks: [AblagoTask], now: Date = .now, calendar: Calendar = .current) -> [Reminder] {
+    public static func plan(
+        _ tasks: [AblagoTask], in library: String = "", most: Int = most, now: Date = .now, calendar: Calendar = .current
+    ) -> [Reminder] {
         let reminders = tasks.compactMap { task -> Reminder? in
             guard task.done == nil, let date = task.date, var parts = day(date) else { return nil }
             parts.hour = hour
             guard let deadline = calendar.date(from: parts) else { return nil }
             let early = calendar.date(byAdding: .day, value: -daysBefore, to: deadline)
             guard let at = [early, deadline].compactMap({ $0 }).first(where: { $0 > now }) else { return nil }
-            return Reminder(id: prefix + task.id, taskId: task.id, at: at)
+            return Reminder(id: id(of: task.id, in: library), taskId: task.id, at: at)
         }
         return Array(reminders.sorted { ($0.at, $0.id) < ($1.at, $1.id) }.prefix(most))
     }

@@ -23,6 +23,28 @@ public struct Me: Decodable, Sendable {
     public var canWrite: Bool { key?.recht == "schreiben" }
 }
 
+/// The person in all of Ablago, and the name of the library.
+public struct Profile: Decodable, Equatable, Sendable {
+    public struct Picture: Decodable, Equatable, Sendable {
+        /// Off: Ablago shows initials everywhere.
+        public let isOn: Bool
+        /// The person may change it. Otherwise it comes from the administration or from where the business signs in.
+        public let isOwn: Bool
+        /// Changes with every new picture; nil: there is none.
+        public let stamp: String?
+
+        enum CodingKeys: String, CodingKey { case isOn = "an", isOwn = "selbst", stamp = "bild" }
+    }
+
+    public let id: String
+    public let name: String
+    public let email: String?
+    public let library: String
+    public let picture: Picture
+
+    enum CodingKeys: String, CodingKey { case id, name, email, library = "ablage", picture = "profilbild" }
+}
+
 public struct Counters: Decodable, Equatable, Sendable {
     public let newPost: Int
     public let toDo: Int
@@ -102,6 +124,11 @@ public struct Folder: Decodable, Sendable, Identifiable, Hashable {
         values = try box.decodeIfPresent([String: JSONValue].self, forKey: .values) ?? [:]
         created = try box.decodeIfPresent(String.self, forKey: .created)
     }
+
+    func holds(_ words: String) -> Bool {
+        let own = ([title] + values.values.map(\.words)).joined(separator: " ")
+        return words.split(whereSeparator: \.isWhitespace).allSatisfy { own.localizedStandardContains($0) }
+    }
 }
 
 /// Title and type of a folder that another one links to. Without a title the person may not read it.
@@ -119,14 +146,48 @@ public struct FolderPage: Decodable, Sendable {
         enum CodingKeys: String, CodingKey { case document = "dokument", text }
 
         /// Ablago marks the found words with two control characters; in the list they only get in the way.
-        public var plain: String {
-            (text ?? "").replacingOccurrences(of: "\u{2}", with: "").replacingOccurrences(of: "\u{3}", with: "")
+        public var plain: String { parts.map(\.text).joined() }
+
+        /// The text in pieces, the found words marked.
+        public var parts: [(text: String, isHit: Bool)] {
+            var parts: [(text: String, isHit: Bool)] = []
+            var piece = "", isHit = false
+            for character in text ?? "" {
+                if character == "\u{2}" || character == "\u{3}" {
+                    if !piece.isEmpty { parts.append((piece, isHit)) }
+                    piece = ""
+                    isHit = character == "\u{2}"
+                } else {
+                    piece.append(character)
+                }
+            }
+            if !piece.isEmpty { parts.append((piece, isHit)) }
+            return parts
         }
     }
 
     public let total: Int
     public let folders: [Folder]
     public let excerpts: [String: Excerpt]?
+
+    /// Search without a connection: only in these folders, their titles and values.
+    public static func search(_ words: String, in folders: [Folder]) -> FolderPage {
+        let found = folders.filter { $0.holds(words) }
+        return FolderPage(total: found.count, folders: found, excerpts: nil)
+    }
+
+    /// Folders that hold the words themselves, in the title or a value. The others were found only through a document.
+    public func hits(_ words: String) -> [Folder] {
+        folders.filter { excerpts?[$0.id]?.document.nonEmpty == nil || $0.holds(words) }
+    }
+
+    /// Folders with a document (or a note) that holds the words.
+    public var documentHits: [(folder: Folder, excerpt: Excerpt)] {
+        folders.compactMap { folder in
+            guard let excerpt = excerpts?[folder.id], excerpt.document.nonEmpty != nil else { return nil }
+            return (folder, excerpt)
+        }
+    }
 
     enum CodingKeys: String, CodingKey { case total = "gesamt", folders = "mappen", excerpts = "ausschnitte" }
 }
@@ -139,8 +200,21 @@ public struct Document: Decodable, Sendable, Identifiable, Hashable {
     public let pages: Int?
     /// Set when the document hangs on another one as an enclosure.
     public let enclosureOf: String?
+    /// Changes with the content.
+    let checksum: String?
+    /// Opens only with its password, for Ablago too.
+    public let isLocked: Bool
+    /// Protected, but Ablago has a version that opens without the password.
+    public let hasOpenVersion: Bool
 
-    enum CodingKeys: String, CodingKey { case id, name, mime, size = "groesse", ocr, enclosureOf = "anlageZu" }
+    enum CodingKeys: String, CodingKey {
+        case id, name, mime, size = "groesse", ocr, checksum = "sha256", enclosureOf = "anlageZu", protection = "pdfSchutz"
+    }
+    struct Protection: Decodable {
+        struct Opened: Decodable {}
+        let art: String?
+        let entsperrt: Opened?
+    }
     private struct Recognition: Decodable { let seiten: Int? }
 
     public init(from decoder: Decoder) throws {
@@ -151,7 +225,25 @@ public struct Document: Decodable, Sendable, Identifiable, Hashable {
         size = try box.decodeIfPresent(Int.self, forKey: .size) ?? 0
         pages = (try? box.decodeIfPresent(Recognition.self, forKey: .ocr))?.seiten
         enclosureOf = try box.decodeIfPresent(String.self, forKey: .enclosureOf)
+        checksum = try box.decodeIfPresent(String.self, forKey: .checksum)
+        let protection = try? box.decodeIfPresent(Protection.self, forKey: .protection)
+        hasOpenVersion = protection?.entsperrt != nil
+        isLocked = protection?.art == "passwort" && !hasOpenVersion
     }
+}
+
+/// How a protected PDF opens.
+public enum DocumentPassword: Equatable, Sendable {
+    /// `rememberedAs`: Ablago keeps it in the person's account under this name.
+    case typed(String, rememberedAs: String?)
+    /// Ablago tries the passwords the person has remembered.
+    case remembered
+}
+
+public struct OpenedDocument: Equatable, Sendable {
+    public let isOpen: Bool
+    /// Ablago's own sentence, for example why it could not remember the password.
+    public let hint: String?
 }
 
 public struct AblagoTask: Decodable, Sendable, Identifiable, Hashable {
@@ -164,12 +256,18 @@ public struct AblagoTask: Decodable, Sendable, Identifiable, Hashable {
     public let date: String?
     public let done: String?
     public let folderTitle: String?
+    /// Only for tasks that lie with someone else.
+    public var recipientName: String? = nil
+    public var roleName: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, text
         case folderId = "mappeId", recipientId = "empfaengerId", kind = "art", date = "datum", done = "erledigt"
-        case folderTitle = "mappeTitel"
+        case folderTitle = "mappeTitel", recipientName = "empfaengerName", roleName = "rolleName"
     }
+
+    /// The person or role it lies with.
+    public var holder: String? { recipientName ?? roleName }
 
     /// A task that a value "does not fit" goes away by itself once the value is right; Ablago refuses to complete it.
     public var canComplete: Bool { kind != "passung" && done == nil }

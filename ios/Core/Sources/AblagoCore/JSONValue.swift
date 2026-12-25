@@ -43,6 +43,17 @@ public enum JSONValue: Hashable, Sendable, Codable {
     public var bool: Bool? { if case .bool(let value) = self { value } else { nil } }
     public subscript(key: String) -> JSONValue? { if case .object(let value) = self { value[key] } else { nil } }
 
+    /// Everything in it that a search could find.
+    var words: String {
+        switch self {
+        case .null, .bool: ""
+        case .number(let value): value.formatted(.number.grouping(.never))
+        case .string(let value): value
+        case .array(let values): values.map(\.words).joined(separator: " ")
+        case .object(let values): values.values.map(\.words).joined(separator: " ")
+        }
+    }
+
     /// One text or a list of texts, e.g. links and choices.
     public var strings: [String] {
         switch self {

@@ -87,7 +87,13 @@ All texts are in `Shared/Localizable.xcstrings`. The workflow "iOS" checks the l
 
 Raise the version in `VERSION` and `Config/Base.xcconfig`, write a section in `CHANGELOG.md`, merge. This creates the release `ios-v…`, and the workflow "iOS: TestFlight" builds, signs and uploads. By hand: **Actions → iOS: TestFlight → Run workflow**.
 
-This needs the GitHub environment `testflight` once, for the branch `main` only, with these secrets:
+Once, this needs in Apple's developer account:
+
+- the app group `group.app.ablago.clients.ios`,
+- the app IDs `app.ablago.clients.ios` and `app.ablago.clients.ios.share`, both with the capability **App Groups** and this group,
+- the app in App Store Connect with the first of the two app IDs.
+
+It also needs the GitHub environment `testflight`, for the branch `main` only, with these secrets:
 
 | Secret | Content |
 | --- | --- |

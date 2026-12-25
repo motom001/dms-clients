@@ -11,6 +11,12 @@ Kleine Hilfen genau dann, wenn du sie brauchst.
 - Erinnerungen plant die App auf dem iPhone selbst: drei Tage vor der Frist um 9 Uhr. Die Mitteilung sagt nur „Eine Frist läuft ab“. Abgehakte und verschobene Fristen fallen beim nächsten Laden weg.
 - Nach **Erledigt** kannst du ein paar Sekunden lang **Rückgängig** tippen, statt vorher gefragt zu werden. Ablago erfährt es erst danach, oder sofort, wenn du die App verlässt.
 
+## 0.3.1
+
+Vorbereitung für TestFlight.
+
+- Die Datenschutzangaben der App nennen jetzt auch die Zeitmessung der Kamera. Sie bleibt auf dem iPhone.
+
 ## 0.3.0
 
 Briefe kommen auch bei schlechter Verbindung von selbst an.

@@ -4,6 +4,8 @@ import SwiftUI
 
 /// The one door to account and settings: the own picture in the top right corner.
 struct UserMenu: View {
+    /// Gets what is to happen once the menu is gone.
+    let then: (@escaping () -> Void) -> Void
     @Environment(AppModel.self) private var model
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
@@ -25,7 +27,7 @@ struct UserMenu: View {
                     }
                     .accessibilityIdentifier("myAccount")
                 }
-                LibrariesSection { dismiss() }
+                LibrariesSection(leave: leave)
                 Section {
                     NavigationLink { ThisIPhoneView() } label: { Label("settings.title", systemImage: "iphone") }
                         .accessibilityIdentifier("thisIPhone")
@@ -33,8 +35,7 @@ struct UserMenu: View {
                         .accessibilityIdentifier("discover")
                     if !session.isDemo {
                         Button {
-                            dismiss()
-                            model.isAdding = true
+                            leave { model.isAdding = true }
                         } label: {
                             Label("libraries.add", systemImage: "link")
                         }
@@ -43,7 +44,7 @@ struct UserMenu: View {
                 }
                 Section {
                     Button(role: .destructive) {
-                        if session.isDemo { model.disconnect() } else { asksToDisconnect = true }
+                        if session.isDemo { leave { model.disconnect() } } else { asksToDisconnect = true }
                     } label: {
                         disconnect
                     }
@@ -53,12 +54,17 @@ struct UserMenu: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("action.done") { dismiss() } } }
             .confirmationDialog("settings.disconnect.ask", isPresented: $asksToDisconnect, titleVisibility: .visible) {
-                Button(role: .destructive) { model.disconnect() } label: { disconnect }
+                Button(role: .destructive) { leave { model.disconnect() } } label: { disconnect }
                 Button("action.cancel", role: .cancel) {}
             } message: {
                 Text("settings.disconnect.text")
             }
         }
+    }
+
+    private func leave(_ action: @escaping () -> Void) {
+        then(action)
+        dismiss()
     }
 
     private var disconnect: Text {

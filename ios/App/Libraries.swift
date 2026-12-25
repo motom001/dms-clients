@@ -3,7 +3,8 @@ import SwiftUI
 
 /// In the user menu: which library is open, and what has come in the others. Only with more than one.
 struct LibrariesSection: View {
-    let close: () -> Void
+    /// Closes the menu and does something afterwards.
+    let leave: (@escaping () -> Void) -> Void
     @Environment(AppModel.self) private var model
     @Environment(Session.self) private var session
 
@@ -22,8 +23,7 @@ struct LibrariesSection: View {
     private func row(_ library: Session) -> some View {
         let isOpen = library === session, news = library.news.new.count
         return Button {
-            close()
-            if !isOpen { model.change(to: library) }
+            leave { if !isOpen { model.change(to: library) } }
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

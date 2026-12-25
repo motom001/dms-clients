@@ -68,6 +68,9 @@ jobs:
       - name: Walk through the app in the simulator
         timeout-minutes: 75
         run: ios/scripts/walk.sh "$SIMULATOR"
+      - name: Why the app has stopped
+        if: failure()
+        run: ios/scripts/crashes.py
       - name: Screenshots
         if: always()
         working-directory: ios

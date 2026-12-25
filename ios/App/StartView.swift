@@ -13,6 +13,8 @@ struct StartView: View {
     @State private var camera: CameraModel?
     @State private var showsFiles = false
     @State private var showsSettings = false
+    /// Chosen in the user menu and changes the screen below it, so it waits until the menu is gone.
+    @State private var afterMenu: (() -> Void)?
     @State private var arrival: Arrival?
     /// A letter that got here while the camera was still closing: iOS would drop a sheet shown at that moment.
     @State private var arrivalAfterCamera: Arrival?
@@ -77,7 +79,12 @@ struct StartView: View {
                 MenuButton { showsSettings = true }
             }
         }
-        .sheet(isPresented: $showsSettings) { UserMenu() }
+        .sheet(isPresented: $showsSettings) {
+            afterMenu?()
+            afterMenu = nil
+        } content: {
+            UserMenu { afterMenu = $0 }
+        }
         .sheet(isPresented: $showsTour) { TourView() }
         .fullScreenCover(isPresented: $scansCode) { NumberScanner { path.append($0) } }
         .sheet(item: $arrival) { arrival in

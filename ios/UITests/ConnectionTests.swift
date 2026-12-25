@@ -6,6 +6,18 @@ final class ConnectionTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
+    /// Where a failed test got stuck.
+    override func tearDown() async throws {
+        guard testRun?.hasSucceeded == false else { return }
+        await MainActor.run {
+            let app = XCUIApplication(), picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            picture.name = "de-stuck-\(name.filter(\.isLetter))"
+            picture.lifetime = .keepAlways
+            add(picture)
+            print("STUCK \(name)", app.state.rawValue, app.state == .runningForeground ? app.debugDescription : "")
+        }
+    }
+
     @MainActor func testLettersArriveByThemselves() async throws {
         guard (try? await tell("up")) != nil else { throw XCTSkip("scripts/pretend-ablago.py is not running") }
         let app = XCUIApplication()
@@ -137,14 +149,19 @@ final class ConnectionTests: XCTestCase {
         _ = try await tell("allow")
         XCTAssertTrue(app.staticTexts["Verbunden"].waitForExistence(timeout: 60), app.debugDescription)
         keep("de-17-einrichten", app)
-        // A simulator without a code has nothing to lock with.
-        let withoutLock = app.buttons["withoutLock"], next = app.buttons["next"]
+        // What was answered by an earlier test, or needs a code this simulator does not have, is not asked.
+        let withoutLock = app.buttons["withoutLock"], next = app.buttons["next"], withoutOffline = app.buttons["withoutOffline"]
         if withoutLock.exists { withoutLock.tap() }
-        XCTAssertTrue(next.waitForExistence(timeout: 20), app.debugDescription)
-        keep("de-18-kamera", app)
-        next.tap()
-        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if question.waitForExistence(timeout: 20) { question.buttons.element(boundBy: 1).tap() }
+        if next.waitForExistence(timeout: 5) {
+            keep("de-18-kamera", app)
+            next.tap()
+            let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+            if question.waitForExistence(timeout: 20) { question.buttons.element(boundBy: 1).tap() }
+        }
+        if withoutOffline.waitForExistence(timeout: 5) {
+            keep("de-18-offline", app)
+            withoutOffline.tap()
+        }
         XCTAssertTrue(app.buttons["Post fotografieren"].waitForExistence(timeout: 60), app.debugDescription)
         _ = try await tell("up")
     }

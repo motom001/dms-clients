@@ -48,6 +48,12 @@ final class AppModel {
     #endif
 
     init() {
+        #if DEBUG
+        // What comes only once, also in the demo: every test sees it like on a new iPhone.
+        if ProcessInfo.processInfo.arguments.contains("-fresh") {
+            for key in [DeadlineReminders.key, DeadlineReminders.othersKey, DeadlineReminders.titlesKey, DeadlineReminders.badgeKey, FoldTip.key, StartView.tipKey, TourView.key, CameraModel.byItselfKey] { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        #endif
         if ProcessInfo.processInfo.arguments.contains("-demo") {
             startDemo()
             return
@@ -58,7 +64,6 @@ final class AppModel {
             AccountStore.delete()
             Uploads.shared.store.removeAll()
             lock.isEnabled = true
-            for key in [DeadlineReminders.key, DeadlineReminders.othersKey, DeadlineReminders.titlesKey, DeadlineReminders.badgeKey, FoldTip.key, StartView.tipKey, TourView.key, CameraModel.byItselfKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         // Already connected: "-connect http://localhost:18099", the pretended Ablago of scripts/walk.sh. Without the lock,
         // because nobody is there to answer when the simulator asks for the code.

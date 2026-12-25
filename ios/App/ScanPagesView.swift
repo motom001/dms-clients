@@ -17,7 +17,7 @@ struct ScanPagesView: View {
             ScrollView {
                 Text("pages.tip").font(.subheadline).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
+                    .padding([.horizontal, .top])
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 18) {
                     ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in tile(page, number: index + 1) }
                 }
@@ -81,32 +81,31 @@ private struct ScanPageView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            VStack(spacing: 0) {
                 if let page = desk.scan(scan)?.pages.first(where: { $0.id == id }) {
-                    PagePicture(desk: desk, page: page)
-                        .accessibilityIdentifier("page")
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 380)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                    Section {
-                        Button("pages.turn", systemImage: "rotate.right") { develop { $0.turns = ($0.turns + 1) % 4 } }
-                        if page.corners != nil {
-                            Toggle("pages.cut", isOn: Binding(get: { !page.isWhole }, set: { on in develop { $0.isWhole = !on } }))
+                    PagePicture(desk: desk, page: page).accessibilityIdentifier("page").frame(maxHeight: 380).padding(.top, 8)
+                    List {
+                        Section {
+                            Button("pages.turn", systemImage: "rotate.right") { develop { $0.turns = ($0.turns + 1) % 4 } }
+                            if page.corners != nil {
+                                Toggle("pages.cut", isOn: Binding(get: { !page.isWhole }, set: { on in develop { $0.isWhole = !on } }))
+                            }
+                            if page.isReady, page.hasBright {
+                                Toggle("pages.light", isOn: Binding(
+                                    get: { !page.isPlain }, set: { on in desk.update(id, in: scan) { $0.isPlain = !on } }))
+                            }
+                            Button("pages.remove", systemImage: "trash", role: .destructive) {
+                                dismiss()
+                                desk.removePage(id, from: scan)
+                            }
+                        } footer: {
+                            Text("pages.light.text")
                         }
-                        if page.isReady, page.hasBright {
-                            Toggle("pages.light", isOn: Binding(
-                                get: { !page.isPlain }, set: { on in desk.update(id, in: scan) { $0.isPlain = !on } }))
-                        }
-                        Button("pages.remove", systemImage: "trash", role: .destructive) {
-                            dismiss()
-                            desk.removePage(id, from: scan)
-                        }
-                    } footer: {
-                        Text("pages.light.text")
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(Text("pages.number \(number)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("action.done") { dismiss() } } }

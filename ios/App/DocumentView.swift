@@ -3,6 +3,9 @@ import PDFKit
 import QuickLook
 import SwiftUI
 
+/// Ablago's document; since iOS 27 SwiftUI has a `Document` too.
+typealias Document = AblagoCore.Document
+
 /// A document over the whole screen, to read and to show at a counter: the screen stays on, two fingers zoom.
 /// PDFs and pictures never touch the disk.
 struct DocumentView: View {

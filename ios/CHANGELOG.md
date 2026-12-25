@@ -2,6 +2,10 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.8.0
+
+- Ohne Verbindung sagt die Kamera gleich, dass der Brief sicher auf dem iPhone bleibt und später rausgeht.
+
 ## 0.7.0
 
 Die Kamera ist ruhiger, fotografiert nur noch, was sie soll, und sieht aus wie im Entwurf der App.

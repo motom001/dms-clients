@@ -1045,6 +1045,23 @@
         }
       }
     },
+    "camera.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Verbindung: Der Brief bleibt sicher auf diesem iPhone und geht später raus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection: the letter stays safe on this iPhone and goes out later."
+          }
+        }
+      }
+    },
     "camera.pages %lld" : {
       "extractionState" : "manual",
       "localizations" : {

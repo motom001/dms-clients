@@ -45,6 +45,7 @@ When you share a protected PDF with Ablago or choose one in the app, it asks for
 
 Every letter first lies safely on the iPhone, also a file from the share menu when Ablago cannot be reached right now.
 
+- **While photographing:** The camera says at once that the letter stays safe on the iPhone and goes out later.
 - **App open:** it tries again by itself as soon as there is a network and Ablago answers.
 - **App left or iPhone locked:** iOS carries on with what is already being sent. What still waits for a connection goes out the next time you open the app.
 - **App closed in the app switcher:** then iOS stops sending, and it continues the next time you open the app.

@@ -106,6 +106,20 @@ final class Session {
 
     /// No connection, but the favourites are on this iPhone: they can be read, nothing can be changed.
     var isOffline: Bool { offline.hasFolders && (problem as? AblagoError)?.isTemporary == true }
+    /// A letter would have to wait on this iPhone, with or without favourites on it.
+    var isUnreachable: Bool { !isDemo && (!outbox.isOnline || (problem as? AblagoError)?.isTemporary == true) }
+
+    /// Asks Ablago for a sign of life: the lists may be older than the last dead zone.
+    func checkConnection() async {
+        guard !isDemo else { return }
+        do {
+            _ = try await client.me()
+            if (problem as? AblagoError)?.isTemporary == true { await load() }
+        } catch let error as AblagoError where error.isTemporary {
+            problem = error
+        } catch {}
+    }
+
     /// Answers questions about folders, from Ablago or from this iPhone.
     var reader: AblagoClient { isOffline ? offline.client : client }
 

@@ -45,6 +45,7 @@ Teilst du ein geschütztes PDF mit Ablago oder wählst es in der App aus, fragt 
 
 Jeder Brief liegt zuerst sicher auf dem iPhone, auch eine Datei aus dem Teilen-Menü, wenn Ablago gerade nicht erreichbar ist.
 
+- **Beim Fotografieren:** Die Kamera sagt gleich, dass der Brief sicher auf dem iPhone bleibt und später rausgeht.
 - **App offen:** Sie versucht es von selbst wieder, sobald Netz da ist und Ablago antwortet.
 - **App verlassen oder iPhone gesperrt:** Was schon gesendet wird, sendet iOS weiter. Was noch auf eine Verbindung wartet, geht beim nächsten Öffnen raus.
 - **App im App-Umschalter beendet:** Dann hört iOS auf zu senden, und es geht beim nächsten Öffnen weiter.

@@ -19,6 +19,8 @@ public enum AblagoError: Error, Equatable, Sendable {
     /// Another device was faster with this QR code.
     case invitationUsed
     case invitationExpired
+    /// This Ablago does not know what the app asks for yet.
+    case tooOld
     case server(status: Int, message: String?)
 
     /// Nothing is wrong with the request itself: trying again later may work.
@@ -116,7 +118,36 @@ public struct AblagoClient: Sendable {
         return data
     }
 
+    /// Tasks this person assigned or handed over that now lie with someone else, also those done in the last days.
+    /// An older Ablago does not know the question: nothing to show then.
+    public func tasksWithOthers() async throws -> [AblagoTask] {
+        do { return try await get("aufgaben/bei-anderen") } catch AblagoError.notFound { return [] }
+    }
+
+    public func recipients(ofTask id: String) async throws -> [Recipient] {
+        let (data, status) = try await exchange("GET", "aufgaben/\(try Self.segment(id))/empfaenger")
+        if status == 404 { throw AblagoError.tooOld }
+        guard status == 200 else { throw Self.failure(status, data) }
+        let answer: Recipients = try decode(data)
+        return answer.all
+    }
+
+    public func notes(ofFolder id: String) async throws -> [Note] { try await get("mappen/\(try Self.segment(id))/notizen") }
+
     // MARK: Changing
+
+    public func handOver(task id: String, to recipient: Recipient) async throws {
+        try await change("POST", "aufgaben/\(try Self.segment(id))/delegieren", json: [recipient.isRole ? "rolle" : "empfaengerId": recipient.id])
+    }
+
+    public func addNote(_ text: String, toFolder id: String) async throws {
+        try await change("POST", "mappen/\(try Self.segment(id))/notizen", json: ["text": text])
+    }
+
+    /// On that day the reminder stands in "To do", here and in the browser.
+    public func remind(ofFolder id: String, on day: String, text: String) async throws {
+        try await change("POST", "mappen/\(try Self.segment(id))/erinnerungen", json: ["datum": day, "text": text])
+    }
 
     public func complete(task id: String) async throws {
         try await change("POST", "aufgaben/\(try Self.segment(id))/erledigt")
@@ -179,8 +210,8 @@ public struct AblagoClient: Sendable {
         return try decode(data)
     }
 
-    private func change(_ method: String, _ path: String) async throws {
-        let (data, status) = try await exchange(method, path)
+    private func change(_ method: String, _ path: String, json: [String: String]? = nil) async throws {
+        let (data, status) = try await exchange(method, path, json: json)
         guard (200..<300).contains(status) else { throw Self.failure(status, data) }
     }
 

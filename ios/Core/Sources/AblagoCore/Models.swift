@@ -164,12 +164,18 @@ public struct AblagoTask: Decodable, Sendable, Identifiable, Hashable {
     public let date: String?
     public let done: String?
     public let folderTitle: String?
+    /// Only for tasks that lie with someone else.
+    public let recipientName: String?
+    public let roleName: String?
 
     enum CodingKeys: String, CodingKey {
         case id, text
         case folderId = "mappeId", recipientId = "empfaengerId", kind = "art", date = "datum", done = "erledigt"
-        case folderTitle = "mappeTitel"
+        case folderTitle = "mappeTitel", recipientName = "empfaengerName", roleName = "rolleName"
     }
+
+    /// The person or role it lies with.
+    public var holder: String? { recipientName ?? roleName }
 
     /// A task that a value "does not fit" goes away by itself once the value is right; Ablago refuses to complete it.
     public var canComplete: Bool { kind != "passung" && done == nil }

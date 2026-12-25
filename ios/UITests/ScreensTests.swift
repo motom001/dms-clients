@@ -138,6 +138,53 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
     }
 
+    /// Later, a note, and the task goes to Tom: the list and the folder say where it is.
+    @MainActor func testHandsATaskOver() {
+        let app = launch(language: "de", arguments: ["-demo"])
+        XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))
+        tab(app, 2).tap()
+        XCTAssertTrue(app.staticTexts["Bei Tom Becker"].waitForExistence(timeout: 30))
+        app.staticTexts["Beitrag 2027 zahlen"].firstMatch.tap()
+
+        let handOver = app.buttons["handOver"].firstMatch
+        XCTAssertTrue(handOver.waitForExistence(timeout: 30))
+        app.buttons["later"].firstMatch.tap()
+        let tomorrow = app.buttons["Morgen"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 10))
+        keep("de-20-spaeter", app)
+        tomorrow.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Ablago erinnert dich'")).firstMatch.waitForExistence(timeout: 10))
+
+        app.buttons["addNote"].firstMatch.tap()
+        let note = app.descendants(matching: .any)["note"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 10))
+        note.tap()
+        note.typeText("Betrag geprüft")
+        app.buttons["Speichern"].firstMatch.tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 10))
+
+        handOver.tap()
+        let sentence = app.descendants(matching: .any)["sentence"].firstMatch
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sieht diese Mappe nicht"].waitForExistence(timeout: 10))
+        // Tom is the only one who can read the folder and is chosen already.
+        let send = app.buttons["sendHandOver"].firstMatch
+        XCTAssertTrue(send.isEnabled)
+        keep("de-21-weitergeben", app)
+        sentence.tap()
+        sentence.typeText("Machst du das bis Freitag?")
+        for _ in 0..<3 where !send.isHittable { app.swipeUp() }
+        send.tap()
+        XCTAssertTrue(sentence.waitForNonExistence(timeout: 30))
+        let others = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tom Becker kümmert sich darum'")).firstMatch
+        XCTAssertTrue(others.waitForExistence(timeout: 10))
+        XCTAssertFalse(handOver.exists)
+        keep("de-22-bei-tom", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Bei Tom Becker"].waitForExistence(timeout: 10))
+        keep("de-23-zu-erledigen-bei-tom", app)
+    }
+
     @MainActor private func tab(_ app: XCUIApplication, _ index: Int) -> XCUIElement { app.tabBars.buttons.element(boundBy: index) }
 
     @MainActor private func keep(_ name: String, _ app: XCUIApplication) {

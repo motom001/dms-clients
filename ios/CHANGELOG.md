@@ -2,6 +2,16 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.7.0
+
+„Zu erledigen“, wie es im Entwurf steht.
+
+- **Weitergeben:** Eine Aufgabe geht an eine andere Person oder Rolle, auf Wunsch mit einem Satz dazu. Wer die Mappe nicht sieht, ist ausgegraut. Das braucht die nächste Version von Ablago.
+- **Bei anderen:** Unter den eigenen Aufgaben steht, was gerade bei jemand anderem liegt und was davon fertig ist.
+- **Später:** Ablago erinnert morgen, am Wochenende oder nächste Woche noch einmal.
+- **Notiz dazu** direkt an der Aufgabe. Die Notizen einer Mappe stehen jetzt auch in der App.
+- Ein Punkt zeigt, wie dringend etwas ist: orange ab drei Wochen vorher, rot, wenn es vorbei ist.
+
 ## 0.6.0
 
 Verbinden in einem Zug, und von Mappe zu Mappe springen.
@@ -10,6 +20,7 @@ Verbinden in einem Zug, und von Mappe zu Mappe springen.
 - Solange die App auf deine Bestätigung wartet, bleibt der Bildschirm an.
 - **Gleich am Anfang** fragt die App, ob sie sich mit Face ID sperren soll, und nach der Kamera.
 - **Verknüpft:** Eine Mappe zeigt jetzt auch, was auf sie verweist, zum Beispiel die Rechnungen zu einem Auto. Ein Tipp führt hin.
+
 ## 0.4.1
 
 Die Kamera ist ruhiger, fotografiert nur noch, was sie soll, und sieht aus wie im Entwurf der App.

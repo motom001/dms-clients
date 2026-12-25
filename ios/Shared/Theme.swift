@@ -36,6 +36,25 @@ struct MainButtonStyle: ButtonStyle {
     }
 }
 
+/// The buttons in the card "Your task": one filled, the others quiet.
+struct CardButtonStyle: ButtonStyle {
+    var isMain = false
+    /// Side by side: no button may shrink until its word breaks.
+    var isRow = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.bold())
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: isRow, vertical: false)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 8)
+            .foregroundStyle(isMain ? Theme.onAccent : Theme.accent)
+            .background(isMain ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.background), in: .rect(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
 /// The tray with the sheet, drawn as in the logo.
 struct Logo: View {
     var body: some View {

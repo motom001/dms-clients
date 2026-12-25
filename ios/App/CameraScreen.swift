@@ -214,6 +214,7 @@ struct CameraScreen: View {
     @State private var showsPages = false
     @State private var asksToDiscard = false
     @State private var isComplete = false
+    @State private var showsFoldTip = FoldTip.isDue
 
     var body: some View {
         running
@@ -248,7 +249,10 @@ struct CameraScreen: View {
     /// Everything that happens by itself can also be heard and felt.
     private var announced: some View {
         layout
-            .onChange(of: model.pages.count) { before, now in if now > before { say("camera.pages \(now)") } }
+            .onChange(of: model.pages.count) { before, now in
+                if now > before { say("camera.pages \(now)") }
+                if showsFoldTip { foldTipSeen() }
+            }
             .onChange(of: model.isKnown) { _, isKnown in if isKnown { say("camera.known") } }
             .onChange(of: model.hint) { if model.state == .running { say(message) } }
             .sensoryFeedback(.success, trigger: model.pages.count) { before, now in now > before }
@@ -312,6 +316,9 @@ struct CameraScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
+                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil {
+                    foldTip.frame(maxHeight: .infinity, alignment: .top)
+                }
                 if model.doubtful == nil, !model.needsLight {
                     Text(message)
                         .font(.headline)
@@ -324,6 +331,30 @@ struct CameraScreen: View {
                 }
             }
         }
+    }
+
+    /// Before the first letter, once: folds are what makes pages hard to read, as long as the app does not flatten them.
+    private var foldTip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("camera.fold", systemImage: "envelope.open").font(.headline)
+            Text("camera.fold.text").font(.subheadline)
+            Button("camera.fold.ok") { foldTipSeen() }
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                .accessibilityIdentifier("foldTip")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .background(.black.opacity(0.75), in: .rect(cornerRadius: 16))
+        .foregroundStyle(.white)
+        .padding(12)
+        .onAppear { say("camera.fold.said") }
+        .transition(.opacity)
+    }
+
+    private func foldTipSeen() {
+        FoldTip.seen()
+        withAnimation { showsFoldTip = false }
     }
 
     private var message: LocalizedStringResource {

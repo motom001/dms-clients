@@ -72,25 +72,3 @@ struct FavouritesView: View {
         .refreshable { await session.refresh() }
     }
 }
-
-struct TasksView: View {
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        List {
-            ProblemSection()
-            ForEach(session.tasks) { task in
-                TaskRow(task: task).swipeActions {
-                    if task.canComplete { Button("task.done") { session.complete(task) }.tint(Theme.accent) }
-                }
-            }
-        }
-        .overlay {
-            if session.hasLoaded, session.tasks.isEmpty {
-                ContentUnavailableView("tasks.none", systemImage: "checkmark.circle", description: Text("tasks.none.text"))
-            }
-        }
-        .navigationTitle("tab.tasks")
-        .refreshable { await session.refresh() }
-    }
-}

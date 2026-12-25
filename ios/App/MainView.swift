@@ -60,9 +60,24 @@ private struct UndoBar: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let notice = session.notice {
+                Label {
+                    Text(verbatim: notice).lineLimit(3)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(.regularMaterial, in: .rect(cornerRadius: 14))
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.default, value: session.undoable?.id)
+        .animation(.default, value: session.notice)
     }
 }
 
@@ -88,21 +103,6 @@ struct FolderRow: View {
                 }
             } icon: {
                 Image(systemName: session.isPost(folder) ? "tray" : "folder").foregroundStyle(Theme.accent)
-            }
-        }
-    }
-}
-
-struct TaskRow: View {
-    let task: AblagoTask
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        NavigationLink(value: FolderLink(id: task.folderId, title: task.folderTitle ?? "")) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: task.text)
-                Text(verbatim: [task.folderTitle, session.due(task)].compactMap { $0?.nilIfEmpty }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

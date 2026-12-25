@@ -10,6 +10,9 @@ public actor DemoTransport: Transport {
 
     private let german: Bool
     private var done = Set<String>()
+    /// Task to person.
+    private var handedOver = ["karte": "tom"]
+    private var notes: [String: [String]] = [:]
     private var favourites: Set<String> = ["waschmaschine", "versichertenkarte"]
     private var scanned: [(id: String, title: String, file: Data?, name: String)] = []
 
@@ -26,10 +29,19 @@ public actor DemoTransport: Transport {
         case ("GET", "ich", 2):
             return json(["neuePost": post.count, "zuErledigen": openTasks.count, "ueberfaellig": 0])
         case ("GET", "typen", _): return json(types)
-        case ("GET", "aufgaben", _): return json(openTasks)
+        case ("GET", "aufgaben", 1): return json(openTasks)
+        case ("GET", "aufgaben", 2): return json(tasks.filter { handedOver[$0["id"] as? String ?? ""] != nil })
+        case ("GET", "aufgaben", 3):
+            return json(["personen": people.map { ["id": $0.id, "name": $0.name, "liest": $0.canRead] }, "rollen": [Any]()])
         case ("POST", "aufgaben", 3):
-            done.insert(path[1])
+            if path[2] == "delegieren" { handedOver[path[1]] = body(request)["empfaengerId"] } else { done.insert(path[1]) }
             return json([String: Any]())
+        case ("GET", "mappen", 3):
+            return json((notes[path[1]] ?? []).enumerated().map { ["id": "\(path[1])-\($0.offset)", "text": $0.element] })
+        case ("POST", "mappen", 3) where path[2] == "notizen":
+            notes[path[1], default: []].append(body(request)["text"] ?? "")
+            return json([String: Any](), status: 201)
+        case ("POST", "mappen", 3) where path[2] == "erinnerungen": return json([String: Any](), status: 201)
         case ("GET", "mappen", 1): return json(page(query))
         case ("GET", "mappen", 2): return details(path[1])
         case ("PUT", "mappen", 3):
@@ -42,8 +54,8 @@ public actor DemoTransport: Transport {
             scanned.removeAll { $0.id == path[1] }
             return json([String: Any]())
         case ("POST", "post", 1):
-            let values = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: String]
-            let item = (id: "scan-\(scanned.count + 1)", title: values?["betreff"] ?? t("Neue Post", "New post"), file: Data?.none, name: "")
+            let values = body(request)
+            let item = (id: "scan-\(scanned.count + 1)", title: values["betreff"] ?? t("Neue Post", "New post"), file: Data?.none, name: "")
             scanned.insert(item, at: 0)
             return json(folder(item.id, "post", item.title, ["stand": "Neu"]), status: 201)
         case ("POST", "mappen", 3):
@@ -56,7 +68,13 @@ public actor DemoTransport: Transport {
         }
     }
 
+    private func body(_ request: URLRequest) -> [String: String] {
+        request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: String] ?? [:]
+    }
+
     // MARK: Contents
+
+    private var people: [(id: String, name: String, canRead: Bool)] { [("tom", "Tom Becker", true), ("jonas", "Jonas Becker", false)] }
 
     private func t(_ de: String, _ en: String) -> String { german ? de : en }
 
@@ -140,8 +158,11 @@ public actor DemoTransport: Transport {
         ]
     }
 
-    private var openTasks: [[String: Any]] {
-        [
+    /// Still to be done by the person who looks around.
+    private var openTasks: [[String: Any]] { tasks.filter { handedOver[$0["id"] as? String ?? ""] == nil } }
+
+    private var tasks: [[String: Any]] {
+        let all: [[String: Any]] = [
             [
                 "id": "beitrag", "mappeId": "hausrat", "empfaengerId": "lena", "art": "frist", "datum": inDays(15),
                 "text": t("Beitrag 2027 zahlen", "Pay the premium for 2027"),
@@ -152,7 +173,16 @@ public actor DemoTransport: Transport {
                 "text": t("Flusensieb reinigen", "Clean the lint filter"),
                 "mappeTitel": t("Waschmaschine Wavia WM 714", "Washing machine Wavia WM 714"),
             ],
-        ].filter { !done.contains($0["id"] as? String ?? "") }
+            [
+                "id": "karte", "mappeId": "versichertenkarte", "empfaengerId": "lena", "art": "manuell",
+                "text": t("Neues Foto für die Karte schicken", "Send a new photo for the card"),
+                "mappeTitel": t("Versichertenkarte Lena", "Health insurance card Lena"),
+            ],
+        ]
+        return all.filter { !done.contains($0["id"] as? String ?? "") }.map { task in
+            guard let holder = people.first(where: { $0.id == handedOver[task["id"] as? String ?? ""] }) else { return task }
+            return task.merging(["empfaengerId": holder.id, "empfaengerName": holder.name]) { _, new in new }
+        }
     }
 
     private func page(_ query: [String: String]) -> [String: Any] {
@@ -190,7 +220,7 @@ public actor DemoTransport: Transport {
         }
         return json([
             "mappe": folder, "favorit": favourites.contains(id), "bezuege": references, "rueckverweise": backlinks,
-            "aufgaben": openTasks.filter { $0["mappeId"] as? String == id },
+            "aufgaben": tasks.filter { $0["mappeId"] as? String == id },
             "dokumente": names.map { ["id": $0.0, "name": $0.1, "mime": "application/pdf", "groesse": 24_000, "ocr": ["seiten": 1]] },
         ])
     }

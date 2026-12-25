@@ -6,6 +6,7 @@ struct FolderView: View {
     let link: FolderLink
     @Environment(Session.self) private var session
     @State private var details: FolderDetails?
+    @State private var notes: [Note] = []
     @State private var problem: String?
     @State private var shown: Document?
     /// Types of linked folders the person opened or closed; until then short lists are open.
@@ -15,10 +16,12 @@ struct FolderView: View {
         List {
             if let problem { ProblemText(problem) }
             if let details {
-                ForEach(details.tasks.filter(isMine)) { taskCard($0) }
+                ForEach(details.tasks.filter(isMine)) { TaskCard(task: $0) { Task { await load() } } }
+                ForEach(withOthers) { WithOthersCard(task: $0) }
                 values(details)
                 documents(details)
                 linked(details)
+                NotesSection(notes: notes)
             } else if problem == nil {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
@@ -43,18 +46,8 @@ struct FolderView: View {
             && (task.recipientId == session.me?.user.id || session.tasks.contains { $0.id == task.id })
     }
 
-    private func taskCard(_ task: AblagoTask) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("task.yours").font(.footnote.bold()).foregroundStyle(Theme.taskText)
-                Text(verbatim: task.text).font(.headline)
-                if let due = session.due(task) { Text(verbatim: due).font(.subheadline).foregroundStyle(.secondary) }
-                if task.canComplete { Button("task.done") { session.complete(task) }.buttonStyle(MainButtonStyle()).padding(.top, 4) }
-            }
-            .padding(.vertical, 4)
-            .listRowBackground(Theme.taskGround)
-        }
-    }
+    /// Handed over or assigned by this person, and not done yet.
+    private var withOthers: [AblagoTask] { session.tasksWithOthers.filter { $0.folderId == link.id && $0.done == nil } }
 
     @ViewBuilder private func values(_ details: FolderDetails) -> some View {
         if let type = session.types[details.folder.typeId] {
@@ -143,6 +136,8 @@ struct FolderView: View {
         do {
             details = try await session.client.folder(link.id)
             problem = nil
+            // The folder is worth showing without its notes.
+            if let notes = try? await session.client.notes(ofFolder: link.id) { self.notes = notes }
         } catch is CancellationError {
         } catch {
             problem = errorText(error)

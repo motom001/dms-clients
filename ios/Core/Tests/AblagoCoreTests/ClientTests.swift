@@ -163,6 +163,52 @@ struct ClientTests {
     }
 }
 
+@Suite("Handing over")
+struct HandingOverTests {
+    private func client(_ script: Script) throws -> AblagoClient {
+        AblagoClient(address: try ServerAddress("https://ablago.example.org"), key: "k", transport: script)
+    }
+
+    @Test func peopleComeBeforeRolesAndSayWhoCannotRead() async throws {
+        let script = Script([(#"{"personen":[{"id":"b","name":"Tom","liest":true,"abwesend":true},{"id":"a","name":"Jonas","liest":false}],"rollen":[{"id":"r","name":"Buchhaltung","mitglieder":2,"liest":true}]}"#, 200)])
+        let all = try await client(script).recipients(ofTask: "t-1")
+        #expect(all.map(\.name) == ["Jonas", "Tom", "Buchhaltung"])
+        #expect(all.map(\.canRead) == [false, true, true])
+        #expect(all.map(\.isRole) == [false, false, true])
+        #expect(all[1].isAway)
+    }
+
+    @Test func aRoleGetsItAsARole() async throws {
+        let script = Script([("{}", 200), ("{}", 200)])
+        let client = try client(script)
+        try await client.handOver(task: "t-1", to: Recipient(id: "r", name: "Buchhaltung", members: 2, canRead: true, isAway: false))
+        try await client.handOver(task: "t-1", to: Recipient(id: "a", name: "Tom", members: nil, canRead: true, isAway: false))
+        let bodies = await script.requests.map { String(decoding: $0.httpBody ?? Data(), as: UTF8.self) }
+        #expect(bodies == [#"{"rolle":"r"}"#, #"{"empfaengerId":"a"}"#])
+    }
+
+    @Test func anOlderAblagoIsNotAnError() async throws {
+        let client = try client(Script([(#"{"fehler":"Nicht gefunden"}"#, 404), (#"{"fehler":"Nicht gefunden"}"#, 404)]))
+        #expect(try await client.tasksWithOthers().isEmpty)
+        await #expect(throws: AblagoError.tooOld) { _ = try await client.recipients(ofTask: "t-1") }
+    }
+
+    /// 25 December 2026 is a Friday.
+    @Test(arguments: [("2026-12-25", "2026-12-26", "2026-12-26", "2026-12-28"), ("2026-12-26", "2026-12-27", "2027-01-02", "2026-12-28"), ("2026-12-28", "2026-12-29", "2027-01-02", "2027-01-04")])
+    func laterIsAlwaysAhead(today: String, tomorrow: String, weekend: String, nextWeek: String) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let now = try Date.ISO8601FormatStyle().parse("\(today)T21:30:00Z")
+        #expect(Later.tomorrow.day(from: now, in: calendar) == tomorrow)
+        #expect(Later.weekend.day(from: now, in: calendar) == weekend)
+        #expect(Later.nextWeek.day(from: now, in: calendar) == nextWeek)
+        #expect(Urgency(date: tomorrow, now: now, calendar: calendar) == .soon)
+        #expect(Urgency(date: "2026-12-01", now: now, calendar: calendar) == .overdue)
+        #expect(Urgency(date: "2027-06-01", now: now, calendar: calendar) == .calm)
+        #expect(Urgency(date: nil, now: now, calendar: calendar) == .calm)
+    }
+}
+
 /// What the app would have written down before the line broke.
 private actor Memory {
     private(set) var delivery: Delivery?
@@ -191,8 +237,15 @@ struct DemoTests {
         for document in folder.documents {
             #expect(try await client.content(of: document.id).starts(with: Data("%PDF-".utf8)))
         }
+        #expect(try await client.tasksWithOthers().map(\.holder) == ["Tom Becker"])
+        let tom = try #require(try await client.recipients(ofTask: "flusensieb").first { $0.canRead })
+        try await client.handOver(task: "flusensieb", to: tom)
+        #expect(try await client.tasks().map(\.id) == ["beitrag"])
+        #expect(try await client.tasksWithOthers().map(\.id) == ["flusensieb", "karte"])
+        try await client.addNote("Danke!", toFolder: "waschmaschine")
+        #expect(try await client.notes(ofFolder: "waschmaschine").map(\.text) == ["Danke!"])
         try await client.complete(task: "beitrag")
-        #expect(try await client.tasks().map(\.id) == ["flusensieb"])
+        #expect(try await client.tasks().isEmpty)
 
         var delivery = Delivery(name: "Scan.pdf", mime: "application/pdf", subject: "Brief", channel: "Scan")
         try await delivery.send(DemoTransport.pdf(["Brief"]), with: client)

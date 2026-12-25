@@ -15,10 +15,15 @@ final class Session {
     private(set) var types: [String: FolderType] = [:]
     private(set) var newPost: [Folder] = []
     private(set) var tasks: [AblagoTask] = []
+    /// Assigned or handed over by this person: open ones, and those done in the last days.
+    private(set) var tasksWithOthers: [AblagoTask] = []
     private(set) var favourites: [Folder] = []
     private(set) var hasLoaded = false
     /// The last error of loading; the lists keep what they had.
     private(set) var problem: (any Error)?
+    /// Says for a few seconds what has just worked, where "Undo" stands otherwise.
+    private(set) var notice: String?
+    @ObservationIgnored private var noticeTimer: Task<Void, Never>?
     /// Ticked off a moment ago and still to be taken back: Ablago cannot reopen a task, so it hears of it only afterwards.
     private(set) var undoable: AblagoTask?
     /// Ticked off while the app runs, also those still waiting: a list loaded meanwhile does not bring them back.
@@ -62,6 +67,8 @@ final class Session {
                     return recipient.isEmpty || recipient == user.user.id
                 }
             }
+            // Not worth an error of its own: the person's own list is there.
+            if let others = try? await client.tasksWithOthers() { tasksWithOthers = others }
             problem = nil
             hasLoaded = true
             await reminders.plan(self.tasks)
@@ -94,6 +101,7 @@ final class Session {
         completed.insert(task.id)
         tasks.removeAll { $0.id == task.id }
         undoable = task
+        notice = nil
         let time = undoTime
         let timer = Task { [weak self] in
             do { try await Task.sleep(for: time) } catch { return }
@@ -136,6 +144,37 @@ final class Session {
     private func putBack(_ task: AblagoTask) {
         guard !tasks.contains(where: { $0.id == task.id }) else { return }
         tasks = Self.sorted(tasks + [task])
+    }
+
+    /// The task leaves the own list and stands under "With ..." from now on.
+    func handOver(_ task: AblagoTask, to recipient: Recipient) async throws {
+        try await client.handOver(task: task.id, to: recipient)
+        tasks.removeAll { $0.id == task.id }
+        reminders.forget(task.id)
+        say(String(localized: "handOver.done \(recipient.name)"))
+        if let others = try? await client.tasksWithOthers() { tasksWithOthers = others }
+    }
+
+    func remind(_ task: AblagoTask, _ later: Later) async throws {
+        let day = later.day()
+        try await client.remind(ofFolder: task.folderId, on: day, text: task.text)
+        say(String(localized: "later.done \(text.date(day))"))
+    }
+
+    func say(_ sentence: String) {
+        notice = sentence
+        AccessibilityNotification.Announcement(sentence).post()
+        noticeTimer?.cancel()
+        noticeTimer = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            self?.notice = nil
+        }
+    }
+
+    /// The one name when all lie with the same person; otherwise nil.
+    var onlyHolder: String? {
+        let holders = Set(tasksWithOthers.map(\.holder))
+        return holders.count == 1 ? holders.first ?? nil : nil
     }
 
     func setFavourite(_ on: Bool, _ folder: Folder) async throws {

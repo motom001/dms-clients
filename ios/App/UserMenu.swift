@@ -113,7 +113,7 @@ private struct MyAccountView: View {
                 VStack(spacing: 12) {
                     Avatar(size: 104)
                     if let picture = session.profile?.picture, picture.isOn, picture.isOwn, !session.isOffline {
-                        PhotosPicker(selection: $choice, matching: .images) {
+                        PhotosPicker(selection: $choice, matching: .images) { [isBusy] in
                             if isBusy { ProgressView() } else { Text("account.picture.change").font(.subheadline.bold()) }
                         }
                         .accessibilityIdentifier("changePicture")

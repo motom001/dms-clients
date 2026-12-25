@@ -10,15 +10,20 @@ struct ProtectedImport: Identifiable {
 
 struct ProtectedImportView: View {
     let item: ProtectedImport
-    /// The file arrived or waits on this iPhone; the sentence says what became of the password.
-    let ended: (Outbox.Outcome, String) -> Void
+    /// What the person sees in the same sheet once the file arrived or waits on this iPhone.
+    let result: (Arrival) -> ArrivalView
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var delivery: Delivery?
+    @State private var arrival: Arrival?
     @State private var isSending = false
     @State private var problem: String?
 
     var body: some View {
+        if let arrival { result(arrival) } else { form }
+    }
+
+    private var form: some View {
         NavigationStack {
             Form {
                 Section { Label { Text(verbatim: item.delivery.name) } icon: { Image(systemName: "doc.text").foregroundStyle(Theme.accent) } }
@@ -51,18 +56,22 @@ struct ProtectedImportView: View {
                     try await delivery.send(item.pdf.file, with: session.client)
                 } catch let error as AblagoError where error.isTemporary {
                     let outcome = try await session.outbox.deliver(item.pdf.file, delivery, waits: false)
-                    ended(outcome, String(localized: "password.later"))
-                    return dismiss()
+                    return end(outcome, String(localized: "password.later"))
                 }
                 let answer = item.pdf.answer
                 let opened = await session.client.open(delivery, with: answer)
-                ended(.arrived, passwordOutcome(opened, answer))
-                dismiss()
+                end(.arrived, passwordOutcome(opened, answer), post: delivery.postId)
             } catch {
                 self.delivery = delivery
                 problem = errorText(error)
             }
         }
+    }
+
+    /// The sentence says what became of the password.
+    private func end(_ outcome: Outbox.Outcome, _ sentence: String, post: String? = nil) {
+        arrival = Arrival(outcome: outcome, subject: item.delivery.subject ?? item.delivery.name, pages: nil, note: sentence, post: post)
+        Task { await session.refresh() }
     }
 
     private func cancel() {

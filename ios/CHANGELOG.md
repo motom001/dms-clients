@@ -12,6 +12,7 @@ Neue Post erledigst du jetzt auf dem iPhone.
 - **Neue Post** steht auch in **Zu erledigen**.
 - **Erinnerung antippen** öffnet die Mappe mit der Aufgabe.
 - Ohne Verbindung sagt die Kamera gleich, dass der Brief sicher auf dem iPhone bleibt und später rausgeht.
+- Nach einem **PDF mit Passwort** siehst du jetzt immer, dass es in Neue Post liegt, und kannst es gleich zuordnen.
 
 ## 0.7.0
 

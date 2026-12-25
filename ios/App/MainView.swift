@@ -14,6 +14,11 @@ struct MainView: View {
             Place { FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }
         }
         .task(id: phase == .active) { if phase == .active { await session.refresh() } }
+        .onChange(of: phase) { _, phase in if phase == .background { Task { await session.finishAll() } } }
+        // Once, not in each of the four places that show the bar.
+        .onChange(of: session.undoable) { _, task in
+            if let task { AccessibilityNotification.Announcement(String(localized: "task.doneNow.said \(task.text)")).post() }
+        }
     }
 }
 
@@ -25,6 +30,39 @@ private struct Place<Content: View>: View {
         NavigationStack {
             content.navigationDestination(for: FolderLink.self) { FolderView(link: $0) }
         }
+        .safeAreaInset(edge: .bottom) { UndoBar() }
+    }
+}
+
+/// "Done" can be taken back for a few seconds, instead of a question before every tick.
+private struct UndoBar: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        ZStack {
+            if let task = session.undoable {
+                HStack(spacing: 12) {
+                    Label {
+                        Text("task.doneNow \(task.text)").lineLimit(2)
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                    }
+                    .font(.subheadline)
+                    Spacer(minLength: 8)
+                    Button("task.undo") { session.undo() }
+                        .font(.subheadline.bold())
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("undo")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(.regularMaterial, in: .rect(cornerRadius: 14))
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.default, value: session.undoable?.id)
     }
 }
 

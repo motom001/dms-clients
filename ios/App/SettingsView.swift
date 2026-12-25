@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var asksToDisconnect = false
 
     var body: some View {
@@ -26,6 +27,7 @@ struct SettingsView: View {
                         Text(model.lock.isPossible ? "settings.lock.text" : "settings.lock.impossible")
                     }
                 }
+                if !session.isDemo { reminders }
                 Section {
                     Text("settings.privacy.text").font(.subheadline)
                     Link("settings.source", destination: URL(string: "https://github.com/motom001/dms-clients/tree/main/ios")!)
@@ -50,6 +52,33 @@ struct SettingsView: View {
                 Text("settings.disconnect.text")
             }
         }
+    }
+
+    /// Switched on by "Yes, remind me" on the start screen, or here.
+    private var reminders: some View {
+        Section {
+            Toggle("settings.reminders", isOn: Binding(
+                get: { session.reminders.choice == .yes && !session.reminders.isDenied },
+                set: { on in
+                    if on { Task { await session.reminders.agree(session.tasks) } } else { session.reminders.decline() }
+                }
+            ))
+            .disabled(session.reminders.isDenied)
+        } footer: {
+            if session.reminders.isDenied {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.reminders.denied")
+                    Button("camera.settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                    .font(.footnote.bold())
+                }
+            } else {
+                Text("settings.reminders.text")
+            }
+        }
+        // Whether iOS still allows it, after a visit to its settings.
+        .task { await session.reminders.plan(session.tasks) }
     }
 
     private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }

@@ -8,6 +8,7 @@ final class Session {
     let isDemo: Bool
     let outbox: Outbox
     let desk: ScanDesk
+    let reminders: DeadlineReminders
     let text = FieldText(locale: .current, yes: String(localized: "value.yes"), no: String(localized: "value.no"))
 
     private(set) var me: Me?
@@ -18,12 +19,18 @@ final class Session {
     private(set) var hasLoaded = false
     /// The last error of loading; the lists keep what they had.
     private(set) var problem: (any Error)?
+    /// Ticked off a moment ago and still to be taken back: Ablago cannot reopen a task, so it hears of it only afterwards.
+    private(set) var undoable: AblagoTask?
+    /// Ticked off while the app runs, also those still waiting: a list loaded meanwhile does not bring them back.
+    private(set) var completed: Set<String> = []
+    @ObservationIgnored private var waiting: [String: (task: AblagoTask, timer: Task<Void, Never>)] = [:]
 
     init(client: AblagoClient, isDemo: Bool) {
         self.client = client
         self.isDemo = isDemo
         outbox = Outbox(client: client, uploads: isDemo ? nil : .shared)
         desk = ScanDesk(isDemo: isDemo)
+        reminders = DeadlineReminders(isDemo: isDemo)
         outbox.onArrival = { [weak self] in Task { await self?.load() } }
     }
 
@@ -46,7 +53,7 @@ final class Session {
             let known = try await types
             self.me = user
             self.types = Dictionary(known.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            self.tasks = Self.sorted(try await tasks)
+            self.tasks = Self.sorted(try await tasks).filter { !completed.contains($0.id) }
             self.favourites = try await favourites.folders
             if let post = known.first(where: { $0.system == "post" }) {
                 // Like the counter in the browser: for this person or for nobody in particular.
@@ -57,6 +64,7 @@ final class Session {
             }
             problem = nil
             hasLoaded = true
+            await reminders.plan(self.tasks)
         } catch is CancellationError {
         } catch {
             problem = error
@@ -77,9 +85,57 @@ final class Session {
         return try await outbox.deliver(file, delivery, waits: waits) { desk.remove(scan) }
     }
 
-    func complete(_ task: AblagoTask) async throws {
-        try await client.complete(task: task.id)
+    /// Long enough to notice a wrong tap; longer while VoiceOver reads it out.
+    private var undoTime: Duration { UIAccessibility.isVoiceOverRunning ? .seconds(15) : .seconds(6) }
+
+    /// Off the list at once; Ablago hears of it when the time for "Undo" is over, or when the app is left.
+    func complete(_ task: AblagoTask) {
+        guard waiting[task.id] == nil, !completed.contains(task.id) else { return }
+        completed.insert(task.id)
         tasks.removeAll { $0.id == task.id }
+        undoable = task
+        let time = undoTime
+        let timer = Task { [weak self] in
+            do { try await Task.sleep(for: time) } catch { return }
+            await self?.finish(task.id)
+        }
+        waiting[task.id] = (task, timer)
+    }
+
+    func undo() {
+        guard let task = undoable, let entry = waiting.removeValue(forKey: task.id) else { return }
+        entry.timer.cancel()
+        undoable = nil
+        completed.remove(task.id)
+        putBack(task)
+    }
+
+    /// The app is left: Ablago hears of everything ticked off at once, while iOS still gives the app some seconds.
+    func finishAll() async {
+        guard !waiting.isEmpty else { return }
+        let time = BackgroundTime()
+        defer { time.end() }
+        for id in Array(waiting.keys) { await finish(id) }
+    }
+
+    private func finish(_ id: String) async {
+        guard let entry = waiting.removeValue(forKey: id) else { return }
+        entry.timer.cancel()
+        if undoable?.id == id { undoable = nil }
+        do {
+            try await client.complete(task: id)
+            reminders.forget(id)
+        } catch {
+            // It stays to do, and the list says why.
+            completed.remove(id)
+            putBack(entry.task)
+            problem = error
+        }
+    }
+
+    private func putBack(_ task: AblagoTask) {
+        guard !tasks.contains(where: { $0.id == task.id }) else { return }
+        tasks = Self.sorted(tasks + [task])
     }
 
     func setFavourite(_ on: Bool, _ folder: Folder) async throws {

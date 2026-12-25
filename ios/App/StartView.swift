@@ -34,6 +34,7 @@ struct StartView: View {
             ProblemSection()
             if !drafts.isEmpty { unfinished }
             if !session.outbox.waiting.isEmpty { waiting }
+            ReminderQuestion()
             Section("start.newPost") {
                 ForEach(session.newPost.prefix(8)) { folder in
                     FolderRow(folder: folder, detail: detail(folder))

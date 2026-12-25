@@ -1,71 +1,124 @@
 import SwiftUI
 
-/// The pages photographed so far, large, to look at, turn or throw away.
+/// All pages of the letter before it goes out. A tap on one leads to what can be done with it.
 struct ScanPagesView: View {
     let desk: ScanDesk
     let scan: UUID
+    let send: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var shown: UUID?
+    @State private var chosen: Chosen?
+
+    private struct Chosen: Identifiable { let id: UUID }
 
     private var pages: [Scan.Page] { desk.scan(scan)?.pages ?? [] }
-    private var page: Scan.Page? { pages.first { $0.id == shown } ?? pages.last }
-
-    /// "2/3"
-    private var position: String { "\((pages.firstIndex { $0.id == page?.id } ?? 0) + 1)/\(pages.count)" }
 
     var body: some View {
         NavigationStack {
-            TabView(selection: Binding(get: { page?.id }, set: { shown = $0 })) {
-                ForEach(pages) { page in
-                    PagePicture(desk: desk, page: page).accessibilityIdentifier("page").padding().tag(Optional(page.id))
+            ScrollView {
+                Text("pages.tip").font(.subheadline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 18) {
+                    ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in tile(page, number: index + 1) }
+                }
+                .padding()
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .safeAreaInset(edge: .bottom) {
+                Button("pages.send", action: send)
+                    .buttonStyle(MainButtonStyle())
+                    .accessibilityIdentifier("send")
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .background(.bar)
+            }
+            .navigationTitle(Text("arrival.pages \(pages.count)"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("pages.more") { dismiss() }.accessibilityIdentifier("more") }
+            }
+        }
+        .tint(Theme.accent)
+        .sheet(item: $chosen) { chosen in ScanPageView(desk: desk, scan: scan, id: chosen.id) }
+        .onChange(of: pages.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
+    }
+
+    private func tile(_ page: Scan.Page, number: Int) -> some View {
+        Button { chosen = Chosen(id: page.id) } label: {
+            VStack(spacing: 6) {
+                PagePicture(desk: desk, page: page)
+                    .frame(height: 210)
+                    .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                Text(verbatim: ([String(number)] + notes(page)).joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(Text(verbatim: ([String(localized: "pages.number \(number)")] + notes(page)).joined(separator: ", ")))
+        .accessibilityIdentifier("tile\(number)")
+    }
+
+    /// What is different about this page.
+    private func notes(_ page: Scan.Page) -> [String] {
+        var notes: [String] = []
+        if page.isBlurred == true { notes.append(String(localized: "pages.note.blurred")) }
+        if page.isWhole { notes.append(String(localized: "pages.note.whole")) }
+        if page.isPlain, page.hasBright { notes.append(String(localized: "pages.note.plain")) }
+        return notes
+    }
+}
+
+/// One page, large, to turn it, throw it away or take it as it was photographed.
+private struct ScanPageView: View {
+    let desk: ScanDesk
+    let scan: UUID
+    let id: UUID
+    @Environment(\.dismiss) private var dismiss
+
+    private var number: Int { (desk.scan(scan)?.pages.firstIndex { $0.id == id } ?? 0) + 1 }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let page = desk.scan(scan)?.pages.first(where: { $0.id == id }) {
+                    PagePicture(desk: desk, page: page)
+                        .accessibilityIdentifier("page")
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 380)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    Section {
+                        Button("pages.turn", systemImage: "rotate.right") { develop { $0.turns = ($0.turns + 1) % 4 } }
+                        if page.corners != nil {
+                            Toggle("pages.cut", isOn: Binding(get: { !page.isWhole }, set: { on in develop { $0.isWhole = !on } }))
+                        }
+                        if page.isReady, page.hasBright {
+                            Toggle("pages.light", isOn: Binding(
+                                get: { !page.isPlain }, set: { on in desk.update(id, in: scan) { $0.isPlain = !on } }))
+                        }
+                        Button("pages.remove", systemImage: "trash", role: .destructive) {
+                            dismiss()
+                            desk.removePage(id, from: scan)
+                        }
+                    } footer: {
+                        Text("pages.light.text")
+                    }
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .background(Color(uiColor: .systemGroupedBackground))
-            .safeAreaInset(edge: .bottom) { if let page { tools(page) } }
-            .navigationTitle(Text("pages.title \(position)"))
+            .navigationTitle(Text("pages.number \(number)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("action.done") { dismiss() } } }
         }
         .tint(Theme.accent)
-        // A page that is still on its way must not push the shown one aside.
-        .onAppear { if shown == nil { shown = pages.last?.id } }
     }
 
-    private func tools(_ page: Scan.Page) -> some View {
-        VStack(spacing: 10) {
-            if page.isReady, page.hasBright {
-                Toggle("pages.light", isOn: Binding(
-                    get: { !page.isPlain }, set: { on in desk.update(page.id, in: scan) { $0.isPlain = !on } }))
-            }
-            if page.corners != nil {
-                Toggle("pages.cut", isOn: Binding(
-                    get: { !page.isWhole }, set: { on in develop(page) { $0.isWhole = !on } }))
-            }
-            HStack {
-                Button("pages.turn", systemImage: "rotate.right") { develop(page) { $0.turns = ($0.turns + 1) % 4 } }
-                Spacer()
-                Button("pages.remove", systemImage: "trash", role: .destructive) { remove(page) }
-            }
-            .frame(minHeight: 44)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(.bar)
-    }
-
-    private func develop(_ page: Scan.Page, _ body: @escaping (inout Scan.Page) -> Void) {
-        desk.update(page.id, in: scan) {
+    private func develop(_ body: @escaping (inout Scan.Page) -> Void) {
+        desk.update(id, in: scan) {
             body(&$0)
             $0.isReady = false
         }
-    }
-
-    private func remove(_ page: Scan.Page) {
-        let index = pages.firstIndex { $0.id == page.id } ?? 0
-        desk.removePage(page.id, from: scan)
-        shown = pages.isEmpty ? nil : pages[min(index, pages.count - 1)].id
-        if pages.isEmpty { dismiss() }
     }
 }
 

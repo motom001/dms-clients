@@ -246,23 +246,6 @@
         }
       }
     },
-    "camera.automatic" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatic"
-          }
-        }
-      }
-    },
     "camera.discard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -314,19 +297,19 @@
         }
       }
     },
-    "camera.doubt.blurred" : {
+    "camera.doubt.blurred %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unscharf"
+            "value" : "Seite %lld ist unscharf"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blurred"
+            "value" : "Page %lld is blurred"
           }
         }
       }
@@ -337,30 +320,30 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Text ist auf dieser Seite schwer zu lesen. Halt das iPhone ruhig oder stütz die Arme auf."
+            "value" : "Unscharfe Stellen kann Ablago später nicht lesen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The text on this page is hard to read. Hold the iPhone still or rest your arms on something."
+            "value" : "Ablago cannot read blurred parts later."
           }
         }
       }
     },
-    "camera.doubt.dark" : {
+    "camera.doubt.dark %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu dunkel"
+            "value" : "Seite %lld ist zu dunkel"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too dark"
+            "value" : "Page %lld is too dark"
           }
         }
       }
@@ -405,7 +388,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geh näher ran"
+            "value" : "Näher ran"
           }
         },
         "en" : {
@@ -473,13 +456,47 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fertig. Leg die nächste Seite hin."
+            "value" : "Nächste Seite hinlegen oder „Fertig“"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done. Put down the next page."
+            "value" : "Put down the next page or tap “Done”"
+          }
+        }
+      }
+    },
+    "camera.hint.photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drück den Auslöser. Das ganze Bild kommt mit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the button. The whole picture is kept."
+          }
+        }
+      }
+    },
+    "camera.hint.press" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt, drück den Auslöser"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good, press the button"
           }
         }
       }
@@ -507,13 +524,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richte die Kamera auf den Brief"
+            "value" : "Brief ins Bild halten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Point the camera at the letter"
+            "value" : "Hold the letter in view"
           }
         }
       }
@@ -541,7 +558,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trotzdem behalten"
+            "value" : "Trotzdem nehmen"
           }
         },
         "en" : {
@@ -565,6 +582,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You already have this page. Press the button to take it again."
+          }
+        }
+      }
+    },
+    "camera.light" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Licht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More light"
+          }
+        }
+      }
+    },
+    "camera.light.on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht einschalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the light"
+          }
+        }
+      }
+    },
+    "camera.light.press" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selbst auslösen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take it myself"
+          }
+        }
+      }
+    },
+    "camera.mode.document" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokument"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document"
+          }
+        }
+      }
+    },
+    "camera.mode.photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
           }
         }
       }
@@ -712,6 +814,23 @@
         }
       }
     },
+    "camera.taken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgenommen · das schärfste Bild bleibt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken · the sharpest picture stays"
+          }
+        }
+      }
+    },
     "camera.torch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -742,6 +861,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera picture"
+          }
+        }
+      }
+    },
+    "camera.working" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht wird ausgeglichen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening out the light"
           }
         }
       }
@@ -1399,6 +1535,108 @@
         }
       }
     },
+    "pages.light.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablago gleicht das Licht aus und behält die Farben. Ist das Ergebnis schlechter lesbar, bleibt das ursprüngliche Bild."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablago evens out the light and keeps the colours. If the result is harder to read, the original picture stays."
+          }
+        }
+      }
+    },
+    "pages.more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter scannen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep scanning"
+          }
+        }
+      }
+    },
+    "pages.note.blurred" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unscharf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blurred"
+          }
+        }
+      }
+    },
+    "pages.note.plain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ursprüngliches Licht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "original light"
+          }
+        }
+      }
+    },
+    "pages.note.whole" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ohne Zuschnitt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not cropped"
+          }
+        }
+      }
+    },
+    "pages.number %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %lld"
+          }
+        }
+      }
+    },
     "pages.picture" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1433,19 +1671,36 @@
         }
       }
     },
-    "pages.title %@" : {
+    "pages.send" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seite %@"
+            "value" : "In Neue Post legen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Page %@"
+            "value" : "Put in New post"
+          }
+        }
+      }
+    },
+    "pages.tip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf eine Seite, um sie zu drehen, zu löschen oder anders zu nehmen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a page to rotate it, delete it or take it differently."
           }
         }
       }

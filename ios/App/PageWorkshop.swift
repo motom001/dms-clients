@@ -60,6 +60,19 @@ actor PageWorkshop {
         return best?.choice
     }
 
+    /// The sharpest of the photos as it is, without looking for a page.
+    func choosePhoto(from photos: [Data]) -> Choice? {
+        var best: (photo: Data, sharpness: Double)?
+        for photo in photos {
+            autoreleasepool {
+                guard let image = Self.upright(photo), let grey = grey(image, longSide: CGFloat(PageCheck.longSide)) else { return }
+                let sharpness = PageCheck(grey).sharpness ?? 0
+                if best.map({ sharpness > $0.sharpness }) ?? true { best = (photo, sharpness) }
+            }
+        }
+        return best.map { Choice(photo: $0.photo, corners: nil, problem: nil) }
+    }
+
     /// The words on a page as iOS reads them quickly: good enough to recognise the page.
     func words(on choice: Choice) -> [String] {
         autoreleasepool {

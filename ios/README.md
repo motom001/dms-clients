@@ -25,11 +25,12 @@ Mit **Mit Beispieldaten umsehen** siehst du die App ganz ohne Ablago.
 
 ## Briefe fotografieren
 
-Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und löst selbst aus, sobald es ganz im Bild, gerade, nah genug und hell genug liegt; mit dem Knopf geht es auch von Hand.
+Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und löst selbst aus, sobald es ganz im Bild, gerade, nah genug und hell genug liegt; mit dem Knopf geht es auch von Hand. Ist es zu dunkel, bietet sie an, das Licht einzuschalten.
 
 - **Schärfe:** Je Seite entstehen mehrere Bilder, das schärfste bleibt. Ist der Text trotzdem schwer zu lesen, bietet die App gleich **Noch mal** an.
 - **Licht:** Schatten gleicht sie im Hintergrund aus, während du weiterfotografierst. Wird die Seite dadurch nicht besser lesbar, bleibt das ursprüngliche Bild.
-- **Nachsehen:** Tipp unten links auf die Seiten, um sie zu drehen, zu löschen oder ohne Zuschnitt und ohne ausgeglichenes Licht zu nehmen.
+- **Nachsehen:** Nach **Fertig** siehst du alle Seiten. Tipp auf eine, um sie zu drehen, zu löschen oder ohne Zuschnitt und mit ursprünglichem Licht zu nehmen. **In Neue Post legen** schickt den Brief los.
+- **Foto:** Unten auf **Foto** umgestellt, kommt das ganze Bild ohne Zuschnitt mit, zum Beispiel für ein Typenschild. Dann löst nur der Knopf aus.
 
 ![Rückfrage bei einer unscharfen Seite, fertige Seite mit ausgeglichenem Licht, abgelegter Brief (erfundene Beispieldaten)](bilder/scan-de.jpg)
 

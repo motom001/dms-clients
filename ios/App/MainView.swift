@@ -10,10 +10,10 @@ struct MainView: View {
     var body: some View {
         @Bindable var session = session
         TabView(selection: $session.tab) {
-            Place { StartView(path: $0) }.tabItem { Label("tab.start", systemImage: "house") }.tag(MainTab.start)
-            Place { SearchView(path: $0) }.tabItem { Label("tab.search", systemImage: "magnifyingglass") }.tag(MainTab.search)
-            Place { _ in TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count).tag(MainTab.tasks)
-            Place { _ in FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }.tag(MainTab.favourites)
+            Place(tab: .start) { StartView(path: $0) }.tabItem { Label("tab.start", systemImage: "house") }.tag(MainTab.start)
+            Place(tab: .search) { SearchView(path: $0) }.tabItem { Label("tab.search", systemImage: "magnifyingglass") }.tag(MainTab.search)
+            Place(tab: .tasks) { _ in TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count).tag(MainTab.tasks)
+            Place(tab: .favourites) { _ in FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }.tag(MainTab.favourites)
         }
         .task(id: phase == .active) {
             guard phase == .active else { return }
@@ -32,14 +32,22 @@ enum MainTab { case start, search, tasks, favourites }
 
 /// A place with its own way back.
 private struct Place<Content: View>: View {
+    let tab: MainTab
     @ViewBuilder let content: (Binding<[FolderLink]>) -> Content
     @State private var path: [FolderLink] = []
+    @Environment(Session.self) private var session
 
     var body: some View {
         NavigationStack(path: $path) {
             content($path).navigationDestination(for: FolderLink.self) { FolderView(link: $0) }
         }
         .safeAreaInset(edge: .bottom) { UndoBar() }
+        // A reminder was tapped: its folder opens here, on top of "To do".
+        .task(id: session.opening) {
+            guard tab == .tasks, let link = session.opening else { return }
+            session.opening = nil
+            path = [link]
+        }
     }
 }
 

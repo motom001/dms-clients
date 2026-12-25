@@ -5,6 +5,7 @@ import SwiftUI
 struct FolderView: View {
     let link: FolderLink
     @Environment(Session.self) private var session
+    @Environment(\.dismiss) private var dismiss
     @State private var details: FolderDetails?
     @State private var notes: [Note] = []
     @State private var problem: String?
@@ -29,6 +30,7 @@ struct FolderView: View {
             if session.isOffline { OfflineBadge().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
             if let problem { ProblemText(problem) }
             if let details {
+                if isNew(details.folder) { PostSorting(post: details.folder, documents: details.documents) { dismiss() } }
                 ForEach(details.tasks.filter(isMine)) { TaskCard(task: $0) { Task { await load() } } }
                 ForEach(withOthers) { WithOthersCard(task: $0) }
                 values(details)
@@ -48,6 +50,11 @@ struct FolderView: View {
         }
         .task(id: session.isOffline) { await load() }
         .refreshable { await load() }
+    }
+
+    /// A letter nobody has assigned yet.
+    private func isNew(_ folder: Folder) -> Bool {
+        session.isPost(folder) && session.newPost.contains { $0.id == folder.id }
     }
 
     private func isMine(_ task: AblagoTask) -> Bool {

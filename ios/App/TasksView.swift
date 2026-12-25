@@ -11,6 +11,7 @@ struct TasksView: View {
         List {
             LibraryName()
             ProblemSection()
+            NewPostSection()
             if !dated.isEmpty {
                 Section {
                     ForEach(dated) { row($0) }
@@ -30,7 +31,7 @@ struct TasksView: View {
             }
         }
         .overlay {
-            if session.hasLoaded, session.tasks.isEmpty, session.tasksWithOthers.isEmpty {
+            if session.hasLoaded, session.tasks.isEmpty, session.tasksWithOthers.isEmpty, session.newPost.isEmpty {
                 ContentUnavailableView("tasks.none", systemImage: "checkmark.circle", description: Text("tasks.none.text"))
             }
         }

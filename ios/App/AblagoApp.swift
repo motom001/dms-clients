@@ -34,6 +34,10 @@ final class AppModel {
     var isSettingUp = false
     let lock = AppLock()
 
+    #if DEBUG
+    @ObservationIgnored private(set) var breakingLine: BreakingLine?
+    #endif
+
     init() {
         if ProcessInfo.processInfo.arguments.contains("-demo") {
             startDemo()
@@ -46,7 +50,7 @@ final class AppModel {
             Uploads.shared.store.removeAll()
             lock.isEnabled = true
             Session.forgetRecent()
-            for key in [DeadlineReminders.key, FoldTip.key, StartView.tipKey] { UserDefaults.standard.removeObject(forKey: key) }
+            for key in [Offline.key, DeadlineReminders.key, FoldTip.key, StartView.tipKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         // Already connected: "-connect http://localhost:18099", the pretended Ablago of scripts/walk.sh. Without the lock,
         // because nobody is there to answer when the simulator asks for the code.
@@ -71,21 +75,28 @@ final class AppModel {
             defaults.set(true, forKey: "installed")
         }
         if let account = AccountStore.load() {
-            session = Session(client: AblagoClient(address: account.address, key: account.key), isDemo: false)
+            session = Session(client: AblagoClient(address: account.address, key: account.key), account: account)
             lock.lockIfWanted()
         }
     }
 
     func connect(_ account: Account) throws {
         try AccountStore.save(account)
-        session = Session(client: AblagoClient(address: account.address, key: account.key), isDemo: false)
+        session = Session(client: AblagoClient(address: account.address, key: account.key), account: account)
         isSettingUp = true
     }
 
     func startDemo() {
         let german = Bundle.main.preferredLocalizations.first == "de"
-        session = Session(
-            client: AblagoClient(address: DemoTransport.address, key: nil, transport: DemoTransport(german: german)), isDemo: true)
+        var transport: any Transport = DemoTransport(german: german)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-loses-connection") {
+            let line = BreakingLine(transport)
+            breakingLine = line
+            transport = line
+        }
+        #endif
+        session = Session(client: AblagoClient(address: DemoTransport.address, key: nil, transport: transport), account: nil)
     }
 
     /// Forgets everything on this iPhone: key, address and letters that were still waiting.
@@ -95,6 +106,7 @@ final class AppModel {
             session?.outbox.removeAll()
             session?.reminders.removeAll()
             Session.forgetRecent()
+            session?.offline.forget()
         }
         session?.desk.removeAll()
         session = nil
@@ -102,6 +114,23 @@ final class AppModel {
         lock.unlockWithoutAsking()
     }
 }
+
+#if DEBUG
+/// For UITests/: the connection is gone for good once the app was left.
+actor BreakingLine: Transport {
+    private let transport: any Transport
+    private var isTorn = false
+
+    init(_ transport: any Transport) { self.transport = transport }
+
+    func tear() { isTorn = true }
+
+    func send(_ request: URLRequest) async throws -> (Data, Int) {
+        if isTorn { throw AblagoError.offline }
+        return try await transport.send(request)
+    }
+}
+#endif
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -121,7 +150,13 @@ struct RootView: View {
             }
         }
         .onChange(of: phase, initial: true) { _, phase in
-            if phase == .background { model.lock.wentToBackground() }
+            if phase == .background {
+                model.lock.wentToBackground()
+                model.session?.offline.isUnlocked = false
+                #if DEBUG
+                Task { await model.breakingLine?.tear() }
+                #endif
+            }
             if phase == .active, model.waitsForUnlock { model.open() }
             if phase == .active { model.lock.cameBack(protecting: model.session?.isDemo == false) }
             shield.update(phase: phase, model: model)

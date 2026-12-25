@@ -44,7 +44,7 @@ struct TasksView: View {
 
     private func row(_ task: AblagoTask) -> some View {
         TaskRow(task: task).swipeActions {
-            if task.canComplete {
+            if task.canComplete, !session.isOffline {
                 Button("task.done") { session.complete(task) }.tint(Theme.accent)
                 Button("handOver.button") { handsOver = task }.tint(.gray)
             }

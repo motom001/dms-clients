@@ -120,7 +120,9 @@ struct ProblemSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let problem = session.problem {
+        if session.isOffline {
+            Section { OfflineBadge() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+        } else if let problem = session.problem {
             Section {
                 ProblemText(errorText(problem))
                 if session.isDisconnected {

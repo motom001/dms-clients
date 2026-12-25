@@ -2,6 +2,15 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.10.0
+
+Die wichtigsten Mappen gehen auch ohne Netz.
+
+- **Favoriten offline dabei:** Ein Schalter, dann genügt der Stern. Ohne Verbindung kannst du die Mappen ansehen, darin suchen und Dokumente vorzeigen. Ändern und Teilen gehen wieder, sobald Ablago erreichbar ist.
+- Offline-Mappen öffnen sich nur mit Face ID oder dem Code, auch wenn die App schon offen war. Ist das iPhone gesperrt, sind sie verschlüsselt, und in einer Sicherung des iPhones fehlen sie.
+- In den Einstellungen steht unter **Offline dabei**, was auf dem iPhone liegt und wie groß es ist. Dort löschst du es auch wieder.
+- Meldest du das iPhone im Browser ab, löscht die App die Offline-Mappen, sobald sie wieder Verbindung hat.
+
 ## 0.8.0
 
 Suchen und Vorzeigen, wie es im Entwurf steht.

@@ -22,7 +22,9 @@ struct TaskCard: View {
                 Text("task.yours").font(.footnote.bold()).foregroundStyle(Theme.taskText)
                 Text(verbatim: task.text).font(.headline)
                 if let due = session.due(task) { Text(verbatim: due).font(.subheadline).foregroundStyle(.secondary) }
-                if task.canComplete {
+                if session.isOffline {
+                    Text("offline.readOnly").font(.footnote).foregroundStyle(.secondary)
+                } else if task.canComplete {
                     // Large text: one below the other.
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) { buttons(isRow: true) }
@@ -30,10 +32,12 @@ struct TaskCard: View {
                     }
                     .padding(.top, 4)
                 }
-                Button { sheet = .note } label: { Label("note.add", systemImage: "plus").font(.subheadline.bold()) }
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: 36)
-                    .accessibilityIdentifier("addNote")
+                if !session.isOffline {
+                    Button { sheet = .note } label: { Label("note.add", systemImage: "plus").font(.subheadline.bold()) }
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 36)
+                        .accessibilityIdentifier("addNote")
+                }
                 if let problem { ProblemText(problem) }
             }
             .padding(.vertical, 4)

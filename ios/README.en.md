@@ -45,6 +45,14 @@ Every letter first lies safely on the iPhone, also a file from the share menu wh
 - **App left or iPhone locked:** iOS carries on with what is already being sent. What still waits for a connection goes out the next time you open the app.
 - **App closed in the app switcher:** then iOS stops sending, and it continues the next time you open the app.
 
+## Favourites offline
+
+With **Favourites available offline** (during setup, under **Favourites** or in the settings) your favourites and their documents are kept on the iPhone. Without a connection you can look at them, search them and show documents; changing and sharing need a connection.
+
+- Offline they only open with Face ID, Touch ID or the device passcode. Without a device passcode the feature is not available.
+- **Settings → Available offline** shows what is on the iPhone, how big it is and from when. You also delete it there.
+- If you disconnect the iPhone in Ablago, the app deletes the folders as soon as it has a connection again. Until then the device passcode protects them.
+
 ## Tasks and deadlines
 
 - **Done:** the task goes away at once, and for a few seconds you can tap **Undo** at the bottom. Only then does Ablago hear of it, or at once when you leave the app. With VoiceOver there is more time.
@@ -55,13 +63,13 @@ Every letter first lies safely on the iPhone, also a file from the share menu wh
 
 The access has the level **"read and write"**: the app sees and changes what you yourself may see and change. Less is not enough: "read only" allows no scanning and no ticking off, "deliver post" no search. Nothing is deleted; only post that was created a moment ago can be discarded.
 
-**Disconnect:** in Ablago under **My account → My devices**, effective at once, even when the iPhone is gone. In the app, **Disconnect this iPhone** removes the address, the key and waiting post from the device.
+**Disconnect:** in Ablago under **My account → My devices**, effective at once, even when the iPhone is gone. In the app, **Disconnect this iPhone** removes the address, the key, waiting post and offline folders from the device.
 
 ## Privacy
 
 - The app talks to your Ablago only. No telemetry, no advertising, no services of others.
 - The key is in the keychain of this device and does not travel in backups or to other devices. Only while a letter is being sent, the service of iOS that does this in the background knows it too.
-- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device, encrypted by iOS.
+- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device and, if you want, your favourites. iOS encrypts both; the favourites cannot be read while the iPhone is locked and are left out of backups.
 - Reminders of deadlines only say "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone.
 - When you switch to another app, the content is covered. It only opens with Face ID, Touch ID or passcode; you can turn that off in the settings of the app.
 

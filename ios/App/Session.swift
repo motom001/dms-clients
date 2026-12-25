@@ -9,6 +9,7 @@ final class Session {
     let outbox: Outbox
     let desk: ScanDesk
     let reminders: DeadlineReminders
+    let offline: Offline
     let text = FieldText(locale: .current, yes: String(localized: "value.yes"), no: String(localized: "value.no"))
 
     var tab = MainTab.start
@@ -33,9 +34,11 @@ final class Session {
     private(set) var completed: Set<String> = []
     @ObservationIgnored private var waiting: [String: (task: AblagoTask, timer: Task<Void, Never>)] = [:]
 
-    init(client: AblagoClient, isDemo: Bool) {
+    /// `account`: nil for the demo.
+    init(client: AblagoClient, account: Account?) {
         self.client = client
-        self.isDemo = isDemo
+        isDemo = account == nil
+        offline = Offline(account: account)
         outbox = Outbox(client: client, uploads: isDemo ? nil : .shared)
         desk = ScanDesk(isDemo: isDemo)
         reminders = DeadlineReminders(isDemo: isDemo)
@@ -43,6 +46,23 @@ final class Session {
     }
 
     var isDisconnected: Bool { problem as? AblagoError == .disconnected }
+
+    /// No connection, but the favourites are on this iPhone: they can be read, nothing can be changed.
+    var isOffline: Bool { offline.hasFolders && (problem as? AblagoError)?.isTemporary == true }
+    /// Answers questions about folders, from Ablago or from this iPhone.
+    var reader: AblagoClient { isOffline ? offline.client : client }
+
+    func turnOffline(_ on: Bool) { offline.turn(on, transport: client.transport) }
+
+    func search(_ words: String) async throws -> FolderPage {
+        if isOffline { return .search(words, in: favourites) }
+        do {
+            return try await client.search(words)
+        } catch let error as AblagoError where error.isTemporary && offline.hasFolders {
+            problem = error
+            return .search(words, in: favourites)
+        }
+    }
 
     func refresh() async {
         // Finished letters from the last time, when the app was left too early.
@@ -52,6 +72,7 @@ final class Session {
     }
 
     private func load() async {
+        await offline.load()
         do {
             async let me = client.me()
             async let types = client.types()
@@ -74,11 +95,25 @@ final class Session {
             if let others = try? await client.tasksWithOthers() { tasksWithOthers = others }
             problem = nil
             hasLoaded = true
+            offline.isUnlocked = false
+            offline.update(transport: client.transport)
             await reminders.plan(self.tasks)
         } catch is CancellationError {
         } catch {
             problem = error
+            // Signed out in the browser, for example because the iPhone was lost.
+            if isDisconnected { offline.forget() }
+            if isOffline, !hasLoaded { await loadOffline() }
         }
+    }
+
+    /// Started without a connection: the lists come from this iPhone.
+    private func loadOffline() async {
+        guard let known = try? await offline.client.types(), let folders = try? await offline.client.favourites().folders else { return }
+        types = Dictionary(known.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        favourites = folders
+        me = try? await offline.client.me()
+        tasks = Self.sorted((try? await offline.client.tasks()) ?? [])
     }
 
     private var sending: Set<UUID> = []
@@ -221,6 +256,7 @@ final class Session {
         try await client.setFavourite(on, folder: folder.id)
         favourites.removeAll { $0.id == folder.id }
         if on { favourites.append(folder) }
+        offline.update(transport: client.transport, force: true)
     }
 
     func typeName(_ folder: Folder) -> String { types[folder.typeId]?.name(in: text.language) ?? "" }

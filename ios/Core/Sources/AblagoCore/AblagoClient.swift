@@ -42,7 +42,7 @@ public protocol Transport: Sendable {
 public struct AblagoClient: Sendable {
     public let address: ServerAddress
     private let key: String?
-    private let transport: any Transport
+    public let transport: any Transport
 
     public init(address: ServerAddress, key: String?, transport: any Transport = HTTPTransport.shared) {
         self.address = address
@@ -133,6 +133,10 @@ public struct AblagoClient: Sendable {
     }
 
     public func notes(ofFolder id: String) async throws -> [Note] { try await get("mappen/\(try Self.segment(id))/notizen") }
+
+    func contentRequest(of document: String) throws -> URLRequest {
+        try request("GET", "dokumente/\(try Self.segment(document))/inhalt", [:], timeout: 300)
+    }
 
     // MARK: Changing
 

@@ -16,6 +16,7 @@ struct SearchView: View {
 
     var body: some View {
         List {
+            if session.isOffline { Section { OfflineBadge() } footer: { Text("offline.search") }.listRowBackground(Color.clear) }
             if let problem { ProblemText(problem) }
             if words.isEmpty {
                 recent
@@ -87,7 +88,7 @@ struct SearchView: View {
             // Not after every letter.
             try await Task.sleep(for: .milliseconds(350))
             let asked = words
-            page = try await session.client.search(asked)
+            page = try await session.search(asked)
             found = asked
             problem = nil
         } catch is CancellationError {
@@ -130,7 +131,10 @@ struct FavouritesView: View {
     var body: some View {
         List {
             ProblemSection()
-            ForEach(session.favourites) { FolderRow(folder: $0) }
+            Section { ForEach(session.favourites) { FolderRow(folder: $0) } } footer: {
+                if session.isOffline { Text("offline.others") }
+            }
+            if !session.isOffline { Section { OfflineSwitch() } }
         }
         .overlay {
             if session.hasLoaded, session.favourites.isEmpty {

@@ -14,7 +14,19 @@ struct FolderView: View {
     @State private var unfolded: [String: Bool] = [:]
 
     var body: some View {
+        Group {
+            if session.isOffline, !session.offline.isUnlocked { OfflineLock() } else { content }
+        }
+        .navigationTitle(Text(verbatim: details?.folder.title ?? link.title))
+        .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(item: $shown) {
+            DocumentView(document: $0.document, folder: details?.folder.title ?? link.title, showsAtOnce: $0.isForShowing)
+        }
+    }
+
+    private var content: some View {
         List {
+            if session.isOffline { OfflineBadge().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
             if let problem { ProblemText(problem) }
             if let details {
                 ForEach(details.tasks.filter(isMine)) { TaskCard(task: $0) { Task { await load() } } }
@@ -27,18 +39,15 @@ struct FolderView: View {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
         }
-        .navigationTitle(Text(verbatim: details?.folder.title ?? link.title))
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let details {
+            if let details, !session.isOffline {
                 Button(details.favourite ? "folder.unstar" : "folder.star", systemImage: details.favourite ? "star.fill" : "star") {
                     toggleFavourite(details)
                 }
             }
         }
-        .task { await load() }
+        .task(id: session.isOffline) { await load() }
         .refreshable { await load() }
-        .fullScreenCover(item: $shown) { DocumentView(document: $0.document, folder: details?.folder.title ?? link.title, showsAtOnce: $0.isForShowing) }
     }
 
     private func isMine(_ task: AblagoTask) -> Bool {
@@ -153,7 +162,7 @@ struct FolderView: View {
 
     private func load() async {
         do {
-            let details = try await session.client.folder(link.id)
+            let details = try await session.reader.folder(link.id)
             self.details = details
             problem = nil
             session.lookedAt(details.folder)
@@ -162,10 +171,11 @@ struct FolderView: View {
             }
             hasOpened = true
             // The folder is worth showing without its notes.
-            if let notes = try? await session.client.notes(ofFolder: link.id) { self.notes = notes }
+            if let notes = try? await session.reader.notes(ofFolder: link.id) { self.notes = notes }
         } catch is CancellationError {
         } catch {
-            problem = errorText(error)
+            guard details == nil || !session.isOffline else { return }
+            problem = session.isOffline ? String(localized: "offline.notThere") : errorText(error)
         }
     }
 

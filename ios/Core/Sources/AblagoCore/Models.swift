@@ -148,6 +148,12 @@ public struct FolderPage: Decodable, Sendable {
     public let folders: [Folder]
     public let excerpts: [String: Excerpt]?
 
+    /// Search without a connection: only in these folders, their titles and values.
+    public static func search(_ words: String, in folders: [Folder]) -> FolderPage {
+        let found = folders.filter { $0.holds(words) }
+        return FolderPage(total: found.count, folders: found, excerpts: nil)
+    }
+
     /// Folders that hold the words themselves, in the title or a value. The others were found only through a document.
     public func hits(_ words: String) -> [Folder] {
         folders.filter { excerpts?[$0.id]?.document.nonEmpty == nil || $0.holds(words) }
@@ -172,8 +178,10 @@ public struct Document: Decodable, Sendable, Identifiable, Hashable {
     public let pages: Int?
     /// Set when the document hangs on another one as an enclosure.
     public let enclosureOf: String?
+    /// Changes with the content.
+    let checksum: String?
 
-    enum CodingKeys: String, CodingKey { case id, name, mime, size = "groesse", ocr, enclosureOf = "anlageZu" }
+    enum CodingKeys: String, CodingKey { case id, name, mime, size = "groesse", ocr, checksum = "sha256", enclosureOf = "anlageZu" }
     private struct Recognition: Decodable { let seiten: Int? }
 
     public init(from decoder: Decoder) throws {
@@ -184,6 +192,7 @@ public struct Document: Decodable, Sendable, Identifiable, Hashable {
         size = try box.decodeIfPresent(Int.self, forKey: .size) ?? 0
         pages = (try? box.decodeIfPresent(Recognition.self, forKey: .ocr))?.seiten
         enclosureOf = try box.decodeIfPresent(String.self, forKey: .enclosureOf)
+        checksum = try box.decodeIfPresent(String.self, forKey: .checksum)
     }
 }
 

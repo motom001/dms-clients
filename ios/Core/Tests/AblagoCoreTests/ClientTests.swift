@@ -209,6 +209,57 @@ struct HandingOverTests {
     }
 }
 
+@Suite("Offline")
+struct OfflineTests {
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+    private func files() -> Int { (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.count ?? 0 }
+
+    @Test func favouritesAnswerWithoutAConnection() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let demo = DemoTransport(german: true)
+        let online = AblagoClient(address: DemoTransport.address, key: nil, transport: demo)
+        try await OfflineStore(folder: folder).update(address: DemoTransport.address, key: nil, transport: demo)
+
+        // As after a new start: everything comes from the disk.
+        let store = OfflineStore(folder: folder)
+        let client = AblagoClient(address: DemoTransport.address, key: nil, transport: store)
+        #expect(await store.updated != nil)
+        #expect(await store.items.map(\.id) == ["waschmaschine", "versichertenkarte"])
+        let favourites = try await client.favourites().folders
+        #expect(favourites.count == 2)
+        #expect(FolderPage.search("x000000000", in: favourites).folders.map(\.id) == ["versichertenkarte"])
+        let card = try await client.folder("versichertenkarte")
+        let document = try #require(card.documents.first)
+        #expect(try await client.content(of: document.id) == online.content(of: document.id))
+        #expect(try await client.notes(ofFolder: "versichertenkarte").isEmpty)
+        // Not a favourite, and nothing can change.
+        await #expect(throws: AblagoError.offline) { _ = try await client.folder("hausrat") }
+        await #expect(throws: AblagoError.offline) { try await client.complete(task: "karte") }
+
+        // Without the star it goes, and its files with it.
+        let before = files()
+        try await online.setFavourite(false, folder: "waschmaschine")
+        try await store.update(address: DemoTransport.address, key: nil, transport: demo)
+        #expect(await store.items.map(\.id) == ["versichertenkarte"])
+        #expect(files() < before)
+        await store.removeAll()
+        #expect(files() == 0)
+    }
+
+    @Test func aBrokenRoundCostsNothing() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = OfflineStore(folder: folder)
+        try await store.update(address: DemoTransport.address, key: nil, transport: DemoTransport(german: true))
+        let before = files(), items = await store.items
+        await #expect(throws: AblagoError.self) {
+            try await store.update(address: DemoTransport.address, key: nil, transport: Script([(#"{"benutzer":{"id":"a","name":"A"}}"#, 200), ("", 503)]))
+        }
+        #expect(files() == before)
+        #expect(await store.items == items)
+    }
+}
+
 /// What the app would have written down before the line broke.
 private actor Memory {
     private(set) var delivery: Delivery?

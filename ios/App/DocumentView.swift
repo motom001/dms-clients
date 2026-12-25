@@ -107,7 +107,7 @@ struct DocumentView: View {
             }
         }
         ToolbarItemGroup(placement: .bottomBar) {
-            Button { share() } label: { BarLabel("document.share", "square.and.arrow.up") }.disabled(content == nil)
+            Button { share() } label: { BarLabel("document.share", "square.and.arrow.up") }.disabled(content == nil || session.isOffline)
             Spacer()
             Button { isShowing = true } label: { BarLabel("document.show", "iphone") }.disabled(content == nil)
             Spacer()
@@ -171,7 +171,7 @@ struct DocumentView: View {
     private func load() async {
         guard content == nil else { return }
         do {
-            let data = try await session.client.content(of: document.id)
+            let data = try await session.reader.content(of: document.id)
             self.data = data
             if let pages = PDFDocument(data: data) {
                 content = .pages(pages)

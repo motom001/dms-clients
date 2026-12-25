@@ -2385,6 +2385,448 @@
         }
       }
     },
+    "offline.badge %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline · Stand %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline · as of %@"
+          }
+        }
+      }
+    },
+    "offline.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline-Mappen löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete offline folders"
+          }
+        }
+      }
+    },
+    "offline.delete.ask" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline-Mappen von diesem iPhone löschen? In Ablago bleiben sie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the offline folders from this iPhone? They stay in Ablago."
+          }
+        }
+      }
+    },
+    "offline.emergency" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Helfer im Notfall: Allergien und Notfallkontakte gehören in den Notfallpass der App Health. Den sieht man auch am gesperrten iPhone."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For helpers in an emergency: allergies and emergency contacts belong in the Medical ID of the Health app. It can be seen on the locked iPhone too."
+          }
+        }
+      }
+    },
+    "offline.impossible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür braucht dieses iPhone einen Code. Du legst ihn in den Einstellungen von iOS fest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This needs a passcode on this iPhone. You set it in the settings of iOS."
+          }
+        }
+      }
+    },
+    "offline.items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade dabei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this iPhone"
+          }
+        }
+      }
+    },
+    "offline.locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline-Mappe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline folder"
+          }
+        }
+      }
+    },
+    "offline.locked.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline-Mappen öffnen sich nur mit Face ID oder dem Code, auch wenn die App schon offen war."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline folders open only with Face ID or the code, even when the app was open already."
+          }
+        }
+      }
+    },
+    "offline.lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn das iPhone verloren geht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the iPhone is lost"
+          }
+        }
+      }
+    },
+    "offline.lost.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde es im Browser unter Mein Konto → Meine Geräte ab. Sobald die App wieder Verbindung hat, löscht sie die Offline-Mappen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove it in the browser under My account → My devices. As soon as the app has a connection again, it deletes the offline folders."
+          }
+        }
+      }
+    },
+    "offline.notThere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Mappe ist nicht offline dabei. Sie geht wieder, sobald Ablago erreichbar ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder is not available offline. It opens again as soon as Ablago can be reached."
+          }
+        }
+      }
+    },
+    "offline.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Netz siehst du deine Favoriten nicht. Schalte das ein für Notfall und Reise."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a network you cannot see your favourites. Turn this on for emergencies and travel."
+          }
+        }
+      }
+    },
+    "offline.on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Favoriten liegen auf diesem iPhone und öffnen sich auch ohne Netz, nur mit Face ID oder dem Code."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your favourites are on this iPhone and open without a network too, only with Face ID or the code."
+          }
+        }
+      }
+    },
+    "offline.others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchen und andere Mappen gehen wieder, sobald Ablago erreichbar ist. Fotografierte Post wartet so lange auf dem iPhone."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching and other folders work again as soon as Ablago can be reached. Photographed post waits on the iPhone until then."
+          }
+        }
+      }
+    },
+    "offline.protection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schutz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protection"
+          }
+        }
+      }
+    },
+    "offline.protection.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange das iPhone gesperrt ist, sind die Mappen verschlüsselt. In einer Sicherung des iPhones sind sie nicht dabei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As long as the iPhone is locked, the folders are encrypted. They are not part of a backup of the iPhone."
+          }
+        }
+      }
+    },
+    "offline.readOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abhaken und Weitergeben gehen wieder, sobald Ablago erreichbar ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ticking off and handing over work again as soon as Ablago can be reached."
+          }
+        }
+      }
+    },
+    "offline.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis Ablago wieder erreichbar ist, sucht die App nur in deinen Favoriten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until Ablago can be reached again, the app only searches your favourites."
+          }
+        }
+      }
+    },
+    "offline.star" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Stern nimmt eine Mappe mit. Ohne Stern verschwindet sie wieder vom iPhone."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A star takes a folder along. Without the star it leaves the iPhone again."
+          }
+        }
+      }
+    },
+    "offline.state.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "offline.state.on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "offline.sum %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammen %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in all."
+          }
+        }
+      }
+    },
+    "offline.switch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten offline dabei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favourites available offline"
+          }
+        }
+      }
+    },
+    "offline.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline dabei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available offline"
+          }
+        }
+      }
+    },
+    "offline.updated %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt abgeglichen: %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last updated: %@."
+          }
+        }
+      }
+    },
+    "offline.updating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird abgeglichen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating …"
+          }
+        }
+      }
+    },
     "pages.cut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3020,13 +3462,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zugang und wartende Briefe werden von diesem iPhone gelöscht. Entferne es danach auch in Ablago: Mein Konto → Meine Geräte → Trennen."
+            "value" : "Zugang, wartende Briefe und Offline-Mappen werden von diesem iPhone gelöscht. Entferne es danach auch in Ablago: Mein Konto → Meine Geräte → Trennen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Access and waiting letters are deleted from this iPhone. Then remove it in Ablago too: My account → My devices → Disconnect."
+            "value" : "Access, waiting letters and offline folders are deleted from this iPhone. Then remove it in Ablago too: My account → My devices → Disconnect."
           }
         }
       }
@@ -3139,13 +3581,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die App spricht nur mit deinem Ablago. Sie zählt nichts, meldet nichts und speichert keine Dokumente auf diesem iPhone. Nur Briefe, die noch auf eine Verbindung warten, liegen hier."
+            "value" : "Die App spricht nur mit deinem Ablago. Sie zählt nichts und meldet nichts. Auf diesem iPhone liegen nur Briefe, die noch auf eine Verbindung warten, und deine Favoriten, wenn du sie offline dabei hast."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app only talks to your Ablago. It counts nothing, reports nothing and stores no documents on this iPhone. Only letters still waiting for a connection are kept here."
+            "value" : "The app only talks to your Ablago. It counts nothing and reports nothing. Only letters still waiting for a connection are kept on this iPhone, and your favourites if you keep them offline."
           }
         }
       }
@@ -3367,6 +3809,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue"
+          }
+        }
+      }
+    },
+    "setup.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten mitnehmen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take favourites along"
+          }
+        }
+      }
+    },
+    "setup.offline.no" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht jetzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "setup.offline.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sollen deine Favoriten auch ohne Netz da sein, für Notfall und Reise? Sie liegen dann auf diesem iPhone und öffnen sich nur mit Face ID oder dem Code."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Should your favourites be there without a network too, for emergencies and travel? They are then on this iPhone and open only with Face ID or the code."
           }
         }
       }

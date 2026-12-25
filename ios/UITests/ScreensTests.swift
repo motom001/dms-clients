@@ -148,6 +148,42 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
     }
 
+    /// The favourites come along, and without a connection they are still there to read and to show.
+    @MainActor func testFavouritesWithoutAConnection() {
+        let app = launch(language: "de", arguments: ["-demo", "-loses-connection"])
+        XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))
+        tab(app, 3).tap()
+        let toggle = app.switches["offlineSwitch"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        // The label takes most of the width; only the knob on the right switches.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Deine Favoriten liegen auf diesem iPhone'")).firstMatch.waitForExistence(timeout: 10))
+        keep("de-28-offline-schalter", app)
+
+        tab(app, 0).tap()
+        app.buttons["Auf diesem iPhone"].firstMatch.tap()
+        let page = app.staticTexts["Offline dabei"].firstMatch
+        for _ in 0..<3 where !page.isHittable { app.swipeUp() }
+        page.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Zuletzt abgeglichen'")).firstMatch.waitForExistence(timeout: 20))
+        keep("de-29-offline-einstellungen", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Fertig"].firstMatch.tap()
+
+        XCUIDevice.shared.press(.home)
+        for _ in 0..<30 where app.state == .runningForeground { Thread.sleep(forTimeInterval: 1) }
+        app.activate()
+        tab(app, 3).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Offline · Stand'")).firstMatch.waitForExistence(timeout: 20))
+        keep("de-30-offline-favoriten", app)
+        app.staticTexts["Versichertenkarte Lena"].firstMatch.tap()
+        let show = app.buttons["show"].firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 20))
+        keep("de-31-offline-mappe", app)
+        show.tap()
+        XCTAssertTrue(app.staticTexts["Hell, Bildschirm bleibt an"].firstMatch.waitForExistence(timeout: 20))
+    }
+
     /// A type plate leads to its folder, and a word from a receipt to the receipt.
     @MainActor func testFindsByCodeAndByAWordInADocument() {
         let app = launch(language: "de", arguments: ["-demo", "-sample-number", "WV714-2107-55931"])

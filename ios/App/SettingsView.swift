@@ -29,6 +29,11 @@ struct SettingsView: View {
                 }
                 if !session.isDemo { reminders }
                 Section {
+                    NavigationLink { OfflineSettingsView() } label: {
+                        LabeledContent("offline.title") { Text(session.offline.isOn ? "offline.state.on" : "offline.state.off") }
+                    }
+                }
+                Section {
                     Text("settings.privacy.text").font(.subheadline)
                     Link("settings.source", destination: URL(string: "https://github.com/motom001/dms-clients/tree/main/ios")!)
                 } header: {

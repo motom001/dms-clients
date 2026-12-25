@@ -165,8 +165,8 @@ public struct AblagoTask: Decodable, Sendable, Identifiable, Hashable {
     public let done: String?
     public let folderTitle: String?
     /// Only for tasks that lie with someone else.
-    public let recipientName: String?
-    public let roleName: String?
+    public var recipientName: String? = nil
+    public var roleName: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, text

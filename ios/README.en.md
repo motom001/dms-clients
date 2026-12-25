@@ -33,7 +33,7 @@ Put the page down and hold the iPhone above it. The app finds the sheet and take
 - **Checking:** after **Done** you see all pages. Tap one to rotate or delete it, or to take it without cropping and with the original light. **Put in New post** sends the letter.
 - **Photo:** switched to **Photo** at the bottom, the whole picture is kept without cropping, for example for a type plate. Then only the button takes the picture.
 
-![Question about a blurred page, finished page with even light, letter in New post (made-up sample data)](bilder/scan-en.jpg)
+![Question about a blurred page, all pages of the letter, one page with even light (made-up sample data)](bilder/scan-en.jpg)
 
 The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue. With the first letter, the camera reminds you once to smooth the folds.
 

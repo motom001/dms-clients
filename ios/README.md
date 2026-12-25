@@ -33,7 +33,7 @@ Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und lö
 - **Nachsehen:** Nach **Fertig** siehst du alle Seiten. Tipp auf eine, um sie zu drehen, zu löschen oder ohne Zuschnitt und mit ursprünglichem Licht zu nehmen. **In Neue Post legen** schickt den Brief los.
 - **Foto:** Unten auf **Foto** umgestellt, kommt das ganze Bild ohne Zuschnitt mit, zum Beispiel für ein Typenschild. Dann löst nur der Knopf aus.
 
-![Rückfrage bei einer unscharfen Seite, fertige Seite mit ausgeglichenem Licht, abgelegter Brief (erfundene Beispieldaten)](bilder/scan-de.jpg)
+![Rückfrage bei einer unscharfen Seite, alle Seiten des Briefs, eine Seite mit ausgeglichenem Licht (erfundene Beispieldaten)](bilder/scan-de.jpg)
 
 Alles davon rechnet das iPhone selbst. Wirst du unterbrochen, liegt der Brief auf dem Start zum Weitermachen. Beim ersten Brief erinnert die Kamera einmal daran, Falze glatt zu streichen.
 

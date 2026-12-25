@@ -7,15 +7,13 @@ final class ConnectionTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     /// Where a failed test got stuck.
-    override func tearDown() async throws {
+    @MainActor override func tearDown() async throws {
         guard testRun?.hasSucceeded == false else { return }
-        await MainActor.run {
-            let app = XCUIApplication(), picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            picture.name = "de-stuck-\(name.filter(\.isLetter))"
-            picture.lifetime = .keepAlways
-            add(picture)
-            print("STUCK \(name)", app.state.rawValue, app.state == .runningForeground ? app.debugDescription : "")
-        }
+        let app = XCUIApplication(), picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "de-stuck-\(name.filter(\.isLetter))"
+        picture.lifetime = .keepAlways
+        add(picture)
+        print("STUCK \(name)", app.state.rawValue, app.state == .runningForeground ? app.debugDescription : "")
     }
 
     @MainActor func testLettersArriveByThemselves() async throws {

@@ -2,6 +2,15 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.4.0
+
+Kleine Hilfen genau dann, wenn du sie brauchst.
+
+- Beim ersten Brief zeigt die Kamera einmal, wie gefaltete Briefe gut lesbar werden: Falze glatt streichen, auf einen hellen Tisch legen.
+- Sieht die App zum ersten Mal eine Frist, fragt sie, ob sie dich vorher erinnern soll. Erst nach „Ja, erinnern“ fragt iOS nach Mitteilungen. „Nein danke“ fragt nicht wieder, einschalten geht in den Einstellungen der App.
+- Erinnerungen plant die App auf dem iPhone selbst: drei Tage vor der Frist um 9 Uhr. Die Mitteilung sagt nur „Eine Frist läuft ab“. Abgehakte und verschobene Fristen fallen beim nächsten Laden weg.
+- Nach **Erledigt** kannst du ein paar Sekunden lang **Rückgängig** tippen, statt vorher gefragt zu werden. Ablago erfährt es erst danach, oder sofort, wenn du die App verlässt.
+
 ## 0.3.0
 
 Briefe kommen auch bei schlechter Verbindung von selbst an.

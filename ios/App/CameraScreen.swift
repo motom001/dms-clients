@@ -129,6 +129,7 @@ struct CameraScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var showsPages = false
     @State private var asksToDiscard = false
+    @State private var showsFoldTip = FoldTip.isDue
 
     var body: some View {
         running
@@ -157,7 +158,10 @@ struct CameraScreen: View {
     /// Everything that happens by itself can also be heard and felt.
     private var announced: some View {
         layout
-            .onChange(of: model.pages.count) { before, now in if now > before { say("camera.pages \(now)") } }
+            .onChange(of: model.pages.count) { before, now in
+                if now > before { say("camera.pages \(now)") }
+                if showsFoldTip { foldTipSeen() }
+            }
             .onChange(of: model.hint) { _, hint in if model.state == .running { say(text(hint)) } }
             .sensoryFeedback(.success, trigger: model.pages.count) { before, now in now > before }
             .sensoryFeedback(.warning, trigger: model.doubtful != nil) { _, isDoubtful in isDoubtful }
@@ -228,6 +232,9 @@ struct CameraScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
+                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil {
+                    foldTip.frame(maxHeight: .infinity, alignment: .top)
+                }
                 if model.doubtful == nil {
                     Text(model.failed ? "camera.failed" : text(model.hint))
                         .font(.headline)
@@ -239,6 +246,30 @@ struct CameraScreen: View {
                 }
             }
         }
+    }
+
+    /// Before the first letter, once: folds are what makes pages hard to read, as long as the app does not flatten them.
+    private var foldTip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("camera.fold", systemImage: "envelope.open").font(.headline)
+            Text("camera.fold.text").font(.subheadline)
+            Button("camera.fold.ok") { foldTipSeen() }
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                .accessibilityIdentifier("foldTip")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .background(.black.opacity(0.75), in: .rect(cornerRadius: 16))
+        .foregroundStyle(.white)
+        .padding(12)
+        .onAppear { say("camera.fold.said") }
+        .transition(.opacity)
+    }
+
+    private func foldTipSeen() {
+        FoldTip.seen()
+        withAnimation { showsFoldTip = false }
     }
 
     private func text(_ hint: ShutterWatch.Hint) -> LocalizedStringResource {
@@ -375,4 +406,11 @@ private struct Viewfinder: UIViewRepresentable {
             frameLayer.path = path.cgPath
         }
     }
+}
+
+/// Whether the tip on folded letters is still to come. Kept on this iPhone only.
+enum FoldTip {
+    static let key = "foldTip"
+    static var isDue: Bool { !UserDefaults.standard.bool(forKey: key) }
+    static func seen() { UserDefaults.standard.set(true, forKey: key) }
 }

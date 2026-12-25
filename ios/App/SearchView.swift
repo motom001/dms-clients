@@ -75,16 +75,13 @@ struct FavouritesView: View {
 
 struct TasksView: View {
     @Environment(Session.self) private var session
-    @State private var asked: AblagoTask?
-    @State private var problem: String?
 
     var body: some View {
         List {
             ProblemSection()
-            if let problem { ProblemText(problem) }
             ForEach(session.tasks) { task in
                 TaskRow(task: task).swipeActions {
-                    if task.canComplete { Button("task.done") { asked = task }.tint(Theme.accent) }
+                    if task.canComplete { Button("task.done") { session.complete(task) }.tint(Theme.accent) }
                 }
             }
         }
@@ -95,27 +92,5 @@ struct TasksView: View {
         }
         .navigationTitle("tab.tasks")
         .refreshable { await session.refresh() }
-        .completeDialog($asked) { task in
-            do {
-                try await session.complete(task)
-                problem = nil
-            } catch { problem = errorText(error) }
-        }
-    }
-}
-
-extension View {
-    /// Ablago cannot take a completed task back, so the app asks once.
-    func completeDialog(_ task: Binding<AblagoTask?>, action: @escaping (AblagoTask) async -> Void) -> some View {
-        alert(
-            Text(verbatim: task.wrappedValue?.text ?? ""),
-            isPresented: Binding(get: { task.wrappedValue != nil }, set: { if !$0 { task.wrappedValue = nil } }),
-            presenting: task.wrappedValue
-        ) { asked in
-            Button("action.cancel", role: .cancel) {}
-            Button("task.done") { Task { await action(asked) } }.accessibilityIdentifier("confirm")
-        } message: { _ in
-            Text("task.done.final")
-        }
     }
 }

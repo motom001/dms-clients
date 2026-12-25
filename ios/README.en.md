@@ -32,7 +32,7 @@ Put the page down and hold the iPhone above it. The app finds the sheet and take
 
 ![Question about a blurred page, finished page with even light, letter in New post (made-up sample data)](bilder/scan-en.jpg)
 
-The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue.
+The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue. With the first letter, the camera reminds you once to smooth the folds.
 
 ## Without a connection
 
@@ -41,6 +41,12 @@ Every letter first lies safely on the iPhone, also a file from the share menu wh
 - **App open:** it tries again by itself as soon as there is a network and Ablago answers.
 - **App left or iPhone locked:** iOS carries on with what is already being sent. What still waits for a connection goes out the next time you open the app.
 - **App closed in the app switcher:** then iOS stops sending, and it continues the next time you open the app.
+
+## Tasks and deadlines
+
+- **Done:** the task goes away at once, and for a few seconds you can tap **Undo** at the bottom. Only then does Ablago hear of it, or at once when you leave the app. With VoiceOver there is more time.
+- **Reminders:** when the app sees a deadline for the first time, it asks on the start page whether it should remind you before. Only after **Yes, remind me** does iOS ask about notifications; **No thanks** never asks again. **Remind me of deadlines** in the settings of the app switches it on and off.
+- The reminder comes three days before the deadline at 9 am, or on the day itself when that has passed. The iPhone plans the reminders itself, without push through Apple. Deadlines ticked off or moved go away the next time the app loads.
 
 ## What the app may do in Ablago
 
@@ -53,6 +59,7 @@ The access has the level **"read and write"**: the app sees and changes what you
 - The app talks to your Ablago only. No telemetry, no advertising, no services of others.
 - The key is in the keychain of this device and does not travel in backups or to other devices. Only while a letter is being sent, the service of iOS that does this in the background knows it too.
 - Documents are loaded only when you open them. Only post that has not been sent yet stays on the device, encrypted by iOS.
+- Reminders of deadlines only say "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone.
 - When you switch to another app, the content is covered. It only opens with Face ID, Touch ID or passcode; you can turn that off in the settings of the app.
 
 ## Development

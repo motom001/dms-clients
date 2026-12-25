@@ -7,7 +7,6 @@ struct FolderView: View {
     @Environment(Session.self) private var session
     @State private var details: FolderDetails?
     @State private var problem: String?
-    @State private var asked: AblagoTask?
     @State private var shown: Document?
 
     var body: some View {
@@ -32,13 +31,13 @@ struct FolderView: View {
         }
         .task { await load() }
         .refreshable { await load() }
-        .completeDialog($asked, action: complete)
         .fullScreenCover(item: $shown) { DocumentView(document: $0) }
     }
 
     private func isMine(_ task: AblagoTask) -> Bool {
         // Tasks without a recipient belong to a role or to whoever manages Ablago; "To do" lists them only for those.
-        task.done == nil && (task.recipientId == session.me?.user.id || session.tasks.contains { $0.id == task.id })
+        task.done == nil && !session.completed.contains(task.id)
+            && (task.recipientId == session.me?.user.id || session.tasks.contains { $0.id == task.id })
     }
 
     private func taskCard(_ task: AblagoTask) -> some View {
@@ -47,7 +46,7 @@ struct FolderView: View {
                 Text("task.yours").font(.footnote.bold()).foregroundStyle(Theme.taskText)
                 Text(verbatim: task.text).font(.headline)
                 if let due = session.due(task) { Text(verbatim: due).font(.subheadline).foregroundStyle(.secondary) }
-                if task.canComplete { Button("task.done") { asked = task }.buttonStyle(MainButtonStyle()).padding(.top, 4) }
+                if task.canComplete { Button("task.done") { session.complete(task) }.buttonStyle(MainButtonStyle()).padding(.top, 4) }
             }
             .padding(.vertical, 4)
             .listRowBackground(Theme.taskGround)
@@ -127,12 +126,5 @@ struct FolderView: View {
                 self.details?.favourite = !details.favourite
             } catch { problem = errorText(error) }
         }
-    }
-
-    private func complete(_ task: AblagoTask) async {
-        do {
-            try await session.complete(task)
-            details?.tasks.removeAll { $0.id == task.id }
-        } catch { problem = errorText(error) }
     }
 }

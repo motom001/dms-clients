@@ -33,9 +33,14 @@ final class ScreensTests: XCTestCase {
 
         let shoot = app.buttons["shoot"], pages = app.buttons["pages"], keepAnyway = app.buttons[german ? "Trotzdem behalten" : "Keep it anyway"]
         XCTAssertTrue(shoot.waitForExistence(timeout: 10))
+        // The tip on folded letters, before the first page only.
+        let foldTip = app.buttons["foldTip"]
+        XCTAssertTrue(foldTip.waitForExistence(timeout: 10))
+        keep("\(language)-9-falz", app)
         shoot.tap()
         XCTAssertTrue(pages.waitForExistence(timeout: 60))
         XCTAssertFalse(keepAnyway.exists)
+        XCTAssertTrue(foldTip.waitForNonExistence(timeout: 10))
         keep("\(language)-9-kamera", app)
 
         shoot.tap()
@@ -108,12 +113,17 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 30))
         keep("\(language)-7-aufgabe", app)
         done.tap()
-        // The question before it is final. The button underneath has the same name but cannot be tapped meanwhile.
-        let confirm = app.buttons["confirm"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 30))
-        keep("\(language)-8-rueckfrage", app)
-        confirm.tap()
+        // No question before it: "Undo" for a few seconds instead, and the task comes back.
+        let undo = app.buttons["undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 30))
+        keep("\(language)-8-rueckgaengig", app)
+        undo.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 30))
+        // Ticked off for good once the time for "Undo" is over.
+        done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(undo.waitForExistence(timeout: 30))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
     }
 
     @MainActor private func tab(_ app: XCUIApplication, _ index: Int) -> XCUIElement { app.tabBars.buttons.element(boundBy: index) }

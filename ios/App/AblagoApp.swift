@@ -43,6 +43,7 @@ final class AppModel {
             AccountStore.delete()
             Uploads.shared.store.removeAll()
             lock.isEnabled = true
+            for key in [DeadlineReminders.key, FoldTip.key] { UserDefaults.standard.removeObject(forKey: key) }
         }
         // Already connected: "-connect http://localhost:18099", the pretended Ablago of scripts/walk.sh. Without the lock,
         // because nobody is there to answer when the simulator asks for the code.
@@ -88,6 +89,7 @@ final class AppModel {
         if session?.isDemo == false {
             AccountStore.delete()
             session?.outbox.removeAll()
+            session?.reminders.removeAll()
         }
         session?.desk.removeAll()
         session = nil

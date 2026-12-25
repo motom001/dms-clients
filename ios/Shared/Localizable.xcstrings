@@ -399,6 +399,74 @@
         }
       }
     },
+    "camera.fold" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brief gefaltet?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter folded?"
+          }
+        }
+      }
+    },
+    "camera.fold.ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstanden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        }
+      }
+    },
+    "camera.fold.said" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brief gefaltet? Streich die Falze einmal glatt und leg ihn auf einen hellen Tisch."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter folded? Smooth the folds once and put it on a light table."
+          }
+        }
+      }
+    },
+    "camera.fold.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streich die Falze einmal glatt und leg ihn auf einen hellen Tisch. Dann wird die Seite gerade und gut lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smooth the folds once and put it on a light table. The page then comes out straight and easy to read."
+          }
+        }
+      }
+    },
     "camera.hint.closer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1399,6 +1467,91 @@
         }
       }
     },
+    "reminder.ask" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soll Ablago dich ein paar Tage vorher erinnern?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Should Ablago remind you a few days before?"
+          }
+        }
+      }
+    },
+    "reminder.found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frist gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deadline found"
+          }
+        }
+      }
+    },
+    "reminder.no" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nein danke"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No thanks"
+          }
+        }
+      }
+    },
+    "reminder.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Frist läuft ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A deadline is coming up"
+          }
+        }
+      }
+    },
+    "reminder.yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, erinnern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, remind me"
+          }
+        }
+      }
+    },
     "scan.subject %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1718,6 +1871,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The app only talks to your Ablago. It counts nothing, reports nothing and stores no documents on this iPhone. Only letters still waiting for a connection are kept here."
+          }
+        }
+      }
+    },
+    "settings.reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor Fristen erinnern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me of deadlines"
+          }
+        }
+      }
+    },
+    "settings.reminders.denied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind für Ablago in den Einstellungen von iOS ausgeschaltet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications for Ablago are switched off in the iOS settings."
+          }
+        }
+      }
+    },
+    "settings.reminders.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drei Tage vorher um 9 Uhr, geplant auf diesem iPhone. Die Mitteilung sagt nur „Eine Frist läuft ab“, ohne Brief und Betrag."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three days before at 9 am, planned on this iPhone. The notification only says “A deadline is coming up”, without the letter or the amount."
           }
         }
       }
@@ -2215,19 +2419,53 @@
         }
       }
     },
-    "task.done.final" : {
+    "task.doneNow %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abhaken lässt sich nicht zurücknehmen."
+            "value" : "Erledigt: %@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ticking it off cannot be undone."
+            "value" : "Done: %@"
+          }
+        }
+      }
+    },
+    "task.doneNow.said %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist erledigt. Du kannst es noch ein paar Sekunden rückgängig machen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is done. You can still undo it for a few seconds."
+          }
+        }
+      }
+    },
+    "task.undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
           }
         }
       }

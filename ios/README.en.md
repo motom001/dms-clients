@@ -37,6 +37,10 @@ Put the page down and hold the iPhone above it. The app finds the sheet and take
 
 The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue. With the first letter, the camera reminds you once to smooth the folds.
 
+## PDFs with a password
+
+When you share a protected PDF with Ablago or choose one in the app, it asks for the password. It is checked on the iPhone and then goes to your Ablago only, so that it can read the document. With **Remember for other documents** Ablago keeps it encrypted in your account; for the next PDF you leave the field empty. The PDF itself stays unchanged, and the password does not stay on the iPhone.
+
 ## Without a connection
 
 Every letter first lies safely on the iPhone, also a file from the share menu when Ablago cannot be reached right now.

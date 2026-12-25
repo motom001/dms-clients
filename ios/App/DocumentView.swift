@@ -34,6 +34,7 @@ struct DocumentView: View {
 
     private enum Content {
         case pages(PDFDocument)
+        case locked(ProtectedPDF)
         case file(URL)
     }
 
@@ -43,6 +44,7 @@ struct DocumentView: View {
                 switch content {
                 case .pages(let pages):
                     PagesView(document: pages, isShowing: isShowing) { page = $0 }.id(isShowing).ignoresSafeArea(edges: .bottom)
+                case .locked(let pdf): lock(pdf)
                 case .file(let url): FilePreview(url: url).ignoresSafeArea(edges: .bottom)
                 case nil:
                     if let problem {
@@ -57,8 +59,8 @@ struct DocumentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isShowing ? Color.black : Color(uiColor: .systemGroupedBackground))
-            .overlay(alignment: .bottom) { if isShowing, showsHint, content != nil { hint } }
+            .background(isShowing && isReadable ? Color.black : Color(uiColor: .systemGroupedBackground))
+            .overlay(alignment: .bottom) { if isShowing, showsHint, isReadable { hint } }
             .navigationTitle(Text(verbatim: document.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { bars }
@@ -79,6 +81,7 @@ struct DocumentView: View {
         }
         .onChange(of: isShowing, initial: true) { light() }
         .onChange(of: phase) { light() }
+        .onChange(of: isReadable) { light() }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
@@ -109,7 +112,7 @@ struct DocumentView: View {
         ToolbarItemGroup(placement: .bottomBar) {
             Button { share() } label: { BarLabel("document.share", "square.and.arrow.up") }.disabled(content == nil || session.isOffline)
             Spacer()
-            Button { isShowing = true } label: { BarLabel("document.show", "iphone") }.disabled(content == nil)
+            Button { isShowing = true } label: { BarLabel("document.show", "iphone") }.disabled(!isReadable)
             Spacer()
             Button { showsDetails = true } label: { BarLabel("document.details", "info.circle") }
         }
@@ -146,9 +149,45 @@ struct DocumentView: View {
         .presentationDetents([.medium, .large])
     }
 
+    /// There is something to look at.
+    private var isReadable: Bool {
+        switch content {
+        case .pages, .file: true
+        case .locked, nil: false
+        }
+    }
+
+    private func lock(_ pdf: ProtectedPDF) -> some View {
+        Form {
+            PasswordForm(pdf: pdf, mayBeEmpty: false)
+            Button("password.open") { open(pdf) }
+                .buttonStyle(MainButtonStyle())
+                .disabled(!pdf.isRight)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("openProtected")
+        }
+        .environment(\.colorScheme, scheme)
+    }
+
+    /// Readable at once; Ablago gets the password too, so that it can read and find the document from now on.
+    private func open(_ pdf: ProtectedPDF) {
+        guard let pages = pdf.open() else { return }
+        content = .pages(pages)
+        guard !session.isOffline else { return }
+        let answer = pdf.answer
+        Task {
+            do {
+                session.say(passwordOutcome(try await session.client.open(document: document.id, with: answer), answer))
+            } catch {
+                session.say(errorText(error))
+            }
+        }
+    }
+
     /// Bright only while it is held up, and never left behind when the app is left.
     private func light() {
-        guard isShowing, phase == .active else { return dim() }
+        guard isShowing, isReadable, phase == .active else { return dim() }
         guard brightness == nil else { return }
         brightness = UIScreen.main.brightness
         UIScreen.main.brightness = 1
@@ -171,9 +210,16 @@ struct DocumentView: View {
     private func load() async {
         guard content == nil else { return }
         do {
-            let data = try await session.reader.content(of: document.id)
+            var isOpen = document.hasOpenVersion
+            // Perhaps Ablago knows the password by now.
+            if document.isLocked, !session.isOffline {
+                isOpen = (try? await session.client.open(document: document.id, with: .remembered))?.isOpen ?? false
+            }
+            let data = try await session.reader.content(of: document.id, opened: isOpen)
             self.data = data
-            if let pages = PDFDocument(data: data) {
+            if let locked = ProtectedPDF(data, name: document.name) {
+                content = .locked(locked)
+            } else if let pages = PDFDocument(data: data) {
                 content = .pages(pages)
             } else if let image = UIImage(data: data), let page = PDFPage(image: image) {
                 let pages = PDFDocument()

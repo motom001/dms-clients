@@ -150,7 +150,7 @@ private struct MyAccountView: View {
         .alert("account.name", isPresented: $asksForName) {
             TextField("account.name", text: $name).textContentType(.name)
             Button("note.save") {
-                let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty, name != session.me?.user.name else { return }
                 change { try await session.rename(name) }
             }

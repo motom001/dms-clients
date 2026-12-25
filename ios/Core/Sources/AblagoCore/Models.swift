@@ -202,8 +202,19 @@ public struct Document: Decodable, Sendable, Identifiable, Hashable {
     public let enclosureOf: String?
     /// Changes with the content.
     let checksum: String?
+    /// Opens only with its password, for Ablago too.
+    public let isLocked: Bool
+    /// Protected, but Ablago has a version that opens without the password.
+    public let hasOpenVersion: Bool
 
-    enum CodingKeys: String, CodingKey { case id, name, mime, size = "groesse", ocr, checksum = "sha256", enclosureOf = "anlageZu" }
+    enum CodingKeys: String, CodingKey {
+        case id, name, mime, size = "groesse", ocr, checksum = "sha256", enclosureOf = "anlageZu", protection = "pdfSchutz"
+    }
+    struct Protection: Decodable {
+        struct Opened: Decodable {}
+        let art: String?
+        let entsperrt: Opened?
+    }
     private struct Recognition: Decodable { let seiten: Int? }
 
     public init(from decoder: Decoder) throws {
@@ -215,7 +226,24 @@ public struct Document: Decodable, Sendable, Identifiable, Hashable {
         pages = (try? box.decodeIfPresent(Recognition.self, forKey: .ocr))?.seiten
         enclosureOf = try box.decodeIfPresent(String.self, forKey: .enclosureOf)
         checksum = try box.decodeIfPresent(String.self, forKey: .checksum)
+        let protection = try? box.decodeIfPresent(Protection.self, forKey: .protection)
+        hasOpenVersion = protection?.entsperrt != nil
+        isLocked = protection?.art == "passwort" && !hasOpenVersion
     }
+}
+
+/// How a protected PDF opens.
+public enum DocumentPassword: Equatable, Sendable {
+    /// `rememberedAs`: Ablago keeps it in the person's account under this name.
+    case typed(String, rememberedAs: String?)
+    /// Ablago tries the passwords the person has remembered.
+    case remembered
+}
+
+public struct OpenedDocument: Equatable, Sendable {
+    public let isOpen: Bool
+    /// Ablago's own sentence, for example why it could not remember the password.
+    public let hint: String?
 }
 
 public struct AblagoTask: Decodable, Sendable, Identifiable, Hashable {

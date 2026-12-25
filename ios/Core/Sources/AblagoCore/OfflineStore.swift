@@ -68,12 +68,12 @@ public actor OfflineStore: Transport {
             kept.merge(answers) { $1 }
             var bytes = answers.values.reduce(0) { $0 + $1.bytes }
             for document in details.documents {
-                let name = Self.key(try client.contentRequest(of: document.id))
+                let name = Self.key(try client.contentRequest(of: document.id, opened: document.hasOpenVersion))
                 if let stamp = document.checksum, let old = index.entries[name], old.stamp == stamp, exists(old) {
                     kept[name] = old
                     bytes += old.bytes
                 } else {
-                    let data = try await client.content(of: document.id)
+                    let data = try await client.content(of: document.id, opened: document.hasOpenVersion)
                     _ = await recorder.take()
                     kept[name] = try write(data, stamp: document.checksum)
                     bytes += data.count

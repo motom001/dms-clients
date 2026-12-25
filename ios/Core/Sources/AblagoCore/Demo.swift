@@ -30,7 +30,10 @@ public actor DemoTransport: Transport {
             return json(["benutzer": ["id": "lena", "name": name], "schluessel": ["name": "iPhone", "recht": "schreiben"]])
         case ("GET", "konto", 2):
             let own: [String: Any] = ["an": true, "selbst": true, "bild": picture.map { "\($0.count)" as Any } ?? NSNull()]
-            return json(["id": "lena", "name": name, "email": "lena@example.org", "ablage": t("Familie Becker", "Becker family"), "profilbild": own])
+            let profile: [String: Any] = [
+                "id": "lena", "name": name, "email": "lena@example.org", "ablage": t("Familie Becker", "Becker family"), "profilbild": own,
+            ]
+            return json(profile)
         case ("PUT", "konto", 2):
             if path[1] == "profil" { name = body(request)["name"] ?? name } else { picture = request.httpBody }
             return json([String: Any]())
@@ -75,7 +78,12 @@ public actor DemoTransport: Transport {
             scanned[index].file = request.httpBody
             scanned[index].name = query["name"] ?? "Scan.pdf"
             return json([String: Any](), status: 201)
-        case ("GET", "dokumente", 3): return document(path[1])
+        case ("GET", "dokumente", 3): return path[2] == "fassung" ? (Self.pdf(lines(path[1])), 200) : document(path[1])
+        case ("POST", "dokumente", 3):
+            struct Question: Decodable { let passwort: String? }
+            let typed = request.httpBody.flatMap { try? JSONDecoder().decode(Question.self, from: $0) }?.passwort
+            let protection: [String: Any] = ["art": "passwort", "entsperrt": typed == nil ? NSNull() as Any : [String: String]() as Any]
+            return json(["pdfSchutz": protection])
         default: return json(["fehler": t("Das gibt es in den Beispieldaten nicht.", "The sample data does not have this.")], status: 404)
         }
     }

@@ -148,6 +148,27 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
     }
 
+    /// A payslip with a password: checked on the iPhone, remembered, and filed.
+    @MainActor func testFilesAProtectedPDF() {
+        let app = launch(language: "de", arguments: ["-demo", "-sample-protected"])
+        let choose = app.buttons["Datei auswählen"].firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 20))
+        choose.tap()
+        let password = app.secureTextFields["pdfPassword"].firstMatch, send = app.buttons["sendProtected"].firstMatch
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        password.tap()
+        password.typeText("Lena-2026")
+        XCTAssertFalse(send.isEnabled)
+        password.typeText("!")
+        XCTAssertTrue(app.staticTexts["Passwort stimmt"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(send.isEnabled)
+        keep("de-38-pdf-passwort", app)
+        for _ in 0..<3 where !send.isHittable { app.swipeUp() }
+        send.tap()
+        XCTAssertTrue(app.staticTexts["Ablago kann das PDF jetzt lesen."].firstMatch.waitForExistence(timeout: 30))
+        keep("de-39-pdf-abgelegt", app)
+    }
+
     /// Everything behind the own picture: account, this iPhone, what others may read, and the tour.
     @MainActor func testAccountAndSettings() {
         let app = launch(language: "de", arguments: ["-demo"])

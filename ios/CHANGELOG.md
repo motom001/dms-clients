@@ -2,6 +2,12 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.13.0
+
+- **PDF mit Passwort:** Teilst du ein geschütztes PDF, zum Beispiel deine Gehaltsabrechnung, oder wählst es in der App aus, fragt die App gleich nach dem Passwort und zeigt, ob es stimmt. Auf Wunsch merkt Ablago es sich für weitere Dokumente; dann lässt du das Feld beim nächsten Mal leer.
+- Ist ein Dokument noch geschützt, fragt die App beim Öffnen. Danach kann Ablago es lesen und finden.
+- Das geht ab der nächsten Version von Ablago. Mit einer älteren öffnet die App das PDF nur auf dem iPhone.
+
 ## 0.11.0
 
 Alles zu dir und diesem iPhone liegt hinter deinem Bild oben rechts.

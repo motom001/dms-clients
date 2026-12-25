@@ -17,6 +17,7 @@ struct StartView: View {
     /// A letter that got here while the camera was still closing: iOS would drop a sheet shown at that moment.
     @State private var arrivalAfterCamera: Arrival?
     @State private var showsCamera = false
+    @State private var protected: ProtectedImport?
     @State private var problem: String?
     @State private var isPreparing = false
 
@@ -71,7 +72,7 @@ struct StartView: View {
         .refreshable { await session.refresh() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("start.file", systemImage: "doc.badge.plus") { showsFiles = true }
+                Button("start.file", systemImage: "doc.badge.plus") { chooseFile() }
                 Button { showsSettings = true } label: { Avatar(size: 32) }
                     .accessibilityLabel(Text("menu.title"))
                     .accessibilityIdentifier("userMenu")
@@ -82,6 +83,12 @@ struct StartView: View {
         .fullScreenCover(isPresented: $scansCode) { NumberScanner { path.append($0) } }
         .sheet(item: $arrival) { arrival in
             ArrivalView(arrival: arrival) { scan() }
+        }
+        .sheet(item: $protected, onDismiss: showWaitingArrival) { item in
+            ProtectedImportView(item: item) { outcome, sentence in
+                arrivalAfterCamera = Arrival(outcome: outcome, subject: item.delivery.subject ?? item.delivery.name, pages: nil, note: sentence)
+                Task { await session.refresh() }
+            }
         }
         .onChange(of: camera == nil) { _, isClosing in if !isClosing { showsCamera = true } }
         .fullScreenCover(item: $camera, onDismiss: cameraIsGone) { model in
@@ -173,16 +180,37 @@ struct StartView: View {
         send(subject, pages: letter.pages.count) { try await session.send(scan) }
     }
 
+    private func chooseFile() {
+        #if DEBUG
+        if SamplePDF.isWanted {
+            protect(SamplePDF.file, Delivery(name: SamplePDF.name, mime: "application/pdf", subject: "Gehaltsabrechnung November", channel: "Hochgeladen"))
+            return
+        }
+        #endif
+        showsFiles = true
+    }
+
+    /// true: the file is a PDF with a password, and the app asks for it first.
+    @discardableResult private func protect(_ file: Data, _ delivery: Delivery) -> Bool {
+        guard let pdf = ProtectedPDF(file, name: delivery.name) else { return false }
+        protected = ProtectedImport(pdf: pdf, delivery: delivery)
+        return true
+    }
+
     private func importFile(_ result: Result<URL, any Error>) {
         guard case .success(let url) = result else { return }
         let type = UTType(filenameExtension: url.pathExtension) ?? .data
         let delivery = Delivery(
             name: url.lastPathComponent, mime: type.preferredMIMEType ?? "application/octet-stream",
             subject: url.deletingPathExtension().lastPathComponent, channel: "Hochgeladen")
-        send(delivery.subject ?? delivery.name, pages: nil) {
+        do {
             guard url.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
             defer { url.stopAccessingSecurityScopedResource() }
-            return try await session.outbox.deliver(try Data(contentsOf: url), delivery)
+            let file = try Data(contentsOf: url)
+            if protect(file, delivery) { return }
+            send(delivery.subject ?? delivery.name, pages: nil) { try await session.outbox.deliver(file, delivery) }
+        } catch {
+            problem = errorText(error)
         }
     }
 
@@ -206,6 +234,10 @@ struct StartView: View {
 
     private func cameraIsGone() {
         showsCamera = false
+        showWaitingArrival()
+    }
+
+    private func showWaitingArrival() {
         guard let waiting = arrivalAfterCamera else { return }
         arrivalAfterCamera = nil
         arrival = waiting
@@ -266,6 +298,8 @@ struct Arrival: Identifiable {
     let outcome: Outbox.Outcome
     let subject: String
     let pages: Int?
+    /// What became of the password of a protected PDF.
+    var note: String?
 }
 
 /// "It is in New post" – or honestly "It is being sent" or "It is waiting".
@@ -306,6 +340,7 @@ private struct ArrivalView: View {
             case .sending: Text("arrival.sending.text").multilineTextAlignment(.center)
             case .waiting: Text("arrival.waiting.text").multilineTextAlignment(.center)
             }
+            if let note = arrival.note { Text(verbatim: note).multilineTextAlignment(.center) }
             Spacer()
             Button("action.done") { dismiss() }.buttonStyle(MainButtonStyle())
             Button("arrival.another") {

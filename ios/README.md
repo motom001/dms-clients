@@ -37,6 +37,10 @@ Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und lö
 
 Alles davon rechnet das iPhone selbst. Wirst du unterbrochen, liegt der Brief auf dem Start zum Weitermachen. Beim ersten Brief erinnert die Kamera einmal daran, Falze glatt zu streichen.
 
+## PDF mit Passwort
+
+Teilst du ein geschütztes PDF mit Ablago oder wählst es in der App aus, fragt sie nach dem Passwort. Geprüft wird es auf dem iPhone, dann geht es nur an dein Ablago, damit es das Dokument lesen kann. Mit **Für weitere Dokumente merken** speichert Ablago es verschlüsselt in deinem Konto; beim nächsten PDF lässt du das Feld leer. Das PDF selbst bleibt unverändert, und auf dem iPhone bleibt das Passwort nicht.
+
 ## Ohne Verbindung
 
 Jeder Brief liegt zuerst sicher auf dem iPhone, auch eine Datei aus dem Teilen-Menü, wenn Ablago gerade nicht erreichbar ist.

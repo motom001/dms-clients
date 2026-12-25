@@ -124,8 +124,9 @@ public struct AblagoClient: Sendable {
         try await get("mappen", ["sicht": "suche", "link": "", "suche": text, "volltext": "true", "anzahl": "50"])
     }
 
-    public func content(of document: String) async throws -> Data {
-        let (data, status) = try await exchange("GET", "dokumente/\(try Self.segment(document))/inhalt", timeout: 300)
+    /// `opened`: the version without a password that Ablago made of a protected PDF.
+    public func content(of document: String, opened: Bool = false) async throws -> Data {
+        let (data, status) = try await transport.send(try contentRequest(of: document, opened: opened))
         guard status == 200 else { throw Self.failure(status, data) }
         return data
     }
@@ -146,8 +147,8 @@ public struct AblagoClient: Sendable {
 
     public func notes(ofFolder id: String) async throws -> [Note] { try await get("mappen/\(try Self.segment(id))/notizen") }
 
-    func contentRequest(of document: String) throws -> URLRequest {
-        try request("GET", "dokumente/\(try Self.segment(document))/inhalt", [:], timeout: 300)
+    func contentRequest(of document: String, opened: Bool) throws -> URLRequest {
+        try request("GET", "dokumente/\(try Self.segment(document))/\(opened ? "fassung" : "inhalt")", [:], timeout: 300)
     }
 
     // MARK: Changing
@@ -175,6 +176,31 @@ public struct AblagoClient: Sendable {
     /// On that day the reminder stands in "To do", here and in the browser.
     public func remind(ofFolder id: String, on day: String, text: String) async throws {
         try await change("POST", "mappen/\(try Self.segment(id))/erinnerungen", json: ["datum": day, "text": text])
+    }
+
+    /// Opens a protected PDF for good, so that Ablago can read it. The original stays as it is.
+    public func open(document id: String, with password: DocumentPassword) async throws -> OpenedDocument {
+        struct Question: Encodable { var passwort: String?; var merken: Bool?; var name: String?; var gemerkte: Bool? }
+        struct Answer: Decodable { let pdfSchutz: Document.Protection?; let hinweis: String? }
+        let question = switch password {
+        case .remembered: Question(gemerkte: true)
+        case .typed(let text, let name): Question(passwort: text, merken: name == nil ? nil : true, name: name)
+        }
+        var request = try request("POST", "dokumente/\(try Self.segment(id))/entsperren", [:], timeout: 60)
+        request.httpBody = try JSONEncoder().encode(question)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (data, status) = try await transport.send(request)
+        if status == 404 { throw AblagoError.tooOld }
+        guard status == 200 else { throw Self.failure(status, data) }
+        let answer: Answer = try decode(data)
+        return OpenedDocument(isOpen: answer.pdfSchutz?.entsperrt != nil, hint: answer.hinweis)
+    }
+
+    /// The same for a file that has just arrived. nil: it stays protected for now; opening it asks again.
+    public func open(_ delivery: Delivery, with password: DocumentPassword) async -> OpenedDocument? {
+        guard let post = delivery.postId, let documents = try? await folder(post).documents,
+              let document = documents.first(where: { $0.name == delivery.name }) ?? documents.first else { return nil }
+        return try? await open(document: document.id, with: password)
     }
 
     public func complete(task id: String) async throws {

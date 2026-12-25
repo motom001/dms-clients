@@ -209,6 +209,37 @@ struct HandingOverTests {
     }
 }
 
+@Suite("Protected PDFs")
+struct ProtectedTests {
+    @Test func knowsWhatIsStillLocked() throws {
+        func document(_ protection: String) throws -> Document {
+            try JSONDecoder().decode(Document.self, from: Data(#"{"id":"d1","name":"a.pdf"\#(protection)}"#.utf8))
+        }
+        let plain = try document("")
+        #expect(!plain.isLocked && !plain.hasOpenVersion)
+        let locked = try document(#","pdfSchutz":{"art":"passwort","entsperrt":null}"#)
+        #expect(locked.isLocked && !locked.hasOpenVersion)
+        let opened = try document(#","pdfSchutz":{"art":"passwort","entsperrt":{"art":"passwort","von":"lena","am":"2026-12-25"}}"#)
+        #expect(!opened.isLocked && opened.hasOpenVersion)
+    }
+
+    @Test func opensWithAPasswordAndFetchesTheOpenVersion() async throws {
+        let script = Script([(#"{"pdfSchutz":{"art":"passwort","entsperrt":{}},"gemerkt":false,"hinweis":"Voll."}"#, 200), ("offen", 200)])
+        let client = AblagoClient(address: DemoTransport.address, key: "dms_x", transport: script)
+        let result = try await client.open(document: "d1", with: .typed("geheim", rememberedAs: "Gehalt"))
+        #expect(result == OpenedDocument(isOpen: true, hint: "Voll."))
+        #expect(try await client.content(of: "d1", opened: true) == Data("offen".utf8))
+    }
+
+    @Test func aFiledPayslipIsOpenedRightAway() async throws {
+        let client = AblagoClient(address: DemoTransport.address, key: nil, transport: DemoTransport(german: true))
+        var delivery = Delivery(name: "Gehalt.pdf", mime: "application/pdf", subject: "Gehalt", channel: "Hochgeladen")
+        try await delivery.send(Data("%PDF-1.7".utf8), with: client)
+        #expect(await client.open(delivery, with: .remembered)?.isOpen == false)
+        #expect(await client.open(delivery, with: .typed("geheim", rememberedAs: nil))?.isOpen == true)
+    }
+}
+
 @Suite("Own account")
 struct ProfileTests {
     @Test func readsAndChangesTheProfile() async throws {

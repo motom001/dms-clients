@@ -75,12 +75,13 @@ jobs:
         if: always()
         working-directory: ios
         run: scripts/pictures.py build/test.xcresult build/pictures
-      # Small copies in the log, for looking at them without a download.
-      - name: Small screenshots
-        if: always()
+      # Small copies in the log: where a failed test got stuck, without a download.
+      - name: Where a test got stuck
+        if: failure()
         working-directory: ios/build/pictures
         run: |
-          for file in de-*; do
+          for file in de-stuck-*; do
+            [ -e "$file" ] || continue
             sips -s format jpeg -s formatOptions 45 -Z 800 "$file" --out /tmp/small.jpg > /dev/null
             echo "PICTURE $file $(base64 -i /tmp/small.jpg | tr -d '\n')"
           done

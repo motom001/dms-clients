@@ -1,0 +1,86 @@
+import XCTest
+
+/// Delivers letters over a bad line, to the pretended Ablago of scripts/walk.sh.
+final class ConnectionTests: XCTestCase {
+    private let server = URL(string: "http://localhost:18099")!
+
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor func testLettersArriveByThemselves() async throws {
+        guard (try? await tell("up")) != nil else { throw XCTSkip("scripts/pretend-ablago.py is not running") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-fresh", "-connect", server.absoluteString, "-sample-letter", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Post fotografieren"].waitForExistence(timeout: 60), app.debugDescription)
+
+        // Ablago does not answer: the letter waits and goes out by itself, without a touch.
+        _ = try await tell("down")
+        photograph(app)
+        // The sheet; the list behind it says the same earlier and shorter.
+        let done = app.buttons["Fertig"].firstMatch
+        XCTAssertTrue(text(app, "Der Brief ist auf diesem iPhone sicher").waitForExistence(timeout: 120), app.debugDescription)
+        keep("de-13-wartet", app)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 30), app.debugDescription)
+        _ = try await tell("up")
+        try await expect(posts: 1, files: 1)
+        XCTAssertTrue(app.staticTexts["Neue Post"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+
+        // A slow line: the app is left while the letter is on its way, and iOS carries on. The list says it first.
+        _ = try await tell("slow")
+        photograph(app)
+        XCTAssertTrue(text(app, "Du kannst die App verlassen").waitForExistence(timeout: 120), app.debugDescription)
+        keep("de-14-wird-gesendet", app)
+        XCUIDevice.shared.press(.home)
+        for _ in 0..<30 where app.state == .runningForeground { try await Task.sleep(for: .seconds(1)) }
+        XCTAssertNotEqual(app.state, .runningForeground)
+        let left = try await tell("up")
+        XCTAssertEqual(left.files, 1, "The letter had arrived before the app was left")
+        try await expect(posts: 2, files: 2)
+
+        app.activate()
+        XCTAssertTrue(done.waitForExistence(timeout: 30), app.debugDescription)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Wird gesendet"].firstMatch.waitForNonExistence(timeout: 30), app.debugDescription)
+        try await expect(posts: 2, files: 2)
+    }
+
+    @MainActor private func photograph(_ app: XCUIApplication) {
+        app.buttons["Post fotografieren"].tap()
+        let shoot = app.buttons["shoot"]
+        XCTAssertTrue(shoot.waitForExistence(timeout: 20), app.debugDescription)
+        shoot.tap()
+        XCTAssertTrue(app.buttons["pages"].waitForExistence(timeout: 60), app.debugDescription)
+        app.buttons["finish"].tap()
+    }
+
+    @MainActor private func text(_ app: XCUIApplication, _ start: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
+    private struct State: Decodable { let posts: Int, files: Int }
+
+    private func tell(_ word: String) async throws -> State {
+        var request = URLRequest(url: server.appending(path: "test/\(word)"))
+        request.httpMethod = word == "state" ? "GET" : "POST"
+        return try JSONDecoder().decode(State.self, from: await URLSession.shared.data(for: request).0)
+    }
+
+    private func expect(posts: Int, files: Int) async throws {
+        var state = try await tell("state")
+        for _ in 0..<90 where state.files < files {
+            try await Task.sleep(for: .seconds(1))
+            state = try await tell("state")
+        }
+        XCTAssertEqual(state.posts, posts)
+        XCTAssertEqual(state.files, files)
+    }
+
+    @MainActor private func keep(_ name: String, _ app: XCUIApplication) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

@@ -22,16 +22,21 @@ final class Session {
     init(client: AblagoClient, isDemo: Bool) {
         self.client = client
         self.isDemo = isDemo
-        outbox = Outbox(client: client, keepsFiles: !isDemo)
+        outbox = Outbox(client: client, uploads: isDemo ? nil : .shared)
         desk = ScanDesk(isDemo: isDemo)
+        outbox.onArrival = { [weak self] in Task { await self?.load() } }
     }
 
     var isDisconnected: Bool { problem as? AblagoError == .disconnected }
 
     func refresh() async {
         // Finished letters from the last time, when the app was left too early.
-        for scan in desk.finished { _ = try? await send(scan.id) }
+        for scan in desk.finished { _ = try? await send(scan.id, waits: false) }
         await outbox.sendAll()
+        await load()
+    }
+
+    private func load() async {
         do {
             async let me = client.me()
             async let types = client.types()
@@ -60,16 +65,16 @@ final class Session {
 
     private var sending: Set<UUID> = []
 
-    /// Sends a photographed letter. Returns the id of the post, or nil when it has to wait or is already on its way.
-    func send(_ scan: UUID) async throws -> String? {
-        guard desk.scan(scan) != nil, sending.insert(scan).inserted else { return nil }
+    /// Sends a photographed letter.
+    @discardableResult func send(_ scan: UUID, waits: Bool = true) async throws -> Outbox.Outcome {
+        guard desk.scan(scan) != nil, sending.insert(scan).inserted else { return .sending }
         defer { sending.remove(scan) }
         desk.finish(scan)
         let file = try await desk.document(scan)
-        guard let letter = desk.scan(scan) else { return nil }
+        guard let letter = desk.scan(scan) else { return .sending }
         let subject = String(localized: "scan.subject \(letter.created.formatted(date: .numeric, time: .shortened))")
         let delivery = Delivery(id: scan, name: "Scan.pdf", mime: "application/pdf", subject: subject, channel: "Scan", created: letter.created)
-        return try await outbox.deliver(file, delivery) { desk.remove(scan) }
+        return try await outbox.deliver(file, delivery, waits: waits) { desk.remove(scan) }
     }
 
     func complete(_ task: AblagoTask) async throws {

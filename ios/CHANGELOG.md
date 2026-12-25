@@ -2,6 +2,15 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.3.0
+
+Briefe kommen auch bei schlechter Verbindung von selbst an.
+
+- Antwortet Ablago gerade nicht, versucht es die offene App von selbst wieder, erst nach Sekunden, dann seltener.
+- Ein begonnener Brief wird weiter gesendet, wenn du die App verlässt oder das iPhone sperrst.
+- **Teilen** aus anderen Apps hebt die Datei ohne Verbindung auf. Sie geht raus, sobald du Ablago öffnest.
+- Reißt die Verbindung mitten im Senden ab, sieht die App vor dem nächsten Versuch nach, was schon angekommen ist. So entsteht keine doppelte Post.
+
 ## 0.2.0
 
 Eine eigene Kamera für Briefe, damit auch dunkle und verwackelte Seiten lesbar ankommen.

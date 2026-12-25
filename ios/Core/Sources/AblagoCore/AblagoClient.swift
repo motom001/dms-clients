@@ -55,7 +55,7 @@ public struct AblagoClient: Sendable {
         // This Ablago is older than the app and does not know iPhones yet.
         case 422: throw AblagoError.pairingUnknown
         case 404, 405: throw AblagoError.notAblago
-        default: throw failure(status, data)
+        default: throw Self.failure(status, data)
         }
     }
 
@@ -71,7 +71,7 @@ public struct AblagoClient: Sendable {
         case 200:
             guard let key = answer?.schluessel else { throw AblagoError.notAblago }
             return .allowed(key: key)
-        default: throw failure(status, data)
+        default: throw Self.failure(status, data)
         }
     }
 
@@ -102,7 +102,7 @@ public struct AblagoClient: Sendable {
 
     public func content(of document: String) async throws -> Data {
         let (data, status) = try await exchange("GET", "dokumente/\(try Self.segment(document))/inhalt", timeout: 300)
-        guard status == 200 else { throw failure(status, data) }
+        guard status == 200 else { throw Self.failure(status, data) }
         return data
     }
 
@@ -121,16 +121,39 @@ public struct AblagoClient: Sendable {
         var values = ["kanal": channel]
         if let subject, !subject.isEmpty { values["betreff"] = String(subject.prefix(250)) }
         let (data, status) = try await exchange("POST", "post", json: values)
-        guard status == 201 else { throw failure(status, data) }
+        guard status == 201 else { throw Self.failure(status, data) }
         return try decode(data)
     }
 
     /// Second half: the file.
     public func upload(_ file: Data, name: String, mime: String, toPost id: String) async throws {
+        var request = try uploadRequest(name: name, mime: mime, toPost: id)
+        request.httpBody = file
+        let (data, status) = try await transport.send(request)
+        if let problem = Self.uploadProblem(status, data) { throw problem }
+    }
+
+    /// The same without the file, for an upload that iOS carries on when the app is left.
+    public func uploadRequest(name: String, mime: String, toPost id: String) throws -> URLRequest {
         let query = ["register": "dokumente", "name": name, "typ": mime]
-        let (data, status) = try await exchange(
-            "POST", "mappen/\(try Self.segment(id))/dokumente", query, body: file, timeout: 600)
-        guard status == 201 else { throw failure(status, data) }
+        var request = try request("POST", "mappen/\(try Self.segment(id))/dokumente", query, timeout: 600)
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        return request
+    }
+
+    /// nil: the file has arrived.
+    public static func uploadProblem(_ status: Int, _ data: Data) -> AblagoError? {
+        status == 201 ? nil : failure(status, data)
+    }
+
+    /// A post with this subject that has no file yet: left over when the answer to `createPost` was lost.
+    func emptyPost(subject: String, others: Set<String>) async throws -> String? {
+        guard let type = try await types().first(where: { $0.system == "post" }) else { return nil }
+        let title = String(subject.prefix(250))
+        for post in try await newPost(type: type).folders where post.title == title && !others.contains(post.id) {
+            if try await folder(post.id).documents.isEmpty { return post.id }
+        }
+        return nil
     }
 
     /// Takes back a post that stayed empty because the person gave up. It goes to the bin, not away for good.
@@ -142,13 +165,13 @@ public struct AblagoClient: Sendable {
 
     private func get<T: Decodable>(_ path: String, _ query: [String: String] = [:]) async throws -> T {
         let (data, status) = try await exchange("GET", path, query)
-        guard status == 200 else { throw failure(status, data) }
+        guard status == 200 else { throw Self.failure(status, data) }
         return try decode(data)
     }
 
     private func change(_ method: String, _ path: String) async throws {
         let (data, status) = try await exchange(method, path)
-        guard (200..<300).contains(status) else { throw failure(status, data) }
+        guard (200..<300).contains(status) else { throw Self.failure(status, data) }
     }
 
     private func decode<T: Decodable>(_ data: Data) throws -> T {
@@ -157,8 +180,19 @@ public struct AblagoClient: Sendable {
 
     private func exchange(
         _ method: String, _ path: String, _ query: [String: String] = [:],
-        json: [String: String]? = nil, body: Data? = nil, timeout: TimeInterval = 20
+        json: [String: String]? = nil, timeout: TimeInterval = 20
     ) async throws -> (Data, Int) {
+        var request = try request(method, path, query, timeout: timeout)
+        if let json {
+            request.httpBody = try JSONEncoder().encode(json)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        return try await transport.send(request)
+    }
+
+    private func request(
+        _ method: String, _ path: String, _ query: [String: String], timeout: TimeInterval
+    ) throws -> URLRequest {
         guard var parts = URLComponents(url: address.url, resolvingAgainstBaseURL: false) else { throw AblagoError.notFound }
         parts.path += "/api/v1/" + path
         if !query.isEmpty {
@@ -172,17 +206,10 @@ public struct AblagoClient: Sendable {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
-        if let json {
-            request.httpBody = try JSONEncoder().encode(json)
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        } else if let body {
-            request.httpBody = body
-            request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        }
-        return try await transport.send(request)
+        return request
     }
 
-    private func failure(_ status: Int, _ data: Data) -> AblagoError {
+    private static func failure(_ status: Int, _ data: Data) -> AblagoError {
         struct Message: Decodable { let fehler: String }
         let message = (try? JSONDecoder().decode(Message.self, from: data))?.fehler
         switch status {

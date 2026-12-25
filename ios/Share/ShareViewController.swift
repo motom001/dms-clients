@@ -27,6 +27,8 @@ private struct SharedFile: Identifiable {
     let url: URL
     var delivery: Delivery
     var isDone = false
+    /// Kept on this iPhone because Ablago could not be reached. The app sends it.
+    var isKept = false
 }
 
 private struct ShareView: View {
@@ -40,6 +42,7 @@ private struct ShareView: View {
 
     private let account = AccountStore.load()
     private var client: AblagoClient? { account.map { AblagoClient(address: $0.address, key: $0.key) } }
+    private let store = OutboxStore.shared()
     private var isFinished: Bool { !files.isEmpty && files.allSatisfy(\.isDone) }
 
     var body: some View {
@@ -55,13 +58,18 @@ private struct ShareView: View {
                     Section {
                         ForEach(files) { file in
                             Label { Text(verbatim: file.name) } icon: {
-                                Image(systemName: file.isDone ? "checkmark.circle.fill" : "doc.text").foregroundStyle(Theme.accent)
+                                Image(systemName: file.isKept ? "clock.fill" : file.isDone ? "checkmark.circle.fill" : "doc.text").foregroundStyle(Theme.accent)
                             }
                         }
                     } footer: {
                         if files.count > 1 { Text("share.each") }
                     }
-                    if isFinished {
+                    if isFinished, files.contains(where: \.isKept) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("arrival.waiting", systemImage: "clock.fill").font(.headline)
+                            Text("share.waiting.text").font(.subheadline)
+                        }
+                    } else if isFinished {
                         Label("arrival.title", systemImage: "tray.and.arrow.down.fill").font(.headline)
                     } else if let address = account?.address.display {
                         Text("share.target \(address)").font(.subheadline)
@@ -108,13 +116,23 @@ private struct ShareView: View {
         problem = nil
         Task {
             defer { isSending = false }
+            var isReachable = true
             for index in files.indices where !files[index].isDone {
                 do {
                     let data = try Data(contentsOf: files[index].url, options: .mappedIfSafe)
                     guard data.count <= 100 * 1024 * 1024 else { throw AblagoError.tooLarge }
                     var delivery = files[index].delivery
                     defer { files[index].delivery = delivery }
-                    _ = try await delivery.send(data, with: client)
+                    do {
+                        // Once is enough: every further file would only wait for the same silence.
+                        guard isReachable else { throw AblagoError.unreachable }
+                        try await delivery.send(data, with: client)
+                    } catch let error as AblagoError where error.isTemporary {
+                        guard let store else { throw error }
+                        try store.keep(data, delivery)
+                        files[index].isKept = true
+                        isReachable = false
+                    }
                     files[index].isDone = true
                 } catch {
                     problem = errorText(error)

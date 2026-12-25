@@ -7,13 +7,20 @@ set -euo pipefail
 simulator="${1:?id of the simulator}"
 cd "$(dirname "$0")/.."
 xcode() {
-  xcodebuild "$@" -quiet -project Ablago.xcodeproj -scheme Ablago -destination "platform=iOS Simulator,id=$simulator"
+  xcodebuild "$@" -project Ablago.xcodeproj -scheme Ablago -destination "platform=iOS Simulator,id=$simulator"
 }
 mkdir -p build
-xcode build-for-testing -IDEBuildingContinueBuildingAfterErrors=YES
+# For the test of a bad line (UITests/ConnectionTests.swift); the simulator reaches the Mac under localhost.
+scripts/pretend-ablago.py 18099 > build/pretend-ablago.log 2>&1 &
+trap 'kill %1' EXIT
+xcode build-for-testing -quiet -IDEBuildingContinueBuildingAfterErrors=YES
 for try in 1 2 3; do
   rm -rf build/test.xcresult
-  xcode test-without-building -resultBundlePath build/test.xcresult 2>&1 | tee build/test.log && exit 0
+  # A test that hangs ends after ten minutes and says so, instead of taking the whole run with it.
+  xcode test-without-building -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
+    -maximum-test-execution-time-allowance 600 -resultBundlePath build/test.xcresult 2>&1 | tee build/test.log && exit 0
+  xcrun xcresulttool get test-results summary --path build/test.xcresult \
+    | jq -r '.testFailures[]? | "::error::\(.testName): \(.failureText)"' || true
   grep -qE "Failed to install or launch the test runner|The test runner failed to initialize for UI testing" build/test.log || exit 1
   echo "::warning::The simulator did not start the test program (try $try)"
   xcrun simctl shutdown "$simulator" || true

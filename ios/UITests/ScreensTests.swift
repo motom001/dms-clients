@@ -62,7 +62,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func launch(language: String, arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = arguments + ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_GB"]
+        app.launchArguments = arguments + ["-fresh", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "de" ? "de_DE" : "en_GB"]
         app.launch()
         return app
     }

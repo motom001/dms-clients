@@ -34,6 +34,14 @@ Put the page down and hold the iPhone above it. The app finds the sheet and take
 
 The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue.
 
+## Without a connection
+
+Every letter first lies safely on the iPhone, also a file from the share menu when Ablago cannot be reached right now.
+
+- **App open:** it tries again by itself as soon as there is a network and Ablago answers.
+- **App left or iPhone locked:** iOS carries on with what is already being sent. What still waits for a connection goes out the next time you open the app.
+- **App closed in the app switcher:** then iOS stops sending, and it continues the next time you open the app.
+
 ## What the app may do in Ablago
 
 The access has the level **"read and write"**: the app sees and changes what you yourself may see and change. Less is not enough: "read only" allows no scanning and no ticking off, "deliver post" no search. Nothing is deleted; only post that was created a moment ago can be discarded.
@@ -43,8 +51,8 @@ The access has the level **"read and write"**: the app sees and changes what you
 ## Privacy
 
 - The app talks to your Ablago only. No telemetry, no advertising, no services of others.
-- The key is in the keychain of this device and does not travel in backups or to other devices.
-- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device.
+- The key is in the keychain of this device and does not travel in backups or to other devices. Only while a letter is being sent, the service of iOS that does this in the background knows it too.
+- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device, encrypted by iOS.
 - When you switch to another app, the content is covered. It only opens with Face ID, Touch ID or passcode; you can turn that off in the settings of the app.
 
 ## Development
@@ -56,7 +64,7 @@ The app needs nothing but Xcode 26 or later, and no third-party packages.
 | `Core/` | Swift package `AblagoCore`: address, API, delivery, sample data. No user interface, tests run on Linux too |
 | `App/` | the app (SwiftUI) |
 | `Share/` | extension for the share menu |
-| `Shared/` | what app and extension have in common: colours, keychain, texts |
+| `Shared/` | what app and extension have in common: colours, keychain, folder for waiting post, texts |
 | `UITests/` | walks through the app with the sample data and takes screenshots |
 | `Config/` | version, permissions and settings for Xcode |
 

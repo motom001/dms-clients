@@ -8,6 +8,9 @@ struct StartView: View {
     @State private var showsFiles = false
     @State private var showsSettings = false
     @State private var arrival: Arrival?
+    /// A letter that got here while the camera was still closing: iOS would drop a sheet shown at that moment.
+    @State private var arrivalAfterCamera: Arrival?
+    @State private var showsCamera = false
     @State private var problem: String?
     @State private var isPreparing = false
 
@@ -55,7 +58,8 @@ struct StartView: View {
         .sheet(item: $arrival) { arrival in
             ArrivalView(arrival: arrival) { scan() }
         }
-        .fullScreenCover(item: $camera) { model in
+        .onChange(of: camera == nil) { _, isClosing in if !isClosing { showsCamera = true } }
+        .fullScreenCover(item: $camera, onDismiss: cameraIsGone) { model in
             CameraScreen(model: model) { isComplete in
                 camera = nil
                 if isComplete { deliver(model.scan) } else { session.desk.remove(model.scan) }
@@ -82,11 +86,11 @@ struct StartView: View {
     }
 
     private var waiting: some View {
-        Section("start.waiting") {
+        Section(session.outbox.waiting.allSatisfy(\.isUploading) ? "arrival.sending" : "start.waiting") {
             ForEach(session.outbox.waiting) { item in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: item.delivery.subject ?? item.delivery.name)
-                    Text(verbatim: item.problem.map(errorText) ?? String(localized: "start.waiting.text"))
+                    Text(verbatim: item.isUploading ? String(localized: "arrival.sending.text") : item.problem.map(errorText) ?? String(localized: "start.waiting.text"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .swipeActions {
@@ -132,47 +136,77 @@ struct StartView: View {
         }
     }
 
-    private func send(_ subject: String, pages: Int?, deliver: @escaping () async throws -> String?) {
+    private func send(_ subject: String, pages: Int?, deliver: @escaping () async throws -> Outbox.Outcome) {
         isPreparing = true
         problem = nil
         Task {
             defer { isPreparing = false }
             do {
-                arrival = Arrival(postId: try await deliver(), subject: subject, pages: pages)
+                show(Arrival(outcome: try await deliver(), subject: subject, pages: pages))
                 await session.refresh()
             } catch {
                 problem = errorText(error)
             }
         }
     }
+
+    private func show(_ new: Arrival) {
+        if showsCamera { arrivalAfterCamera = new } else { arrival = new }
+    }
+
+    private func cameraIsGone() {
+        showsCamera = false
+        guard let waiting = arrivalAfterCamera else { return }
+        arrivalAfterCamera = nil
+        arrival = waiting
+    }
 }
 
 struct Arrival: Identifiable {
     let id = UUID()
-    /// nil: still waiting for a connection.
-    let postId: String?
+    let outcome: Outbox.Outcome
     let subject: String
     let pages: Int?
 }
 
-/// "It is in New post" – or honestly "It is waiting".
+/// "It is in New post" – or honestly "It is being sent" or "It is waiting".
 private struct ArrivalView: View {
     let arrival: Arrival
     let another: () -> Void
     @Environment(\.dismiss) private var dismiss
 
+    private var symbol: String {
+        switch arrival.outcome {
+        case .arrived: "checkmark.circle.fill"
+        case .sending: "arrow.up.circle.fill"
+        case .waiting: "clock.fill"
+        }
+    }
+
+    private var title: LocalizedStringKey {
+        switch arrival.outcome {
+        case .arrived: "arrival.title"
+        case .sending: "arrival.sending"
+        case .waiting: "arrival.waiting"
+        }
+    }
+
     var body: some View {
         VStack(spacing: 18) {
             Spacer()
-            Image(systemName: arrival.postId == nil ? "clock.fill" : "checkmark.circle.fill")
+            Image(systemName: symbol)
                 .font(.system(size: 64)).foregroundStyle(Theme.accent).accessibilityHidden(true)
-            Text(arrival.postId == nil ? "arrival.waiting" : "arrival.title").font(.title.bold()).multilineTextAlignment(.center)
+            Text(title).font(.title.bold()).multilineTextAlignment(.center)
             VStack(spacing: 4) {
                 Text(verbatim: arrival.subject)
                 if let pages = arrival.pages { Text("arrival.pages \(pages)") }
             }
             .foregroundStyle(.secondary)
-            if arrival.postId == nil { Text("arrival.waiting.text").multilineTextAlignment(.center) }
+            switch arrival.outcome {
+            case .arrived: EmptyView()
+            case .sending: Text("arrival.sending.text").multilineTextAlignment(.center)
+            case .waiting: Text("arrival.waiting.text").multilineTextAlignment(.center)
+            }
             Spacer()
             Button("action.done") { dismiss() }.buttonStyle(MainButtonStyle())
             Button("arrival.another") {

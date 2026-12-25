@@ -432,7 +432,8 @@ struct CameraScreen: View {
 
     private var bottom: some View {
         HStack {
-            Group {
+            // Keeps its place without a page too, so that the shutter stays in the middle.
+            ZStack(alignment: .leading) {
                 if let last = model.pages.last {
                     Button { showsPages = true } label: {
                         VStack(alignment: .leading, spacing: 4) {

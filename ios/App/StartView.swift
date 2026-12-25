@@ -332,23 +332,27 @@ private struct ArrivalView: View {
     }
 
     var body: some View {
-        VStack(spacing: 18) {
-            Spacer()
+        VStack(spacing: 14) {
+            Spacer(minLength: 0)
             Image(systemName: symbol)
-                .font(.system(size: 64)).foregroundStyle(Theme.accent).accessibilityHidden(true)
+                .font(.system(size: 56)).foregroundStyle(Theme.accent).accessibilityHidden(true)
             Text(title).font(.title.bold()).multilineTextAlignment(.center)
             VStack(spacing: 4) {
                 Text(verbatim: arrival.subject)
                 if let pages = arrival.pages { Text("arrival.pages \(pages)") }
             }
             .foregroundStyle(.secondary)
-            switch arrival.outcome {
-            case .arrived: EmptyView()
-            case .sending: Text("arrival.sending.text").multilineTextAlignment(.center)
-            case .waiting: Text("arrival.waiting.text").multilineTextAlignment(.center)
+            Group {
+                switch arrival.outcome {
+                case .arrived: EmptyView()
+                case .sending: Text("arrival.sending.text")
+                case .waiting: Text("arrival.waiting.text")
+                }
+                if let note = arrival.note { Text(verbatim: note) }
             }
-            if let note = arrival.note { Text(verbatim: note).multilineTextAlignment(.center) }
-            Spacer()
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
             Button("action.done") { dismiss() }.buttonStyle(MainButtonStyle())
             Button("arrival.another") {
                 dismiss()
@@ -357,5 +361,7 @@ private struct ArrivalView: View {
         }
         .padding(24)
         .presentationDetents([.medium, .large])
+        // Glass would let the start screen shine through behind the words.
+        .presentationBackground(Color(.systemBackground))
     }
 }

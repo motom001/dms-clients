@@ -23,6 +23,28 @@ public struct Me: Decodable, Sendable {
     public var canWrite: Bool { key?.recht == "schreiben" }
 }
 
+/// The person in all of Ablago, and the name of the library.
+public struct Profile: Decodable, Equatable, Sendable {
+    public struct Picture: Decodable, Equatable, Sendable {
+        /// Off: Ablago shows initials everywhere.
+        public let isOn: Bool
+        /// The person may change it. Otherwise it comes from the administration or from where the business signs in.
+        public let isOwn: Bool
+        /// Changes with every new picture; nil: there is none.
+        public let stamp: String?
+
+        enum CodingKeys: String, CodingKey { case isOn = "an", isOwn = "selbst", stamp = "bild" }
+    }
+
+    public let id: String
+    public let name: String
+    public let email: String?
+    public let library: String
+    public let picture: Picture
+
+    enum CodingKeys: String, CodingKey { case id, name, email, library = "ablage", picture = "profilbild" }
+}
+
 public struct Counters: Decodable, Equatable, Sendable {
     public let newPost: Int
     public let toDo: Int

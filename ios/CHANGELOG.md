@@ -2,6 +2,16 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.11.0
+
+Alles zu dir und diesem iPhone liegt hinter deinem Bild oben rechts.
+
+- **Mein Konto:** Bild und Name änderst du jetzt in der App, sie gelten in ganz Ablago (ab der nächsten Version von Ablago). Passwörter für Dokumente und deine Geräte öffnen sich im Browser.
+- **Auf diesem iPhone:** Sperre, Mitteilungen, Offline dabei und ob die Kamera selbst auslöst, an einer Stelle.
+- **Was Ablago außerhalb der App zeigt:** Mitteilungen sagen weiter nur „Eine Frist läuft ab“. Wenn du willst, steht jetzt der Titel dabei.
+- **Zahl am App-Symbol** für Neue Post und Zu erledigen, auf Wunsch.
+- **Ablago entdecken:** ein kurzer Rundgang und Tipps. Nach dem Verbinden bietet die App ihn einmal an.
+
 ## 0.10.0
 
 Die wichtigsten Mappen gehen auch ohne Netz.

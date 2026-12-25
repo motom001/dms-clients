@@ -50,7 +50,7 @@ final class AppModel {
             Uploads.shared.store.removeAll()
             lock.isEnabled = true
             Session.forgetRecent()
-            for key in [Offline.key, DeadlineReminders.key, FoldTip.key, StartView.tipKey] { UserDefaults.standard.removeObject(forKey: key) }
+            for key in [Offline.key, DeadlineReminders.key, DeadlineReminders.titlesKey, DeadlineReminders.badgeKey, FoldTip.key, StartView.tipKey, TourView.key, CameraModel.byItselfKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         // Already connected: "-connect http://localhost:18099", the pretended Ablago of scripts/walk.sh. Without the lock,
         // because nobody is there to answer when the simulator asks for the code.

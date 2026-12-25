@@ -2,8 +2,9 @@ import AblagoCore
 import SwiftUI
 @preconcurrency import UserNotifications
 
-/// Reminders of deadlines, planned on this iPhone. Neither Apple nor anybody else learns of them, and they say only
-/// "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone.
+/// What the app says outside of itself: reminders of deadlines, planned on this iPhone, and the number on its icon.
+/// Neither Apple nor anybody else learns of them. Unless the person wants the titles, they say only "A deadline is coming
+/// up", without the letter or the amount, because they also show on the locked iPhone.
 @Observable
 final class DeadlineReminders {
     let isDemo: Bool
@@ -14,10 +15,17 @@ final class DeadlineReminders {
     /// Switched off for Ablago in the settings of iOS: the app cannot ask again, only lead there.
     private(set) var isDenied = false
 
-    static let key = "reminders"
+    static let key = "reminders", titlesKey = "outsideTitles", badgeKey = "badge"
+
+    /// "What Ablago shows outside the app": hints only, or with titles.
+    var showsTitles: Bool { didSet { if !isDemo { UserDefaults.standard.set(showsTitles, forKey: Self.titlesKey) } } }
+    private(set) var isCounting: Bool { didSet { if !isDemo { UserDefaults.standard.set(isCounting, forKey: Self.badgeKey) } } }
+    var isOn: Bool { choice == .yes && !isDenied }
 
     init(isDemo: Bool) {
         self.isDemo = isDemo
+        showsTitles = !isDemo && UserDefaults.standard.bool(forKey: Self.titlesKey)
+        isCounting = !isDemo && UserDefaults.standard.bool(forKey: Self.badgeKey)
         choice = isDemo ? .open : UserDefaults.standard.string(forKey: Self.key).flatMap { Reminders.Choice(rawValue: $0) } ?? .open
     }
 
@@ -29,7 +37,7 @@ final class DeadlineReminders {
             choice = .yes
             return
         }
-        let allowed = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        let allowed = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         choice = allowed ? .yes : .no
         await plan(tasks)
     }
@@ -48,9 +56,15 @@ final class DeadlineReminders {
         let status = await center.notificationSettings().authorizationStatus
         isDenied = status == .denied
         guard choice == .yes, status == .authorized || status == .provisional else { return }
+        let text = FieldText(locale: .current, yes: "", no: "")
+        let named = Dictionary(tasks.map { ($0.id, $0) }) { first, _ in first }
         for reminder in Reminders.plan(tasks) {
             let content = UNMutableNotificationContent()
             content.body = String(localized: "reminder.text")
+            if showsTitles, let task = named[reminder.taskId], let date = task.date {
+                content.title = content.body
+                content.body = "\(task.text) · \(text.date(date))"
+            }
             content.sound = .default
             let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.at)
             let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
@@ -67,7 +81,25 @@ final class DeadlineReminders {
     /// The iPhone is disconnected from this Ablago.
     func removeAll() {
         guard !isDemo else { return }
-        Task { await plan([]) }
+        Task {
+            await plan([])
+            await count(0)
+        }
+    }
+
+    // MARK: The number on the icon
+
+    /// The switch in the settings; iOS asks the first time.
+    func count(_ on: Bool, _ number: Int) async {
+        guard !isDemo else { return isCounting = on }
+        isCounting = on ? (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false : false
+        isDenied = await center.notificationSettings().authorizationStatus == .denied
+        try? await center.setBadgeCount(isCounting ? number : 0)
+    }
+
+    func count(_ number: Int) async {
+        guard !isDemo, isCounting else { return }
+        try? await center.setBadgeCount(number)
     }
 }
 

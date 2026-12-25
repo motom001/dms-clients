@@ -209,6 +209,27 @@ struct HandingOverTests {
     }
 }
 
+@Suite("Own account")
+struct ProfileTests {
+    @Test func readsAndChangesTheProfile() async throws {
+        let client = AblagoClient(address: DemoTransport.address, key: nil, transport: DemoTransport(german: true))
+        #expect(try await client.profile()?.library == "Familie Becker")
+        #expect(try await client.profile()?.picture.stamp == nil)
+        try await client.rename("Lena B.")
+        #expect(try await client.me().user.name == "Lena B.")
+        try await client.setPicture(Data([1, 2, 3]))
+        let stamp = try #require(try await client.profile()?.picture.stamp)
+        #expect(try await client.picture(of: "lena", stamp: stamp) == Data([1, 2, 3]))
+        try await client.setPicture(nil)
+        #expect(try await client.profile()?.picture.stamp == nil)
+    }
+
+    @Test func anOlderAblagoHasNoProfile() async throws {
+        let client = AblagoClient(address: DemoTransport.address, key: nil, transport: Script([(#"{"fehler":"Gibt es nicht"}"#, 404)]))
+        #expect(try await client.profile() == nil)
+    }
+}
+
 @Suite("Offline")
 struct OfflineTests {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

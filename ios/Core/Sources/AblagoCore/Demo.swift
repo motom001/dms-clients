@@ -9,6 +9,8 @@ public actor DemoTransport: Transport {
     public static let address = try! ServerAddress("https://demo.example.org")
 
     private let german: Bool
+    private var name = "Lena Becker"
+    private var picture: Data?
     private var done = Set<String>()
     /// Task to person.
     private var handedOver = ["karte": "tom"]
@@ -25,7 +27,17 @@ public actor DemoTransport: Transport {
         let method = request.httpMethod ?? "GET"
         switch (method, path.first, path.count) {
         case ("GET", "ich", 1):
-            return json(["benutzer": ["id": "lena", "name": "Lena Becker"], "schluessel": ["name": "iPhone", "recht": "schreiben"]])
+            return json(["benutzer": ["id": "lena", "name": name], "schluessel": ["name": "iPhone", "recht": "schreiben"]])
+        case ("GET", "konto", 2):
+            let own: [String: Any] = ["an": true, "selbst": true, "bild": picture.map { "\($0.count)" as Any } ?? NSNull()]
+            return json(["id": "lena", "name": name, "email": "lena@example.org", "ablage": t("Familie Becker", "Becker family"), "profilbild": own])
+        case ("PUT", "konto", 2):
+            if path[1] == "profil" { name = body(request)["name"] ?? name } else { picture = request.httpBody }
+            return json([String: Any]())
+        case ("DELETE", "konto", 2):
+            picture = nil
+            return json([String: Any]())
+        case ("GET", "profilbild", 2): return picture.map { ($0, 200) } ?? (Data(), 404)
         case ("GET", "ich", 2):
             return json(["neuePost": post.count, "zuErledigen": openTasks.count, "ueberfaellig": 0])
         case ("GET", "typen", _): return json(types)

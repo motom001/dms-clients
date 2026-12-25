@@ -16,6 +16,11 @@ final class Session {
     /// The search field on the start screen was tapped: the search opens with the keyboard.
     var wantsToSearch = false
     private(set) var me: Me?
+    /// nil with an Ablago older than the app.
+    private(set) var profile: Profile?
+    private(set) var picture: UIImage?
+    /// The stamp of `picture`.
+    @ObservationIgnored private var pictureStamp: String?
     private(set) var types: [String: FolderType] = [:]
     private(set) var newPost: [Folder] = []
     private(set) var tasks: [AblagoTask] = []
@@ -98,6 +103,8 @@ final class Session {
             offline.isUnlocked = false
             offline.update(transport: client.transport)
             await reminders.plan(self.tasks)
+            await reminders.count(waitingCount)
+            await loadProfile()
         } catch is CancellationError {
         } catch {
             problem = error
@@ -105,6 +112,33 @@ final class Session {
             if isDisconnected { offline.forget() }
             if isOffline, !hasLoaded { await loadOffline() }
         }
+    }
+
+    /// New post and things to do, for the number on the icon of the app.
+    var waitingCount: Int { newPost.count + tasks.count }
+
+    /// Not worth an error of its own: without it there is the initial of the name.
+    private func loadProfile() async {
+        guard let known = try? await client.profile() else { return }
+        profile = known
+        guard let stamp = known.picture.stamp else {
+            (picture, pictureStamp) = (nil, nil)
+            return
+        }
+        guard stamp != pictureStamp, let data = try? await client.picture(of: known.id, stamp: stamp), let image = UIImage(data: data) else { return }
+        (picture, pictureStamp) = (image, stamp)
+    }
+
+    func rename(_ name: String) async throws {
+        try await client.rename(name)
+        me = try await client.me()
+        await loadProfile()
+    }
+
+    /// nil takes the picture away.
+    func setPicture(_ picture: Data?) async throws {
+        try await client.setPicture(picture)
+        await loadProfile()
     }
 
     /// Started without a connection: the lists come from this iPhone.

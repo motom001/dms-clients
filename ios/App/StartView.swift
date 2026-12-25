@@ -6,6 +6,8 @@ struct StartView: View {
     static let tipKey = "startTip"
     @Binding var path: [FolderLink]
     @AppStorage(StartView.tipKey) private var isTipGone = false
+    @AppStorage(TourView.key) private var isTourOffered = false
+    @State private var showsTour = false
     @State private var scansCode = false
     @Environment(Session.self) private var session
     @State private var camera: CameraModel?
@@ -23,7 +25,7 @@ struct StartView: View {
             if session.isDemo { Section { Label("start.demo", systemImage: "theatermasks").font(.subheadline) } }
             Section {
                 SearchButton { scansCode = true }
-                if !isTipGone, !session.isDemo { tip }
+                if !isTourOffered, !session.isDemo { tourOffer } else if !isTipGone, !session.isDemo { tip }
             }
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
@@ -70,11 +72,13 @@ struct StartView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("start.file", systemImage: "doc.badge.plus") { showsFiles = true }
-                Button { showsSettings = true } label: { Initial(name: session.me?.user.name) }
-                    .accessibilityLabel(Text("settings.title"))
+                Button { showsSettings = true } label: { Avatar(size: 32) }
+                    .accessibilityLabel(Text("menu.title"))
+                    .accessibilityIdentifier("userMenu")
             }
         }
-        .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $showsSettings) { UserMenu() }
+        .sheet(isPresented: $showsTour) { TourView() }
         .fullScreenCover(isPresented: $scansCode) { NumberScanner { path.append($0) } }
         .sheet(item: $arrival) { arrival in
             ArrivalView(arrival: arrival) { scan() }
@@ -119,6 +123,25 @@ struct StartView: View {
                 }
             }
         }
+    }
+
+    /// Once, after connecting.
+    private var tourOffer: some View {
+        HStack(spacing: 8) {
+            Button("tour.offer", systemImage: "play.circle") {
+                isTourOffered = true
+                showsTour = true
+            }
+            .font(.subheadline.bold())
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("tourOffer")
+            Spacer(minLength: 0)
+            Button("action.close", systemImage: "xmark") { isTourOffered = true }
+                .labelStyle(.iconOnly).font(.footnote).foregroundStyle(.secondary).frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .padding(.top, 6)
+        .padding(.leading, 4)
     }
 
     private var tip: some View {
@@ -215,23 +238,6 @@ private struct SearchButton: View {
         .buttonStyle(.plain)
         .padding(.leading, 12)
         .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 12))
-    }
-}
-
-/// The first letter of the name, as in the browser.
-private struct Initial: View {
-    let name: String?
-
-    var body: some View {
-        if let letter = name?.first {
-            Text(verbatim: String(letter).uppercased())
-                .font(.subheadline.bold())
-                .foregroundStyle(Theme.onAccent)
-                .frame(width: 30, height: 30)
-                .background(Theme.accent, in: .circle)
-        } else {
-            Image(systemName: "person.crop.circle")
-        }
     }
 }
 

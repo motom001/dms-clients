@@ -90,6 +90,18 @@ public struct AblagoClient: Sendable {
     // MARK: Reading
 
     public func me() async throws -> Me { try await get("ich") }
+    /// nil: this Ablago is older than the question.
+    public func profile() async throws -> Profile? {
+        do { return try await get("konto/profil") } catch AblagoError.notFound { return nil }
+    }
+
+    /// The picture of a person; the stamp comes from the profile.
+    public func picture(of person: String, stamp: String) async throws -> Data {
+        let (data, status) = try await exchange("GET", "profilbild/\(try Self.segment(person))", ["v": stamp])
+        guard status == 200 else { throw Self.failure(status, data) }
+        return data
+    }
+
     public func counters() async throws -> Counters { try await get("ich/zaehler") }
     public func types() async throws -> [FolderType] { try await get("typen") }
     public func tasks() async throws -> [AblagoTask] { try await get("aufgaben") }
@@ -139,6 +151,18 @@ public struct AblagoClient: Sendable {
     }
 
     // MARK: Changing
+
+    public func rename(_ name: String) async throws { try await change("PUT", "konto/profil", json: ["name": name]) }
+
+    /// nil takes the picture away.
+    public func setPicture(_ picture: Data?) async throws {
+        guard let picture else { return try await change("DELETE", "konto/profilbild") }
+        var request = try request("PUT", "konto/profilbild", [:], timeout: 60)
+        request.httpBody = picture
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        let (data, status) = try await transport.send(request)
+        guard status == 200 else { throw Self.failure(status, data) }
+    }
 
     public func handOver(task id: String, to recipient: Recipient) async throws {
         try await change("POST", "aufgaben/\(try Self.segment(id))/delegieren", json: [recipient.isRole ? "rolle" : "empfaengerId": recipient.id])

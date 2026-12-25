@@ -50,13 +50,13 @@ Jeder Brief liegt zuerst sicher auf dem iPhone, auch eine Datei aus dem Teilen-M
 Mit **Favoriten offline dabei** (beim Einrichten, unter **Favoriten** oder in den Einstellungen) liegen deine Favoriten samt Dokumenten auf dem iPhone. Ohne Verbindung kannst du sie ansehen, darin suchen und Dokumente vorzeigen; ändern und teilen geht wieder mit Verbindung.
 
 - Offline öffnen sie sich nur mit Face ID, Touch ID oder Gerätecode. Ohne Gerätecode gibt es sie nicht.
-- Unter **Einstellungen → Offline dabei** steht, was auf dem iPhone liegt, wie groß es ist und von wann. Dort löschst du es auch.
+- Unter **Auf diesem iPhone → Offline dabei** steht, was auf dem iPhone liegt, wie groß es ist und von wann. Dort löschst du es auch.
 - Meldest du das iPhone in Ablago ab, löscht die App die Mappen, sobald sie wieder Verbindung hat. Bis dahin schützt sie der Gerätecode.
 
 ## Aufgaben und Fristen
 
 - **Erledigt:** Die Aufgabe verschwindet sofort, und ein paar Sekunden lang kannst du unten **Rückgängig** tippen. Erst danach erfährt Ablago davon, oder sofort, wenn du die App verlässt. Mit VoiceOver bleibt mehr Zeit.
-- **Erinnern:** Sieht die App zum ersten Mal eine Frist, fragt sie auf dem Start, ob sie dich vorher erinnern soll. Erst nach **Ja, erinnern** fragt iOS nach Mitteilungen; **Nein danke** fragt nicht wieder. Einschalten und ausschalten geht unter **Vor Fristen erinnern** in den Einstellungen der App.
+- **Erinnern:** Sieht die App zum ersten Mal eine Frist, fragt sie auf dem Start, ob sie dich vorher erinnern soll. Erst nach **Ja, erinnern** fragt iOS nach Mitteilungen; **Nein danke** fragt nicht wieder. Einschalten und ausschalten geht im Benutzermenü (dein Bild oben rechts) unter **Auf diesem iPhone → Mitteilungen**. Dort gibt es auch eine Zahl am App-Symbol; sie zeigt den Stand vom letzten Öffnen.
 - Erinnert wird drei Tage vor der Frist um 9 Uhr, ist das schon vorbei, am Tag selbst. Das iPhone plant die Erinnerungen selbst, ohne Push über Apple. Abgehakte und verschobene Fristen fallen beim nächsten Laden weg.
 
 ## Was die App in Ablago darf
@@ -70,7 +70,7 @@ Der Zugang hat die Stufe **„lesen und schreiben“**: Die App sieht und änder
 - Die App spricht nur mit deinem Ablago. Keine Telemetrie, keine Werbung, keine Dienste von anderen.
 - Der Schlüssel liegt im Schlüsselbund dieses Geräts und wandert nicht in Backups oder auf andere Geräte. Nur solange ein Brief gesendet wird, kennt ihn auch der Dienst von iOS, der das im Hintergrund übernimmt.
 - Dokumente lädt die App erst beim Öffnen. Auf dem Gerät bleibt nur Post, die noch nicht verschickt ist, und auf Wunsch deine Favoriten. Beides verschlüsselt iOS; die Favoriten sind bei gesperrtem iPhone nicht lesbar und fehlen in Backups.
-- Erinnerungen an Fristen sagen nur „Eine Frist läuft ab“, ohne Brief und Betrag, weil sie auch auf dem gesperrten iPhone erscheinen.
+- Erinnerungen an Fristen sagen nur „Eine Frist läuft ab“, ohne Brief und Betrag, weil sie auch auf dem gesperrten iPhone erscheinen. Mit Titel zeigt die App sie nur, wenn du das unter **Auf diesem iPhone → Was Ablago außerhalb der App zeigt** wählst.
 - Beim Wechsel in eine andere App verdeckt sie den Inhalt. Öffnen lässt sie sich nur mit Face ID, Touch ID oder Gerätecode; das kannst du in den Einstellungen der App ausschalten.
 
 ## Entwickeln

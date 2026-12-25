@@ -148,6 +148,48 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
     }
 
+    /// Everything behind the own picture: account, this iPhone, what others may read, and the tour.
+    @MainActor func testAccountAndSettings() {
+        let app = launch(language: "de", arguments: ["-demo"])
+        let menu = app.buttons["userMenu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        menu.tap()
+        let account = app.buttons["myAccount"].firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 10))
+        keep("de-32-benutzermenue", app)
+        account.tap()
+        let name = app.buttons["changeName"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["changePicture"].firstMatch.exists)
+        keep("de-33-mein-konto", app)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.buttons["thisIPhone"].firstMatch.tap()
+        let titles = app.buttons["withTitles"].firstMatch
+        XCTAssertTrue(titles.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["hintsOnly"].firstMatch.isSelected)
+        titles.tap()
+        XCTAssertTrue(titles.isSelected)
+        keep("de-34-auf-diesem-iphone", app)
+        app.buttons["notifications"].firstMatch.tap()
+        XCTAssertTrue(app.switches["badge"].firstMatch.waitForExistence(timeout: 10))
+        keep("de-35-mitteilungen", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(titles.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.buttons["discover"].firstMatch.tap()
+        let tour = app.buttons["tour"].firstMatch
+        XCTAssertTrue(tour.waitForExistence(timeout: 10))
+        keep("de-36-entdecken", app)
+        tour.tap()
+        let next = app.buttons["tourNext"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        keep("de-37-rundgang", app)
+        for _ in 0..<4 { next.tap() }
+        XCTAssertTrue(next.waitForNonExistence(timeout: 10))
+    }
+
     /// The favourites come along, and without a connection they are still there to read and to show.
     @MainActor func testFavouritesWithoutAConnection() {
         let app = launch(language: "de", arguments: ["-demo", "-loses-connection"])
@@ -161,12 +203,16 @@ final class ScreensTests: XCTestCase {
         keep("de-28-offline-schalter", app)
 
         tab(app, 0).tap()
-        app.buttons["Auf diesem iPhone"].firstMatch.tap()
+        app.buttons["userMenu"].firstMatch.tap()
+        let mine = app.buttons["thisIPhone"].firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 10))
+        mine.tap()
         let page = app.staticTexts["Offline dabei"].firstMatch
         for _ in 0..<3 where !page.isHittable { app.swipeUp() }
         page.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Zuletzt abgeglichen'")).firstMatch.waitForExistence(timeout: 20))
         keep("de-29-offline-einstellungen", app)
+        app.navigationBars.buttons.firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Fertig"].firstMatch.tap()
 

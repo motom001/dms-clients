@@ -50,13 +50,13 @@ Every letter first lies safely on the iPhone, also a file from the share menu wh
 With **Favourites available offline** (during setup, under **Favourites** or in the settings) your favourites and their documents are kept on the iPhone. Without a connection you can look at them, search them and show documents; changing and sharing need a connection.
 
 - Offline they only open with Face ID, Touch ID or the device passcode. Without a device passcode the feature is not available.
-- **Settings → Available offline** shows what is on the iPhone, how big it is and from when. You also delete it there.
+- **On this iPhone → Available offline** shows what is on the iPhone, how big it is and from when. You also delete it there.
 - If you disconnect the iPhone in Ablago, the app deletes the folders as soon as it has a connection again. Until then the device passcode protects them.
 
 ## Tasks and deadlines
 
 - **Done:** the task goes away at once, and for a few seconds you can tap **Undo** at the bottom. Only then does Ablago hear of it, or at once when you leave the app. With VoiceOver there is more time.
-- **Reminders:** when the app sees a deadline for the first time, it asks on the start page whether it should remind you before. Only after **Yes, remind me** does iOS ask about notifications; **No thanks** never asks again. **Remind me of deadlines** in the settings of the app switches it on and off.
+- **Reminders:** when the app sees a deadline for the first time, it asks on the start page whether it should remind you before. Only after **Yes, remind me** does iOS ask about notifications; **No thanks** never asks again. You switch it on and off in the user menu (your picture in the top right corner) under **On this iPhone → Notifications**. There is also a number on the app icon there; it shows the state of the last time you opened the app.
 - The reminder comes three days before the deadline at 9 am, or on the day itself when that has passed. The iPhone plans the reminders itself, without push through Apple. Deadlines ticked off or moved go away the next time the app loads.
 
 ## What the app may do in Ablago
@@ -70,7 +70,7 @@ The access has the level **"read and write"**: the app sees and changes what you
 - The app talks to your Ablago only. No telemetry, no advertising, no services of others.
 - The key is in the keychain of this device and does not travel in backups or to other devices. Only while a letter is being sent, the service of iOS that does this in the background knows it too.
 - Documents are loaded only when you open them. Only post that has not been sent yet stays on the device and, if you want, your favourites. iOS encrypts both; the favourites cannot be read while the iPhone is locked and are left out of backups.
-- Reminders of deadlines only say "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone.
+- Reminders of deadlines only say "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone. The app shows them with titles only if you choose so under **On this iPhone → What Ablago shows outside the app**.
 - When you switch to another app, the content is covered. It only opens with Face ID, Touch ID or passcode; you can turn that off in the settings of the app.
 
 ## Development

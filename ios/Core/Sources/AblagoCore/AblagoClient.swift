@@ -16,6 +16,9 @@ public enum AblagoError: Error, Equatable, Sendable {
     case tooLarge
     case tooMany
     case pairingUnknown
+    /// Another device was faster with this QR code.
+    case invitationUsed
+    case invitationExpired
     case server(status: Int, message: String?)
 
     /// Nothing is wrong with the request itself: trying again later may work.
@@ -47,14 +50,21 @@ public struct AblagoClient: Sendable {
 
     // MARK: Connecting
 
-    /// Asks for a code to show. Works without a key.
-    public func requestPairing() async throws -> Pairing {
-        let (data, status) = try await exchange("POST", "geraete/koppeln", json: ["art": "iphone"])
+    /// Asks for a code to show, or accepts the invitation of a QR code. Works without a key.
+    public func requestPairing(invitation: String? = nil, device: String? = nil) async throws -> Pairing {
+        var question = ["art": "iphone"]
+        if let invitation {
+            question["einladung"] = invitation
+            question["name"] = device
+        }
+        let (data, status) = try await exchange("POST", "geraete/koppeln", json: question)
         switch status {
         case 201: return try decode(data)
         // This Ablago is older than the app and does not know iPhones yet.
         case 422: throw AblagoError.pairingUnknown
         case 404, 405: throw AblagoError.notAblago
+        case 409 where invitation != nil: throw AblagoError.invitationUsed
+        case 410 where invitation != nil: throw AblagoError.invitationExpired
         default: throw Self.failure(status, data)
         }
     }

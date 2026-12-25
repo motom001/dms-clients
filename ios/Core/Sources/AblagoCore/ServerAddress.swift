@@ -85,13 +85,18 @@ public struct ServerAddress: Hashable, Sendable, Codable {
     }
 }
 
-/// `ablago://verbinden?adresse=https%3A%2F%2F…`: what the QR code under "My devices" holds. Only the address, no secret.
-public enum ConnectLink {
-    public static func address(in url: URL) -> String? {
+/// `ablago://verbinden?adresse=https%3A%2F%2F…&einladung=…`: what the QR code under "My devices" holds. The invitation is
+/// for one device and ten minutes, and the person still confirms it in the browser. An older Ablago only gives the address.
+public struct ConnectLink: Hashable, Sendable {
+    public let address: String
+    public let invitation: String?
+
+    public init?(_ url: URL) {
         guard url.scheme?.lowercased() == "ablago", url.host?.lowercased() == "verbinden",
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
               let address = items.first(where: { $0.name == "adresse" })?.value, !address.isEmpty
         else { return nil }
-        return address
+        self.address = address
+        invitation = items.first { $0.name == "einladung" }?.value.nonEmpty
     }
 }

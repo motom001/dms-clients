@@ -25,7 +25,7 @@ final class ConnectionTests: XCTestCase {
 
         // Ablago does not answer: the letter waits and goes out by itself, without a touch.
         _ = try await tell("down")
-        photograph(app)
+        photograph(app, isOffline: true)
         // The sheet; the list behind it says the same earlier and shorter.
         let done = app.buttons["Fertig"].firstMatch
         XCTAssertTrue(text(app, "Der Brief ist auf diesem iPhone sicher").waitForExistence(timeout: 120), app.debugDescription)
@@ -164,10 +164,17 @@ final class ConnectionTests: XCTestCase {
         _ = try await tell("up")
     }
 
-    @MainActor private func photograph(_ app: XCUIApplication) {
+    @MainActor private func photograph(_ app: XCUIApplication, isOffline: Bool = false) {
         app.buttons["Post fotografieren"].tap()
         let shoot = app.buttons["shoot"]
         XCTAssertTrue(shoot.waitForExistence(timeout: 20), app.debugDescription)
+        let offline = text(app, "Ohne Verbindung: Der Brief bleibt sicher")
+        if isOffline {
+            XCTAssertTrue(offline.waitForExistence(timeout: 30), app.debugDescription)
+            keep("de-12-kamera-ohne-verbindung", app)
+        } else {
+            XCTAssertTrue(offline.waitForNonExistence(timeout: 30), app.debugDescription)
+        }
         shoot.tap()
         XCTAssertTrue(app.buttons["pages"].waitForExistence(timeout: 60), app.debugDescription)
         app.buttons["finish"].tap()

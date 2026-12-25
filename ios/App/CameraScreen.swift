@@ -211,6 +211,7 @@ struct CameraScreen: View {
     /// true: the letter is complete.
     let done: (Bool) -> Void
     @Environment(\.scenePhase) private var phase
+    @Environment(Session.self) private var session
     @State private var showsPages = false
     @State private var asksToDiscard = false
     @State private var showsFoldTip = FoldTip.isDue
@@ -235,6 +236,7 @@ struct CameraScreen: View {
     private var running: some View {
         announced
             .task { await model.start() }
+            .task(id: session.outbox.isOnline) { await session.checkConnection() }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
@@ -316,9 +318,11 @@ struct CameraScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
-                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil, !model.needsLight {
-                    foldTip.frame(maxHeight: .infinity, alignment: .top)
+                VStack(spacing: 0) {
+                    if session.isUnreachable { offline }
+                    if showsFoldTip, model.pages.isEmpty, model.doubtful == nil, !model.needsLight { foldTip }
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
                 if model.doubtful == nil, !model.needsLight {
                     Text(message)
                         .font(.headline)
@@ -331,6 +335,18 @@ struct CameraScreen: View {
                 }
             }
         }
+    }
+
+    /// Photographing works all the same.
+    private var offline: some View {
+        Label("camera.offline", systemImage: "wifi.slash")
+            .font(.footnote)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(.black.opacity(0.6), in: .rect(cornerRadius: 12))
+            .foregroundStyle(.white)
+            .padding([.horizontal, .top], 12)
+            .onAppear { say("camera.offline") }
     }
 
     /// Before the first letter, once: folds are what makes pages hard to read, as long as the app does not flatten them.

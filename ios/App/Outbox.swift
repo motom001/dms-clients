@@ -18,6 +18,8 @@ final class Outbox {
     enum Outcome { case arrived, sending, waiting }
 
     private(set) var waiting: [Item] = []
+    /// Whether the iPhone has a network at all.
+    private(set) var isOnline = true
     /// A letter has arrived.
     @ObservationIgnored var onArrival: (() -> Void)?
 
@@ -28,7 +30,6 @@ final class Outbox {
     private var files: [UUID: Data] = [:]
     private var starting: Set<UUID> = []
     private var isSending = false
-    private var isOnline = true
     private var plan = RetryPlan()
     private var retry: Task<Void, Never>?
     private let monitor = NWPathMonitor()

@@ -186,7 +186,8 @@ public actor DemoTransport: Transport {
     }
 
     private func page(_ query: [String: String]) -> [String: Any] {
-        let found: [[String: Any]]
+        var found: [[String: Any]]
+        var excerpts: [String: Any] = [:]
         switch query["sicht"] {
         case "favoriten": found = folders.filter { favourites.contains($0["id"] as? String ?? "") }
         case "link": found = post
@@ -196,13 +197,31 @@ public actor DemoTransport: Transport {
                 let text = "\(folder["titel"] ?? "") \(folder["werte"] ?? "")".lowercased()
                 return words.allSatisfy { text.contains($0) }
             }
+            for folder in folders where !words.isEmpty {
+                guard let id = folder["id"] as? String, let hit = excerpt(id, words.map(String.init)) else { continue }
+                excerpts[id] = hit
+                if !found.contains(where: { $0["id"] as? String == id }) { found.append(folder) }
+            }
         }
-        return ["gesamt": found.count, "von": 0, "mappen": found]
+        return ["gesamt": found.count, "von": 0, "mappen": found, "ausschnitte": excerpts]
     }
 
-    private func details(_ id: String) -> (Data, Int) {
-        guard let folder = (folders + post).first(where: { $0["id"] as? String == id }) else { return json([String: Any](), status: 404) }
-        let names: [(String, String)] = switch id {
+    /// The line of a document that holds all words, marked like Ablago does.
+    private func excerpt(_ folder: String, _ words: [String]) -> [String: String]? {
+        for (id, name) in documents(folder) {
+            for line in lines(id) where words.allSatisfy({ line.lowercased().contains($0) }) {
+                var marked = line
+                for word in words {
+                    if let range = marked.range(of: word, options: .caseInsensitive) { marked.replaceSubrange(range, with: "\u{2}\(marked[range])\u{3}") }
+                }
+                return ["dokument": name, "text": marked]
+            }
+        }
+        return nil
+    }
+
+    private func documents(_ id: String) -> [(String, String)] {
+        switch id {
         case "waschmaschine": [("kassenbon", t("Kassenbon.pdf", "Receipt.pdf")), ("anleitung", t("Anleitung.pdf", "Manual.pdf"))]
         case "hausrat": [("beitragsrechnung", t("Beitragsrechnung 2027.pdf", "Premium 2027.pdf")), ("police", "Police.pdf")]
         case "versichertenkarte": [("karte", t("Versichertenkarte.pdf", "Insurance card.pdf"))]
@@ -210,6 +229,10 @@ public actor DemoTransport: Transport {
         case "rauchmelder": [("ankuendigung", t("Ankündigung.pdf", "Notice.pdf"))]
         default: scanned.filter { $0.id == id && $0.file != nil }.map { ($0.id, $0.name) }
         }
+    }
+
+    private func details(_ id: String) -> (Data, Int) {
+        guard let folder = (folders + post).first(where: { $0["id"] as? String == id }) else { return json([String: Any](), status: 404) }
         let references = Dictionary(uniqueKeysWithValues: folders.map { folder in
             (folder["id"] as? String ?? "", ["titel": folder["titel"] ?? "", "typId": folder["typId"] ?? ""])
         })
@@ -221,19 +244,22 @@ public actor DemoTransport: Transport {
         return json([
             "mappe": folder, "favorit": favourites.contains(id), "bezuege": references, "rueckverweise": backlinks,
             "aufgaben": tasks.filter { $0["mappeId"] as? String == id },
-            "dokumente": names.map { ["id": $0.0, "name": $0.1, "mime": "application/pdf", "groesse": 24_000, "ocr": ["seiten": 1]] },
+            "dokumente": documents(id).map { ["id": $0.0, "name": $0.1, "mime": "application/pdf", "groesse": 24_000, "ocr": ["seiten": 1]] },
         ])
     }
 
     private func document(_ id: String) -> (Data, Int) {
         if let file = scanned.first(where: { $0.id == id })?.file { return (file, 200) }
-        let lines: [String] = switch id {
+        return (Self.pdf(lines(id)), 200)
+    }
+
+    private func lines(_ id: String) -> [String] {
+        switch id {
         case "kassenbon": ["Elektro Beispiel, Ahornfeld", "", "Wavia WM 714", "WV714-2107-55931", "", "549,00 EUR"]
         case "beitragsrechnung": ["Lindgrün Versicherung AG", "", t("Beitragsrechnung 2027", "Premium 2027"), "HR-3381-2207", "", "104,90 EUR"]
         case "karte": ["Gesundkasse Nord", "", "Lena Becker", "X000000000"]
         default: ["Ablago", "", t("Beispieldokument", "Sample document"), t("Alle Angaben sind erfunden.", "Everything here is made up.")]
         }
-        return (Self.pdf(lines), 200)
     }
 
     private func json(_ value: Any, status: Int = 200) -> (Data, Int) {

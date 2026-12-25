@@ -2,6 +2,16 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.8.0
+
+Suchen und Vorzeigen, wie es im Entwurf steht.
+
+- Das **Suchfeld** steht jetzt auch auf Start. Die Suche zeigt Mappen und Dokumente getrennt, gefundene Wörter fett, und ohne Eingabe, was du zuletzt angesehen hast.
+- **Code scannen:** Barcode oder QR-Code vor die Kamera halten oder eine gedruckte Nummer antippen. Die App sagt, in welcher Mappe sie steht.
+- **Vorzeigen** neben jedem Dokument: schwarz, hell, der Bildschirm bleibt an, mit Seitenzahl. In einem Dokument gibt es dazu **Teilen** und **Angaben**.
+- In einer Mappe stehen Bezeichnung und Wert in einer Zeile.
+- Start zeigt höchstens fünf neue Briefe und die Anzahl. Alle anderen stehen hinter „Alle anzeigen“.
+
 ## 0.7.0
 
 „Zu erledigen“, wie es im Entwurf steht.

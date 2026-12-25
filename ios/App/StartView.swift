@@ -3,6 +3,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct StartView: View {
+    static let tipKey = "startTip"
+    @Binding var path: [FolderLink]
+    @AppStorage(StartView.tipKey) private var isTipGone = false
+    @State private var scansCode = false
     @Environment(Session.self) private var session
     @State private var camera: CameraModel?
     @State private var showsFiles = false
@@ -17,6 +21,13 @@ struct StartView: View {
     var body: some View {
         List {
             if session.isDemo { Section { Label("start.demo", systemImage: "theatermasks").font(.subheadline) } }
+            Section {
+                SearchButton { scansCode = true }
+                if !isTipGone, !session.isDemo { tip }
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
             Section {
                 Button { scan() } label: {
                     if isPreparing {
@@ -35,11 +46,18 @@ struct StartView: View {
             if !drafts.isEmpty { unfinished }
             if !session.outbox.waiting.isEmpty { waiting }
             ReminderQuestion()
-            Section("start.newPost") {
-                ForEach(session.newPost.prefix(8)) { folder in
-                    FolderRow(folder: folder, detail: detail(folder))
+            Section {
+                ForEach(session.newPost.prefix(5)) { NewPostRow(folder: $0) }
+                if session.newPost.count > 5 {
+                    NavigationLink { NewPostView() } label: { Text("start.newPost.all \(session.newPost.count)").foregroundStyle(Theme.accent) }
                 }
                 if session.newPost.isEmpty { Text(session.hasLoaded ? "start.newPost.none" : "state.loading").foregroundStyle(.secondary) }
+            } header: {
+                HStack {
+                    Text("start.newPost")
+                    Spacer()
+                    if !session.newPost.isEmpty { Text(verbatim: session.newPost.count.formatted()) }
+                }
             }
             Section("start.due") {
                 let due = session.tasks.filter { $0.date != nil }.prefix(3)
@@ -52,10 +70,12 @@ struct StartView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("start.file", systemImage: "doc.badge.plus") { showsFiles = true }
-                Button("settings.title", systemImage: "person.crop.circle") { showsSettings = true }
+                Button { showsSettings = true } label: { Initial(name: session.me?.user.name) }
+                    .accessibilityLabel(Text("settings.title"))
             }
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
+        .fullScreenCover(isPresented: $scansCode) { NumberScanner { path.append($0) } }
         .sheet(item: $arrival) { arrival in
             ArrivalView(arrival: arrival) { scan() }
         }
@@ -101,9 +121,15 @@ struct StartView: View {
         }
     }
 
-    private func detail(_ folder: Folder) -> String? {
-        let date = folder.values["datum"]?.string.map { session.text.date($0) }
-        return [folder.values["von"]?.string, date].compactMap { $0?.nilIfEmpty }.joined(separator: " · ").nilIfEmpty
+    private var tip: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("start.tip").font(.footnote).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Button("action.close", systemImage: "xmark") { isTipGone = true }
+                .labelStyle(.iconOnly).font(.footnote).foregroundStyle(.secondary).buttonStyle(.plain).frame(minWidth: 44, minHeight: 32)
+        }
+        .padding(.top, 10)
+        .padding(.leading, 4)
     }
 
     private func scan() {
@@ -160,6 +186,72 @@ struct StartView: View {
         guard let waiting = arrivalAfterCamera else { return }
         arrivalAfterCamera = nil
         arrival = waiting
+    }
+}
+
+/// Looks like the search field and leads to it, so there is only one search.
+private struct SearchButton: View {
+    let scan: () -> Void
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button {
+                session.wantsToSearch = true
+                session.tab = .search
+            } label: {
+                Label("search.prompt", systemImage: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .accessibilityIdentifier("searchOnStart")
+            Button("search.code", systemImage: "barcode.viewfinder", action: scan)
+                .labelStyle(.iconOnly)
+                .foregroundStyle(Theme.accent)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 12)
+        .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 12))
+    }
+}
+
+/// The first letter of the name, as in the browser.
+private struct Initial: View {
+    let name: String?
+
+    var body: some View {
+        if let letter = name?.first {
+            Text(verbatim: String(letter).uppercased())
+                .font(.subheadline.bold())
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 30, height: 30)
+                .background(Theme.accent, in: .circle)
+        } else {
+            Image(systemName: "person.crop.circle")
+        }
+    }
+}
+
+struct NewPostRow: View {
+    let folder: Folder
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let day = folder.values["datum"]?.string.map { session.day($0) }
+        FolderRow(folder: folder, detail: [folder.values["von"]?.string, day].compactMap { $0?.nilIfEmpty }.joined(separator: " · ").nilIfEmpty)
+    }
+}
+
+private struct NewPostView: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        List { ForEach(session.newPost) { NewPostRow(folder: $0) } }
+            .navigationTitle("start.newPost")
+            .refreshable { await session.refresh() }
     }
 }
 

@@ -89,10 +89,11 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[german ? "Ahornstrom – Abschlag 2027" : "Ahornstrom – instalments 2027"].waitForExistence(timeout: 20))
         keep("\(language)-2-start", app)
 
-        tab(app, 1).tap()
+        // The field on the start screen leads to the search, ready to type.
+        app.buttons["searchOnStart"].firstMatch.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 30))
-        search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 10) { search.tap() }
         search.typeText("WV714")
         let machine = app.staticTexts[german ? "Waschmaschine Wavia WM 714" : "Washing machine Wavia WM 714"]
         XCTAssertTrue(machine.waitForExistence(timeout: 30))
@@ -107,6 +108,15 @@ final class ScreensTests: XCTestCase {
         let close = app.buttons[german ? "Schließen" : "Close"]
         XCTAssertTrue(close.waitForExistence(timeout: 30))
         keep("\(language)-5-dokument", app)
+        app.buttons[german ? "Angaben" : "Details"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[german ? "Mappe" : "Folder"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons[german ? "Fertig" : "Done"].firstMatch.tap()
+        app.buttons[german ? "Vorzeigen" : "Show"].firstMatch.tap()
+        let back = app.buttons[german ? "Fertig" : "Done"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        keep("\(language)-24-vorzeigen", app)
+        back.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
 
         // From the washing machine to its invoice.
@@ -136,6 +146,32 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 30))
         XCTAssertTrue(undo.waitForExistence(timeout: 30))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 30))
+    }
+
+    /// A type plate leads to its folder, and a word from a receipt to the receipt.
+    @MainActor func testFindsByCodeAndByAWordInADocument() {
+        let app = launch(language: "de", arguments: ["-demo", "-sample-number", "WV714-2107-55931"])
+        XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))
+        app.buttons["Code scannen"].firstMatch.tap()
+        let open = app.buttons["openFound"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        keep("de-25-code", app)
+        open.tap()
+        let machine = app.navigationBars["Waschmaschine Wavia WM 714"]
+        XCTAssertTrue(machine.waitForExistence(timeout: 20))
+
+        tab(app, 1).tap()
+        XCTAssertTrue(app.staticTexts["Zuletzt angesehen"].waitForExistence(timeout: 10))
+        keep("de-26-zuletzt", app)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("549,00")
+        let receipt = app.staticTexts["Kassenbon.pdf"].firstMatch
+        XCTAssertTrue(receipt.waitForExistence(timeout: 20))
+        keep("de-27-suche-dokument", app)
+        receipt.tap()
+        // The receipt itself opens, not only its folder.
+        XCTAssertTrue(app.buttons["Schließen"].firstMatch.waitForExistence(timeout: 20))
     }
 
     /// Later, a note, and the task goes to Tom: the list and the folder say where it is.

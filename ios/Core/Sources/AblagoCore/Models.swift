@@ -102,6 +102,11 @@ public struct Folder: Decodable, Sendable, Identifiable, Hashable {
         values = try box.decodeIfPresent([String: JSONValue].self, forKey: .values) ?? [:]
         created = try box.decodeIfPresent(String.self, forKey: .created)
     }
+
+    func holds(_ words: String) -> Bool {
+        let own = ([title] + values.values.map(\.words)).joined(separator: " ")
+        return words.split(whereSeparator: \.isWhitespace).allSatisfy { own.localizedStandardContains($0) }
+    }
 }
 
 /// Title and type of a folder that another one links to. Without a title the person may not read it.
@@ -119,14 +124,42 @@ public struct FolderPage: Decodable, Sendable {
         enum CodingKeys: String, CodingKey { case document = "dokument", text }
 
         /// Ablago marks the found words with two control characters; in the list they only get in the way.
-        public var plain: String {
-            (text ?? "").replacingOccurrences(of: "\u{2}", with: "").replacingOccurrences(of: "\u{3}", with: "")
+        public var plain: String { parts.map(\.text).joined() }
+
+        /// The text in pieces, the found words marked.
+        public var parts: [(text: String, isHit: Bool)] {
+            var parts: [(text: String, isHit: Bool)] = []
+            var piece = "", isHit = false
+            for character in text ?? "" {
+                if character == "\u{2}" || character == "\u{3}" {
+                    if !piece.isEmpty { parts.append((piece, isHit)) }
+                    piece = ""
+                    isHit = character == "\u{2}"
+                } else {
+                    piece.append(character)
+                }
+            }
+            if !piece.isEmpty { parts.append((piece, isHit)) }
+            return parts
         }
     }
 
     public let total: Int
     public let folders: [Folder]
     public let excerpts: [String: Excerpt]?
+
+    /// Folders that hold the words themselves, in the title or a value. The others were found only through a document.
+    public func hits(_ words: String) -> [Folder] {
+        folders.filter { excerpts?[$0.id]?.document.nonEmpty == nil || $0.holds(words) }
+    }
+
+    /// Folders with a document (or a note) that holds the words.
+    public var documentHits: [(folder: Folder, excerpt: Excerpt)] {
+        folders.compactMap { folder in
+            guard let excerpt = excerpts?[folder.id], excerpt.document.nonEmpty != nil else { return nil }
+            return (folder, excerpt)
+        }
+    }
 
     enum CodingKeys: String, CodingKey { case total = "gesamt", folders = "mappen", excerpts = "ausschnitte" }
 }

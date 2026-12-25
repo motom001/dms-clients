@@ -7,11 +7,12 @@ struct MainView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        TabView {
-            Place { StartView() }.tabItem { Label("tab.start", systemImage: "house") }
-            Place { SearchView() }.tabItem { Label("tab.search", systemImage: "magnifyingglass") }
-            Place { TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count)
-            Place { FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }
+        @Bindable var session = session
+        TabView(selection: $session.tab) {
+            Place { StartView(path: $0) }.tabItem { Label("tab.start", systemImage: "house") }.tag(MainTab.start)
+            Place { SearchView(path: $0) }.tabItem { Label("tab.search", systemImage: "magnifyingglass") }.tag(MainTab.search)
+            Place { _ in TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count).tag(MainTab.tasks)
+            Place { _ in FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }.tag(MainTab.favourites)
         }
         .task(id: phase == .active) { if phase == .active { await session.refresh() } }
         .onChange(of: phase) { _, phase in if phase == .background { Task { await session.finishAll() } } }
@@ -22,13 +23,16 @@ struct MainView: View {
     }
 }
 
+enum MainTab { case start, search, tasks, favourites }
+
 /// A place with its own way back.
 private struct Place<Content: View>: View {
-    @ViewBuilder let content: Content
+    @ViewBuilder let content: (Binding<[FolderLink]>) -> Content
+    @State private var path: [FolderLink] = []
 
     var body: some View {
-        NavigationStack {
-            content.navigationDestination(for: FolderLink.self) { FolderView(link: $0) }
+        NavigationStack(path: $path) {
+            content($path).navigationDestination(for: FolderLink.self) { FolderView(link: $0) }
         }
         .safeAreaInset(edge: .bottom) { UndoBar() }
     }
@@ -84,6 +88,8 @@ private struct UndoBar: View {
 struct FolderLink: Hashable {
     let id: String
     let title: String
+    /// Opens this document right away: found through a word in it.
+    var document: String?
 }
 
 /// One folder or post in a list.

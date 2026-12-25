@@ -225,7 +225,14 @@ struct DemoTests {
         let post = try #require(types.first { $0.system == "post" })
         #expect(try await client.newPost(type: post).folders.count == 2)
         #expect(try await client.favourites().folders.count == 2)
-        #expect(try await client.search("wv714").folders.map(\.id) == ["waschmaschine"])
+        let found = try await client.search("wv714")
+        #expect(found.folders.map(\.id) == ["waschmaschine"])
+        #expect(found.hits("wv714").map(\.id) == ["waschmaschine"])
+        // Only in the text of a receipt.
+        let receipt = try await client.search("549,00")
+        #expect(receipt.hits("549,00").isEmpty)
+        #expect(receipt.documentHits.map(\.excerpt.document) == [german ? "Kassenbon.pdf" : "Receipt.pdf"])
+        #expect(receipt.documentHits.first?.excerpt.parts.filter(\.isHit).map(\.text) == ["549,00"])
 
         let text = FieldText(locale: Locale(identifier: german ? "de_DE" : "en_GB"), yes: "Ja", no: "Nein")
         let folder = try await client.folder("waschmaschine")

@@ -11,6 +11,9 @@ final class Session {
     let reminders: DeadlineReminders
     let text = FieldText(locale: .current, yes: String(localized: "value.yes"), no: String(localized: "value.no"))
 
+    var tab = MainTab.start
+    /// The search field on the start screen was tapped: the search opens with the keyboard.
+    var wantsToSearch = false
     private(set) var me: Me?
     private(set) var types: [String: FolderType] = [:]
     private(set) var newPost: [Folder] = []
@@ -175,6 +178,43 @@ final class Session {
     var onlyHolder: String? {
         let holders = Set(tasksWithOthers.map(\.holder))
         return holders.count == 1 ? holders.first ?? nil : nil
+    }
+
+    // MARK: Looked at last
+
+    /// Only the ids are kept on the iPhone, never a title.
+    private static let recentKey = "recent"
+    static func forgetRecent() { UserDefaults.standard.removeObject(forKey: recentKey) }
+
+    private(set) var recent: [FolderLink] = []
+    @ObservationIgnored private var titles: [String: String] = [:]
+    @ObservationIgnored private lazy var recentIds: [String] = isDemo ? [] : UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
+
+    func lookedAt(_ folder: Folder) {
+        titles[folder.id] = folder.title
+        recentIds = Array(([folder.id] + recentIds.filter { $0 != folder.id }).prefix(6))
+        if !isDemo { UserDefaults.standard.set(recentIds, forKey: Self.recentKey) }
+        showRecent()
+    }
+
+    /// Asks for the titles that are not known since the app was started. What is gone falls off the list.
+    func loadRecent() async {
+        for id in recentIds where titles[id] == nil {
+            do { titles[id] = try await client.folder(id).folder.title } catch AblagoError.notFound { recentIds.removeAll { $0 == id } } catch {}
+        }
+        showRecent()
+    }
+
+    private func showRecent() { recent = recentIds.compactMap { id in titles[id].map { FolderLink(id: id, title: $0) } } }
+
+    /// "today", "yesterday" or the date.
+    func day(_ iso: String) -> String {
+        guard let days = FieldText.days(until: iso) else { return iso }
+        return switch days {
+        case 0: String(localized: "due.today")
+        case -1: String(localized: "due.yesterday")
+        default: text.date(iso)
+        }
     }
 
     func setFavourite(_ on: Bool, _ folder: Folder) async throws {

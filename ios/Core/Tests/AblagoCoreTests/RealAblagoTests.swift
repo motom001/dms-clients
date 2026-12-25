@@ -21,7 +21,8 @@ struct RealAblagoTests {
 
         let file = DemoTransport.pdf(["Ahornstrom GmbH", "Abschlagsplan"])
         var delivery = Delivery(name: "Abschlag & Plan.pdf", mime: "application/pdf", subject: "Ahornstrom", channel: "Scan")
-        let id = try await delivery.send(file, with: client)
+        try await delivery.send(file, with: client)
+        let id = try #require(delivery.postId)
         #expect(try await client.counters().newPost == before + 1)
         #expect(try await client.newPost(type: post).folders.contains { $0.id == id })
         #expect(try await client.search("Ahornstrom").folders.contains { $0.id == id })
@@ -29,6 +30,9 @@ struct RealAblagoTests {
         let folder = try await client.folder(id)
         #expect(folder.documents.map(\.name) == ["Abschlag & Plan.pdf"])
         #expect(try await client.content(of: folder.documents[0].id) == file)
+
+        // As if the answer had been lost: the next try sees that the letter is there.
+        #expect(try await delivery.prepare(size: file.count, with: client) == .arrived)
 
         try await client.setFavourite(true, folder: id)
         #expect(try await client.favourites().folders.map(\.id) == [id])
@@ -38,6 +42,14 @@ struct RealAblagoTests {
 
         try await client.discardPost(id)
         #expect(try await client.counters().newPost == before)
+    }
+
+    @Test func findsAPostWhoseFileNeverCame() async throws {
+        let client = try client()
+        let id = try await client.createPost(subject: "Abgerissen", channel: "Scan").id
+        #expect(try await client.emptyPost(subject: "Abgerissen", others: []) == id)
+        #expect(try await client.emptyPost(subject: "Abgerissen", others: [id]) == nil)
+        try await client.discardPost(id)
     }
 
     @Test func aWrongKeyIsDisconnected() async throws {

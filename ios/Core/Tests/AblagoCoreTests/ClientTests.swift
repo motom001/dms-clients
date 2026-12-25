@@ -83,17 +83,51 @@ struct ClientTests {
 
     @Test func aBrokenDeliveryContinuesWithTheSamePost() async throws {
         let post = #"{"id":"p-1","typId":"t","titel":"Brief","werte":{}}"#
-        let script = Script([(post, 201), ("", 502), ("{}", 201)])
+        let script = Script([(post, 201), ("", 502), (#"{"mappe":\#(post),"dokumente":[]}"#, 200), ("{}", 201)])
         let client = try client(script)
         var delivery = Delivery(name: "Brief.pdf", mime: "application/pdf", subject: "Brief", channel: "Scan")
         let memory = Memory()
         await #expect(throws: AblagoError.server(status: 502, message: nil)) {
-            _ = try await delivery.send(Data("x".utf8), with: client) { await memory.keep($0) }
+            try await delivery.send(Data("x".utf8), with: client) { await memory.keep($0) }
         }
         delivery = try #require(await memory.delivery)
         #expect(delivery.postId == "p-1")
-        #expect(try await delivery.send(Data("x".utf8), with: client) == "p-1")
-        #expect(await script.requests.map { $0.url?.lastPathComponent } == ["post", "dokumente", "dokumente"])
+        try await delivery.send(Data("x".utf8), with: client)
+        #expect(await script.requests.map { $0.url?.lastPathComponent } == ["post", "dokumente", "p-1", "dokumente"])
+    }
+
+    @Test func aLetterWhoseAnswerWasLostIsNotSentTwice() async throws {
+        let post = #"{"id":"p-1","typId":"t","titel":"Brief","werte":{}}"#
+        let there = #"{"mappe":\#(post),"dokumente":[{"id":"d-1","name":"Brief.pdf","groesse":1}]}"#
+        let script = Script([(post, 201), ("", 504), (there, 200)])
+        let client = try client(script)
+        var delivery = Delivery(name: "Brief.pdf", mime: "application/pdf", subject: "Brief", channel: "Scan")
+        await #expect(throws: AblagoError.self) { try await delivery.send(Data("x".utf8), with: client) }
+        try await delivery.send(Data("x".utf8), with: client)
+        #expect(await script.requests.count == 3)
+    }
+
+    @Test func aPostWhoseAnswerWasLostIsFoundAgain() async throws {
+        let types = #"[{"id":"t","name":"Post","system":"post","felder":[],"register":[]}]"#
+        let page = #"{"gesamt":3,"mappen":[{"id":"p-0","typId":"t","titel":"Anderer"},{"id":"p-1","typId":"t","titel":"Brief"},{"id":"p-2","typId":"t","titel":"Brief"}]}"#
+        let script = Script([
+            ("", 504), (types, 200), (page, 200), (#"{"mappe":{"id":"p-2","typId":"t"},"dokumente":[]}"#, 200),
+        ])
+        let client = try client(script)
+        var delivery = Delivery(name: "Brief.pdf", mime: "application/pdf", subject: "Brief", channel: "Scan")
+        await #expect(throws: AblagoError.self) { _ = try await delivery.prepare(size: 1, with: client) }
+        // p-1 belongs to another letter that is still waiting.
+        #expect(try await delivery.prepare(size: 1, with: client, others: ["p-1"]) == .upload(post: "p-2"))
+        #expect(await script.requests.filter { $0.httpMethod == "POST" }.count == 1)
+    }
+
+    @Test func aDeletedPostStartsOver() async throws {
+        let script = Script([(#"{"id":"p-1","typId":"t"}"#, 201), ("", 404), (#"{"id":"p-2","typId":"t"}"#, 201), ("{}", 201)])
+        let client = try client(script)
+        var delivery = Delivery(name: "Brief.pdf", mime: "application/pdf", subject: "Brief", channel: "Scan")
+        await #expect(throws: AblagoError.server(status: 503, message: nil)) { try await delivery.send(Data("x".utf8), with: client) }
+        try await delivery.send(Data("x".utf8), with: client)
+        #expect(delivery.postId == "p-2")
     }
 }
 
@@ -129,7 +163,7 @@ struct DemoTests {
         #expect(try await client.tasks().map(\.id) == ["flusensieb"])
 
         var delivery = Delivery(name: "Scan.pdf", mime: "application/pdf", subject: "Brief", channel: "Scan")
-        _ = try await delivery.send(DemoTransport.pdf(["Brief"]), with: client)
+        try await delivery.send(DemoTransport.pdf(["Brief"]), with: client)
         #expect(try await client.counters().newPost == 3)
     }
 }

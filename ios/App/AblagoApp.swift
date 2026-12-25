@@ -19,6 +19,7 @@ struct AblagoApp: App {
                     if let address = ConnectLink.address(in: url) { model.addressFromLink = address }
                 }
         }
+        .backgroundTask(.urlSession(Uploads.identifier)) { await Uploads.shared.deliverEvents() }
     }
 }
 
@@ -26,15 +27,40 @@ struct AblagoApp: App {
 @Observable
 final class AppModel {
     private(set) var session: Session?
+    /// iOS has started the app in the background while the iPhone is locked: the key cannot be read before it is unlocked.
+    private(set) var waitsForUnlock = false
     var addressFromLink: String?
     let lock = AppLock()
 
     init() {
-        let defaults = UserDefaults.standard
         if ProcessInfo.processInfo.arguments.contains("-demo") {
             startDemo()
             return
         }
+        #if DEBUG
+        // Every test starts like on a new iPhone, whatever the one before has left.
+        if ProcessInfo.processInfo.arguments.contains("-fresh") {
+            AccountStore.delete()
+            Uploads.shared.store.removeAll()
+            lock.isEnabled = true
+        }
+        // Already connected: "-connect http://localhost:18099", the pretended Ablago of scripts/walk.sh. Without the lock,
+        // because nobody is there to answer when the simulator asks for the code.
+        if let address = UserDefaults.standard.string(forKey: "connect").flatMap({ try? ServerAddress($0) }) {
+            UserDefaults.standard.set(true, forKey: "installed")
+            try? AccountStore.save(Account(address: address, key: "dms_test"))
+            lock.isEnabled = false
+        }
+        #endif
+        open()
+    }
+
+    /// Finds the account in the keychain, at the start or once the iPhone is unlocked.
+    func open() {
+        guard session == nil else { return }
+        waitsForUnlock = AccountStore.isLocked
+        guard !waitsForUnlock else { return }
+        let defaults = UserDefaults.standard
         // The keychain outlives the app. Whoever deletes the app and installs it again starts from the beginning.
         if !defaults.bool(forKey: "installed") {
             AccountStore.delete()
@@ -78,12 +104,15 @@ struct RootView: View {
         Group {
             if let session = model.session {
                 MainView().environment(session).id(ObjectIdentifier(session))
+            } else if model.waitsForUnlock {
+                Logo().frame(width: 96)
             } else {
                 WelcomeView()
             }
         }
         .onChange(of: phase, initial: true) { _, phase in
             if phase == .background { model.lock.wentToBackground() }
+            if phase == .active, model.waitsForUnlock { model.open() }
             if phase == .active { model.lock.cameBack(protecting: model.session?.isDemo == false) }
             shield.update(phase: phase, model: model)
             if phase == .active { Task { await model.lock.askByItself() } }

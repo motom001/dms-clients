@@ -17,6 +17,9 @@ enum AccountStore {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.ablago.account", kSecAttrAccount: "default"]
     }
 
+    /// The iPhone is locked: whether there is an account shows only once it is unlocked.
+    static var isLocked: Bool { SecItemCopyMatching(query as CFDictionary, nil) == errSecInteractionNotAllowed }
+
     static func load() -> Account? {
         var query = query
         query[kSecReturnData] = true

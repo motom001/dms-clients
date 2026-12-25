@@ -66,6 +66,7 @@ jobs:
           xcrun simctl bootstatus "$id" -b > /dev/null
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
       - name: Walk through the app in the simulator
+        timeout-minutes: 45
         run: ios/scripts/walk.sh "$SIMULATOR"
       - name: Screenshots
         if: always()

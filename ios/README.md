@@ -34,6 +34,14 @@ Leg die Seite hin und halt das iPhone darüber. Die App findet das Blatt und lö
 
 Alles davon rechnet das iPhone selbst. Wirst du unterbrochen, liegt der Brief auf dem Start zum Weitermachen.
 
+## Ohne Verbindung
+
+Jeder Brief liegt zuerst sicher auf dem iPhone, auch eine Datei aus dem Teilen-Menü, wenn Ablago gerade nicht erreichbar ist.
+
+- **App offen:** Sie versucht es von selbst wieder, sobald Netz da ist und Ablago antwortet.
+- **App verlassen oder iPhone gesperrt:** Was schon gesendet wird, sendet iOS weiter. Was noch auf eine Verbindung wartet, geht beim nächsten Öffnen raus.
+- **App im App-Umschalter beendet:** Dann hört iOS auf zu senden, und es geht beim nächsten Öffnen weiter.
+
 ## Was die App in Ablago darf
 
 Der Zugang hat die Stufe **„lesen und schreiben“**: Die App sieht und ändert, was du selbst siehst und ändern darfst. Weniger reicht nicht, denn mit „nur lesen“ gibt es kein Scannen und kein Abhaken, und mit „Post einliefern“ keine Suche. Gelöscht wird nichts; verwerfen lässt sich nur Post, die gerade erst angelegt wurde.
@@ -43,8 +51,8 @@ Der Zugang hat die Stufe **„lesen und schreiben“**: Die App sieht und änder
 ## Datenschutz
 
 - Die App spricht nur mit deinem Ablago. Keine Telemetrie, keine Werbung, keine Dienste von anderen.
-- Der Schlüssel liegt im Schlüsselbund dieses Geräts und wandert nicht in Backups oder auf andere Geräte.
-- Dokumente lädt die App erst beim Öffnen. Auf dem Gerät bleibt nur Post, die noch nicht verschickt ist.
+- Der Schlüssel liegt im Schlüsselbund dieses Geräts und wandert nicht in Backups oder auf andere Geräte. Nur solange ein Brief gesendet wird, kennt ihn auch der Dienst von iOS, der das im Hintergrund übernimmt.
+- Dokumente lädt die App erst beim Öffnen. Auf dem Gerät bleibt nur Post, die noch nicht verschickt ist, von iOS verschlüsselt.
 - Beim Wechsel in eine andere App verdeckt sie den Inhalt. Öffnen lässt sie sich nur mit Face ID, Touch ID oder Gerätecode; das kannst du in den Einstellungen der App ausschalten.
 
 ## Entwickeln
@@ -56,7 +64,7 @@ Die App braucht nichts außer Xcode ab Version 26, auch keine fremden Pakete.
 | `Core/` | Swift-Paket `AblagoCore`: Adresse, Schnittstelle, Einliefern, Beispieldaten. Ohne Oberfläche, Tests laufen auch unter Linux |
 | `App/` | die App (SwiftUI) |
 | `Share/` | Erweiterung für das Teilen-Menü |
-| `Shared/` | was App und Erweiterung teilen: Farben, Schlüsselbund, Texte |
+| `Shared/` | was App und Erweiterung teilen: Farben, Schlüsselbund, Ordner für wartende Post, Texte |
 | `UITests/` | geht mit den Beispieldaten durch die App und macht Bildschirmfotos |
 | `Config/` | Version, Rechte und Einstellungen für Xcode |
 

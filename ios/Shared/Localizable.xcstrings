@@ -144,6 +144,40 @@
         }
       }
     },
+    "arrival.sending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Being sent"
+          }
+        }
+      }
+    },
+    "arrival.sending.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst die App verlassen, das iPhone sendet weiter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can leave the app, the iPhone carries on sending."
+          }
+        }
+      }
+    },
     "arrival.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1854,6 +1888,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To Ablago"
+          }
+        }
+      }
+    },
+    "share.waiting.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicher auf diesem iPhone. Geht raus, sobald du die App Ablago öffnest und Ablago erreichbar ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safe on this iPhone. Is sent as soon as you open the Ablago app and Ablago can be reached."
           }
         }
       }

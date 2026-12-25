@@ -37,7 +37,7 @@ public final class HTTPTransport: NSObject, Transport, URLSessionTaskDelegate, @
         completionHandler(nil)
     }
 
-    static func meaning(of code: URLError.Code) -> AblagoError {
+    public static func meaning(of code: URLError.Code) -> AblagoError {
         switch code {
         case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff: .offline
         case .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateHasBadDate,

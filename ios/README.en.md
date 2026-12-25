@@ -37,6 +37,10 @@ Put the page down and hold the iPhone above it. The app finds the sheet and take
 
 The iPhone does all of this itself. If you are interrupted, the letter waits on the start page for you to continue. With the first letter, the camera reminds you once to smooth the folds.
 
+## PDFs with a password
+
+When you share a protected PDF with Ablago or choose one in the app, it asks for the password. It is checked on the iPhone and then goes to your Ablago only, so that it can read the document. With **Remember for other documents** Ablago keeps it encrypted in your account; for the next PDF you leave the field empty. The PDF itself stays unchanged, and the password does not stay on the iPhone.
+
 ## Without a connection
 
 Every letter first lies safely on the iPhone, also a file from the share menu when Ablago cannot be reached right now.
@@ -45,24 +49,41 @@ Every letter first lies safely on the iPhone, also a file from the share menu wh
 - **App left or iPhone locked:** iOS carries on with what is already being sent. What still waits for a connection goes out the next time you open the app.
 - **App closed in the app switcher:** then iOS stops sending, and it continues the next time you open the app.
 
+## Favourites offline
+
+With **Favourites available offline** (during setup, under **Favourites** or in the settings) your favourites and their documents are kept on the iPhone. Without a connection you can look at them, search them and show documents; changing and sharing need a connection.
+
+- Offline they only open with Face ID, Touch ID or the device passcode. Without a device passcode the feature is not available.
+- **On this iPhone → Available offline** shows what is on the iPhone, how big it is and from when. You also delete it there.
+- If you disconnect the iPhone in Ablago, the app deletes the folders as soon as it has a connection again. Until then the device passcode protects them.
+
+## Several libraries
+
+Office and private, or your library and the one of your parents: tap your picture and then **Connect another library**. You always work in exactly one, and its name stands under the title. You switch in the same place.
+
+- Something new in another library shows as a number at your picture, as of the last time you opened the app. After switching it is marked.
+- The iPhone reminds you of deadlines in all libraries. **On this iPhone → Notifications → Also from the other library** switches that off.
+- When you share from other apps, you choose the library.
+- Each library has its own access, waiting letters and offline folders. **Disconnect** only removes the one you are in.
+
 ## Tasks and deadlines
 
 - **Done:** the task goes away at once, and for a few seconds you can tap **Undo** at the bottom. Only then does Ablago hear of it, or at once when you leave the app. With VoiceOver there is more time.
-- **Reminders:** when the app sees a deadline for the first time, it asks on the start page whether it should remind you before. Only after **Yes, remind me** does iOS ask about notifications; **No thanks** never asks again. **Remind me of deadlines** in the settings of the app switches it on and off.
+- **Reminders:** when the app sees a deadline for the first time, it asks on the start page whether it should remind you before. Only after **Yes, remind me** does iOS ask about notifications; **No thanks** never asks again. You switch it on and off in the user menu (your picture in the top right corner) under **On this iPhone → Notifications**. There is also a number on the app icon there; it shows the state of the last time you opened the app.
 - The reminder comes three days before the deadline at 9 am, or on the day itself when that has passed. The iPhone plans the reminders itself, without push through Apple. Deadlines ticked off or moved go away the next time the app loads.
 
 ## What the app may do in Ablago
 
 The access has the level **"read and write"**: the app sees and changes what you yourself may see and change. Less is not enough: "read only" allows no scanning and no ticking off, "deliver post" no search. Nothing is deleted; only post that was created a moment ago can be discarded.
 
-**Disconnect:** in Ablago under **My account → My devices**, effective at once, even when the iPhone is gone. In the app, **Disconnect this iPhone** removes the address, the key and waiting post from the device.
+**Disconnect:** in Ablago under **My account → My devices**, effective at once, even when the iPhone is gone. In the app, **Disconnect this iPhone** removes the address, the key, waiting post and offline folders from the device.
 
 ## Privacy
 
 - The app talks to your Ablago only. No telemetry, no advertising, no services of others.
 - The key is in the keychain of this device and does not travel in backups or to other devices. Only while a letter is being sent, the service of iOS that does this in the background knows it too.
-- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device, encrypted by iOS.
-- Reminders of deadlines only say "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone.
+- Documents are loaded only when you open them. Only post that has not been sent yet stays on the device and, if you want, your favourites. iOS encrypts both; the favourites cannot be read while the iPhone is locked and are left out of backups.
+- Reminders of deadlines only say "A deadline is coming up", without the letter or the amount, because they also show on the locked iPhone. The app shows them with titles only if you choose so under **On this iPhone → What Ablago shows outside the app**.
 - When you switch to another app, the content is covered. It only opens with Face ID, Touch ID or passcode; you can turn that off in the settings of the app.
 
 ## Development

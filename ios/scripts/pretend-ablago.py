@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A made-up Ablago for UITests/ConnectionTests.swift: only what the app needs to deliver a letter, and it can be out of
-reach or slow. POST /test/down, /test/up, /test/slow, /test/allow (the person allows the iPhone) and GET /test/state are for the test itself."""
+reach or slow. POST /test/down, /test/up, /test/slow, /test/allow (the person allows the iPhone),
+/test/letter (somebody else files one in the second library) and GET /test/state are for the test itself."""
 import json
 import re
 import sys
@@ -11,7 +12,9 @@ from urllib.parse import parse_qs, urlsplit
 
 lock = threading.Lock()
 mode = "up"
-posts = []
+# Two libraries: one at the address itself and "Mama" under /mama, as behind a reverse proxy.
+libraries = {"": [], "mama": []}
+names = {"": "Zuhause", "mama": "Mama"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -45,11 +48,17 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/test/"):
             self.body()
             word = url.path.removeprefix("/test/")
-            if word != "state":
+            posts = libraries[""]
+            if word == "letter":
+                letters = libraries["mama"]
+                letters.append({"mappe": {"id": f"p-{len(letters) + 1}", "typId": "post", "titel": "Pflegekasse Beispiel", "werte": {}}, "dokumente": []})
+            elif word != "state":
                 mode = word
             with lock:
                 return self.answer({"posts": len(posts), "files": sum(len(p["dokumente"]) for p in posts)})
-        path = url.path.removeprefix("/api/v1/")
+        library, path = url.path.lstrip("/").split("api/v1/", 1) if "api/v1/" in url.path else ("", "")
+        library = library.strip("/")
+        posts = libraries.get(library, [])
         upload = re.fullmatch(r"mappen/(p-\d+)/dokumente", path)
         data = self.body(slow=mode == "slow" and upload is not None)
         if mode == "down":
@@ -65,6 +74,9 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             if path == "ich":
                 return self.answer({"benutzer": {"id": "lena", "name": "Lena Becker"}, "schluessel": {"name": "iPhone", "recht": "schreiben"}})
+            if path == "konto/profil":
+                picture = {"an": False, "selbst": False, "bild": None, "quelle": None}
+                return self.answer({"id": "lena", "name": "Lena Becker", "email": None, "ablage": names.get(library, ""), "profilbild": picture})
             if path == "typen":
                 return self.answer([{"id": "post", "name": "Post", "schluessel": "post", "system": "post", "felder": [], "register": []}])
             if path == "aufgaben":

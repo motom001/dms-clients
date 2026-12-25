@@ -19,6 +19,8 @@ public enum AblagoError: Error, Equatable, Sendable {
     /// Another device was faster with this QR code.
     case invitationUsed
     case invitationExpired
+    /// This Ablago does not know what the app asks for yet.
+    case tooOld
     case server(status: Int, message: String?)
 
     /// Nothing is wrong with the request itself: trying again later may work.
@@ -40,7 +42,7 @@ public protocol Transport: Sendable {
 public struct AblagoClient: Sendable {
     public let address: ServerAddress
     private let key: String?
-    private let transport: any Transport
+    public let transport: any Transport
 
     public init(address: ServerAddress, key: String?, transport: any Transport = HTTPTransport.shared) {
         self.address = address
@@ -88,6 +90,18 @@ public struct AblagoClient: Sendable {
     // MARK: Reading
 
     public func me() async throws -> Me { try await get("ich") }
+    /// nil: this Ablago is older than the question.
+    public func profile() async throws -> Profile? {
+        do { return try await get("konto/profil") } catch AblagoError.notFound { return nil }
+    }
+
+    /// The picture of a person; the stamp comes from the profile.
+    public func picture(of person: String, stamp: String) async throws -> Data {
+        let (data, status) = try await exchange("GET", "profilbild/\(try Self.segment(person))", ["v": stamp])
+        guard status == 200 else { throw Self.failure(status, data) }
+        return data
+    }
+
     public func counters() async throws -> Counters { try await get("ich/zaehler") }
     public func types() async throws -> [FolderType] { try await get("typen") }
     public func tasks() async throws -> [AblagoTask] { try await get("aufgaben") }
@@ -110,13 +124,84 @@ public struct AblagoClient: Sendable {
         try await get("mappen", ["sicht": "suche", "link": "", "suche": text, "volltext": "true", "anzahl": "50"])
     }
 
-    public func content(of document: String) async throws -> Data {
-        let (data, status) = try await exchange("GET", "dokumente/\(try Self.segment(document))/inhalt", timeout: 300)
+    /// `opened`: the version without a password that Ablago made of a protected PDF.
+    public func content(of document: String, opened: Bool = false) async throws -> Data {
+        let (data, status) = try await transport.send(try contentRequest(of: document, opened: opened))
         guard status == 200 else { throw Self.failure(status, data) }
         return data
     }
 
+    /// Tasks this person assigned or handed over that now lie with someone else, also those done in the last days.
+    /// An older Ablago does not know the question: nothing to show then.
+    public func tasksWithOthers() async throws -> [AblagoTask] {
+        do { return try await get("aufgaben/bei-anderen") } catch AblagoError.notFound { return [] }
+    }
+
+    public func recipients(ofTask id: String) async throws -> [Recipient] {
+        let (data, status) = try await exchange("GET", "aufgaben/\(try Self.segment(id))/empfaenger")
+        if status == 404 { throw AblagoError.tooOld }
+        guard status == 200 else { throw Self.failure(status, data) }
+        let answer: Recipients = try decode(data)
+        return answer.all
+    }
+
+    public func notes(ofFolder id: String) async throws -> [Note] { try await get("mappen/\(try Self.segment(id))/notizen") }
+
+    func contentRequest(of document: String, opened: Bool) throws -> URLRequest {
+        try request("GET", "dokumente/\(try Self.segment(document))/\(opened ? "fassung" : "inhalt")", [:], timeout: 300)
+    }
+
     // MARK: Changing
+
+    public func rename(_ name: String) async throws { try await change("PUT", "konto/profil", json: ["name": name]) }
+
+    /// nil takes the picture away.
+    public func setPicture(_ picture: Data?) async throws {
+        guard let picture else { return try await change("DELETE", "konto/profilbild") }
+        var request = try request("PUT", "konto/profilbild", [:], timeout: 60)
+        request.httpBody = picture
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        let (data, status) = try await transport.send(request)
+        guard status == 200 else { throw Self.failure(status, data) }
+    }
+
+    public func handOver(task id: String, to recipient: Recipient) async throws {
+        try await change("POST", "aufgaben/\(try Self.segment(id))/delegieren", json: [recipient.isRole ? "rolle" : "empfaengerId": recipient.id])
+    }
+
+    public func addNote(_ text: String, toFolder id: String) async throws {
+        try await change("POST", "mappen/\(try Self.segment(id))/notizen", json: ["text": text])
+    }
+
+    /// On that day the reminder stands in "To do", here and in the browser.
+    public func remind(ofFolder id: String, on day: String, text: String) async throws {
+        try await change("POST", "mappen/\(try Self.segment(id))/erinnerungen", json: ["datum": day, "text": text])
+    }
+
+    /// Opens a protected PDF for good, so that Ablago can read it. The original stays as it is.
+    public func open(document id: String, with password: DocumentPassword) async throws -> OpenedDocument {
+        struct Question: Encodable { var passwort: String?; var merken: Bool?; var name: String?; var gemerkte: Bool? }
+        struct Answer: Decodable { let pdfSchutz: Document.Protection?; let hinweis: String? }
+        let question = switch password {
+        case .remembered: Question(gemerkte: true)
+        case .typed(let text, let name): Question(passwort: text, merken: name == nil ? nil : true, name: name)
+        }
+        var request = try request("POST", "dokumente/\(try Self.segment(id))/entsperren", [:], timeout: 60)
+        request.httpBody = try JSONEncoder().encode(question)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (data, status) = try await transport.send(request)
+        if status == 404 { throw AblagoError.tooOld }
+        guard status == 200 else { throw Self.failure(status, data) }
+        let answer: Answer = try decode(data)
+        return OpenedDocument(isOpen: answer.pdfSchutz?.entsperrt != nil, hint: answer.hinweis)
+    }
+
+    /// The same for a file that has just arrived. nil: it stays protected for now; opening it asks again.
+    public func open(_ delivery: Delivery, with password: DocumentPassword) async -> OpenedDocument? {
+        guard let post = delivery.postId, let documents = try? await folder(post).documents,
+              let document = documents.first(where: { $0.name == delivery.name }) ?? documents.first else { return nil }
+        return try? await open(document: document.id, with: password)
+    }
 
     public func complete(task id: String) async throws {
         try await change("POST", "aufgaben/\(try Self.segment(id))/erledigt")
@@ -179,8 +264,8 @@ public struct AblagoClient: Sendable {
         return try decode(data)
     }
 
-    private func change(_ method: String, _ path: String) async throws {
-        let (data, status) = try await exchange(method, path)
+    private func change(_ method: String, _ path: String, json: [String: String]? = nil) async throws {
+        let (data, status) = try await exchange(method, path, json: json)
         guard (200..<300).contains(status) else { throw Self.failure(status, data) }
     }
 

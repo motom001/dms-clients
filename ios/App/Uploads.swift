@@ -18,7 +18,8 @@ final class Uploads {
 
     /// Where letters wait. Without the common folder they stay in the one of the app.
     let store: OutboxStore
-    var onOutcome: ((UUID, Outcome) -> Void)?
+    /// One for each library. Each knows its own letters and passes over the others.
+    var onOutcome: [String: (UUID, Outcome) -> Void] = [:]
 
     private let session: URLSession
     private var hasDeliveredEvents = false
@@ -71,7 +72,7 @@ final class Uploads {
                 try? store.update(delivery)
             }
         }
-        onOutcome?(id, outcome)
+        onOutcome.values.forEach { $0(id, outcome) }
     }
 }
 

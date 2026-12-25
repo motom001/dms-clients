@@ -29,6 +29,10 @@ private struct SharedFile: Identifiable {
     var isDone = false
     /// Kept on this iPhone because Ablago could not be reached. The app sends it.
     var isKept = false
+    /// Set for a PDF with a password.
+    var pdf: ProtectedPDF?
+    /// What became of the password.
+    var note: String?
 }
 
 private struct ShareView: View {
@@ -40,7 +44,10 @@ private struct ShareView: View {
     @State private var isSending = false
     @State private var problem: String?
 
-    private let account = AccountStore.load()
+    private let accounts = AccountStore.load()
+    /// The library the person chose; the open one of the app until then.
+    @State private var chosen: String?
+    private var account: Account? { accounts.all.first { $0.id == chosen } ?? accounts.active }
     private var client: AblagoClient? { account.map { AblagoClient(address: $0.address, key: $0.key) } }
     private let store = OutboxStore.shared()
     private var isFinished: Bool { !files.isEmpty && files.allSatisfy(\.isDone) }
@@ -64,6 +71,8 @@ private struct ShareView: View {
                     } footer: {
                         if files.count > 1 { Text("share.each") }
                     }
+                    if !isFinished { ForEach(files) { file in if let pdf = file.pdf { PasswordForm(pdf: pdf) } } }
+                    ForEach(files) { file in if file.isDone, let note = file.note { Text(verbatim: note).font(.subheadline) } }
                     if isFinished, files.contains(where: \.isKept) {
                         VStack(alignment: .leading, spacing: 6) {
                             Label("arrival.waiting", systemImage: "clock.fill").font(.headline)
@@ -71,6 +80,13 @@ private struct ShareView: View {
                         }
                     } else if isFinished {
                         Label("arrival.title", systemImage: "tray.and.arrow.down.fill").font(.headline)
+                    } else if accounts.all.count > 1 {
+                        Picker("share.library", selection: Binding(get: { account?.id ?? "" }, set: { chosen = $0 })) {
+                            ForEach(accounts.all) { Text(verbatim: title($0)).tag($0.id) }
+                        }
+                        // Once a letter is there, its file belongs to it.
+                        .disabled(isSending || files.contains { $0.isDone || $0.delivery.postId != nil })
+                        .accessibilityIdentifier("library")
                     } else if let address = account?.address.display {
                         Text("share.target \(address)").font(.subheadline)
                     }
@@ -83,7 +99,7 @@ private struct ShareView: View {
                         if isSending { ProgressView().tint(Theme.onAccent) } else { Text(isFinished ? "action.done" : "share.send") }
                     }
                     .buttonStyle(MainButtonStyle())
-                    .disabled(isSending)
+                    .disabled(isSending || files.contains { !$0.isDone && $0.pdf.map { !$0.password.isEmpty && !$0.isRight } ?? false })
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
@@ -100,18 +116,28 @@ private struct ShareView: View {
         .onDisappear { removeCopies() }
     }
 
+    /// Its name, or its address when another one has the same name.
+    private func title(_ account: Account) -> String {
+        guard let name = account.name, !accounts.all.contains(where: { $0.id != account.id && $0.name == name }) else { return account.address.display }
+        return name
+    }
+
     private func load() async {
         for provider in providers {
             guard let copy = await provider.temporaryCopy() else { continue }
             let delivery = Delivery(
                 name: copy.name, mime: copy.mime, subject: (copy.name as NSString).deletingPathExtension, channel: "Hochgeladen")
-            files.append(SharedFile(name: copy.name, mime: copy.mime, url: copy.url, delivery: delivery))
+            var file = SharedFile(name: copy.name, mime: copy.mime, url: copy.url, delivery: delivery)
+            if copy.mime == "application/pdf", let data = try? Data(contentsOf: copy.url, options: .mappedIfSafe) {
+                file.pdf = ProtectedPDF(data, name: copy.name)
+            }
+            files.append(file)
         }
         isLoading = false
     }
 
     private func send() {
-        guard let client else { return }
+        guard let client, let library = account?.id else { return }
         isSending = true
         problem = nil
         Task {
@@ -122,15 +148,20 @@ private struct ShareView: View {
                     let data = try Data(contentsOf: files[index].url, options: .mappedIfSafe)
                     guard data.count <= 100 * 1024 * 1024 else { throw AblagoError.tooLarge }
                     var delivery = files[index].delivery
+                    delivery.library = library
                     defer { files[index].delivery = delivery }
                     do {
                         // Once is enough: every further file would only wait for the same silence.
                         guard isReachable else { throw AblagoError.unreachable }
                         try await delivery.send(data, with: client)
+                        if let answer = files[index].pdf?.answer {
+                            files[index].note = passwordOutcome(await client.open(delivery, with: answer), answer)
+                        }
                     } catch let error as AblagoError where error.isTemporary {
                         guard let store else { throw error }
                         try store.keep(data, delivery)
                         files[index].isKept = true
+                        if files[index].pdf != nil { files[index].note = String(localized: "password.later") }
                         isReachable = false
                     }
                     files[index].isDone = true

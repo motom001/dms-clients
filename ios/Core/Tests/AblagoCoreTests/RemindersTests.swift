@@ -33,6 +33,18 @@ struct RemindersTests {
         #expect(plan == [Reminders.Reminder(id: "frist-a1", taskId: "a1", at: time(2027, 1, 12, 9))])
     }
 
+    @Test func everyLibraryHasItsOwn() {
+        let plan = Reminders.plan([task("a1", date: "2027-01-15")], in: "L2", now: time(2026, 12, 25), calendar: berlin)
+        #expect(plan.map(\.id) == [Reminders.id(of: "a1", in: "L2")])
+        #expect(Reminders.belongs(plan[0].id, to: "L2"))
+        #expect(!Reminders.belongs(plan[0].id, to: ""))
+        #expect(!Reminders.belongs(plan[0].id, to: "L"))
+        #expect(Reminders.belongs("frist-a1", to: ""))
+        #expect(!Reminders.belongs("something", to: ""))
+        let many = (1...9).map { task("a\($0)", date: "2027-01-15") }
+        #expect(Reminders.plan(many, most: 4, now: time(2026, 12, 25), calendar: berlin).count == 4)
+    }
+
     @Test func onTheDayWhenThreeDaysBeforeHavePassed() {
         let now = time(2027, 1, 14)
         #expect(Reminders.plan([task("a1", date: "2027-01-15")], now: now, calendar: berlin).map(\.at) == [time(2027, 1, 15, 9)])

@@ -22,6 +22,7 @@ final class Outbox {
     @ObservationIgnored var onArrival: (() -> Void)?
 
     private let client: AblagoClient
+    private let library: String
     /// nil with the sample data: then everything stays in memory.
     private let uploads: Uploads?
     private var files: [UUID: Data] = [:]
@@ -32,11 +33,12 @@ final class Outbox {
     private var retry: Task<Void, Never>?
     private let monitor = NWPathMonitor()
 
-    init(client: AblagoClient, uploads: Uploads?) {
+    init(client: AblagoClient, library: String, uploads: Uploads?) {
         self.client = client
+        self.library = library
         self.uploads = uploads
-        waiting = uploads?.store.all().map { Item(delivery: $0) } ?? []
-        uploads?.onOutcome = { [weak self] id, outcome in self?.ended(id, outcome) }
+        waiting = uploads?.store.all().filter { $0.library ?? "" == library }.map { Item(delivery: $0) } ?? []
+        uploads?.onOutcome[library] = { [weak self] id, outcome in self?.ended(id, outcome) }
         monitor.pathUpdateHandler = { [weak self] path in
             let isOnline = path.status == .satisfied
             Task { @MainActor in
@@ -57,6 +59,8 @@ final class Outbox {
     func deliver(_ file: Data, _ delivery: Delivery, waits: Bool = true, kept: () -> Void = {}) async throws -> Outcome {
         // The same letter again, because the app stopped right after keeping it? Then it already lies here.
         if !waiting.contains(where: { $0.id == delivery.id }) {
+            var delivery = delivery
+            delivery.library = library
             if let uploads { try uploads.store.keep(file, delivery) } else { files[delivery.id] = file }
             waiting.append(Item(delivery: delivery))
         }
@@ -95,7 +99,7 @@ final class Outbox {
         let ids = waiting.map(\.id)
         ids.forEach(forget)
         retry?.cancel()
-        uploads?.store.removeAll()
+        uploads?.onOutcome[library] = nil
         Task { [uploads] in for id in ids { await uploads?.cancel(id) } }
     }
 
@@ -120,7 +124,7 @@ final class Outbox {
     /// Letters the share extension has left here, and uploads that go on since the last time.
     private func lookAround() async {
         guard let uploads else { return }
-        for delivery in uploads.store.all() where !waiting.contains(where: { $0.id == delivery.id }) {
+        for delivery in uploads.store.all() where delivery.library ?? "" == library && !waiting.contains(where: { $0.id == delivery.id }) {
             waiting.append(Item(delivery: delivery))
         }
         // What starts while iOS is still answering is not in its answer.

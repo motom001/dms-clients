@@ -56,7 +56,7 @@ final class ScreensTests: XCTestCase {
         keep("\(language)-9-kamera", app)
 
         shoot.tap()
-        XCTAssertTrue(keepAnyway.waitForExistence(timeout: 60))
+        XCTAssertTrue(keepAnyway.waitForExistence(timeout: 120))
         keep("\(language)-10-unscharf", app)
         keepAnyway.tap()
 

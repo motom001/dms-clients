@@ -213,8 +213,8 @@ struct CameraScreen: View {
     @Environment(\.scenePhase) private var phase
     @State private var showsPages = false
     @State private var asksToDiscard = false
-    @State private var isComplete = false
     @State private var showsFoldTip = FoldTip.isDue
+    @State private var isComplete = false
 
     var body: some View {
         running
@@ -316,7 +316,7 @@ struct CameraScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
-                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil {
+                if showsFoldTip, model.pages.isEmpty, model.doubtful == nil, !model.needsLight {
                     foldTip.frame(maxHeight: .infinity, alignment: .top)
                 }
                 if model.doubtful == nil, !model.needsLight {

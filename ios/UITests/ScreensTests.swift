@@ -78,6 +78,12 @@ final class ScreensTests: XCTestCase {
         send.tap()
         XCTAssertTrue(app.staticTexts[german ? "Liegt in Neue Post" : "It is in New post"].waitForExistence(timeout: 90))
         keep("\(language)-12-angekommen", app)
+        // Straight on to the letter, with what Ablago has read in it.
+        let assignNow = app.buttons["assignNow"]
+        XCTAssertTrue(assignNow.exists)
+        assignNow.tap()
+        XCTAssertTrue(app.buttons["assign"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Lindgrün Versicherung AG"].firstMatch.waitForExistence(timeout: 30))
     }
 
     @MainActor private func launch(language: String, arguments: [String]) -> XCUIApplication {
@@ -288,6 +294,40 @@ final class ScreensTests: XCTestCase {
     }
 
     /// Later, a note, and the task goes to Tom: the list and the folder say where it is.
+    @MainActor func testAssignsNewPost() {
+        let app = launch(language: "de", arguments: ["-demo"])
+        let letter = app.staticTexts["Ahornstrom – Abschlag 2027"].firstMatch
+        XCTAssertTrue(letter.waitForExistence(timeout: 20))
+        letter.tap()
+        let assign = app.buttons["assign"].firstMatch
+        XCTAssertTrue(assign.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Das hat Ablago erkannt"].firstMatch.waitForExistence(timeout: 30))
+        keep("de-25-neue-post", app)
+        assign.tap()
+        // Ablago's suggestion is chosen already, with its reason.
+        let put = app.buttons["put"].firstMatch
+        XCTAssertTrue(put.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Ähnliche Post'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["justDone"].exists)
+        keep("de-26-zuordnen", app)
+        put.tap()
+        XCTAssertTrue(put.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Liegt jetzt in'")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(letter.waitForNonExistence(timeout: 30))
+
+        // In "To do" too, and done without a folder.
+        tab(app, 2).tap()
+        let other = app.staticTexts["Wohnbau Ahornfeld – Rauchmelder"].firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 30))
+        other.tap()
+        XCTAssertTrue(assign.waitForExistence(timeout: 30))
+        assign.tap()
+        let justDone = app.buttons["justDone"].firstMatch
+        XCTAssertTrue(justDone.waitForExistence(timeout: 10))
+        justDone.tap()
+        XCTAssertTrue(other.waitForNonExistence(timeout: 30))
+    }
+
     @MainActor func testHandsATaskOver() {
         let app = launch(language: "de", arguments: ["-demo"])
         XCTAssertTrue(app.staticTexts["Ahornstrom – Abschlag 2027"].waitForExistence(timeout: 20))

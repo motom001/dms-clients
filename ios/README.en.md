@@ -67,11 +67,20 @@ Office and private, or your library and the one of your parents: tap your pictur
 - When you share from other apps, you choose the library.
 - Each library has its own access, waiting letters and offline folders. **Disconnect** only removes the one you are in.
 
+## Assigning new post
+
+Tap a letter in **New post**, on Start or in **To do**. On top are its first page and **What Ablago recognised**: sender, date, amount and numbers.
+
+- **Assign** shows Ablago's suggestion with its reason first, then your favourites. Search above for any other folder. **Put in “…”** moves the documents into the folder, like **Assign** in the browser.
+- **Just done, no folder** for letters that belong nowhere. You can still find them with the search.
+- After photographing, **Assign** leads straight to the letter. You create new folders in the browser. Assigning needs a connection.
+
 ## Tasks and deadlines
 
 - **Done:** the task goes away at once, and for a few seconds you can tap **Undo** at the bottom. Only then does Ablago hear of it, or at once when you leave the app. With VoiceOver there is more time.
 - **Reminders:** when the app sees a deadline for the first time, it asks on the start page whether it should remind you before. Only after **Yes, remind me** does iOS ask about notifications; **No thanks** never asks again. You switch it on and off in the user menu (your picture in the top right corner) under **On this iPhone → Notifications**. There is also a number on the app icon there; it shows the state of the last time you opened the app.
 - The reminder comes three days before the deadline at 9 am, or on the day itself when that has passed. The iPhone plans the reminders itself, without push through Apple. Deadlines ticked off or moved go away the next time the app loads.
+- Tapping a reminder opens the folder with the task, also from another library.
 
 ## What the app may do in Ablago
 

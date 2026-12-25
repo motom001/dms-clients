@@ -17,6 +17,8 @@ public actor DemoTransport: Transport {
     private var notes: [String: [String]] = [:]
     private var favourites: Set<String> = ["waschmaschine", "versichertenkarte"]
     private var scanned: [(id: String, title: String, file: Data?, name: String)] = []
+    /// Post that was assigned or marked done: it leaves "New post".
+    private var sorted = Set<String>()
 
     public init(german: Bool) { self.german = german }
 
@@ -78,6 +80,14 @@ public actor DemoTransport: Transport {
             scanned[index].file = request.httpBody
             scanned[index].name = query["name"] ?? "Scan.pdf"
             return json([String: Any](), status: 201)
+        case ("GET", "post", 3) where path[2] == "erkennung": return json(recognition(path[1]))
+        case ("POST", "post", 3) where path[2] == "zuordnen":
+            guard post.contains(where: { $0["id"] as? String == path[1] }) else { return (Data(), 404) }
+            sorted.insert(path[1])
+            return json([String: Any]())
+        case ("PUT", "mappen", 2):
+            sorted.insert(path[1])
+            return json(folder(path[1], "post", "", ["stand": "Erledigt"]))
         case ("GET", "dokumente", 3): return path[2] == "fassung" ? (Self.pdf(lines(path[1])), 200) : document(path[1])
         case ("POST", "dokumente", 3):
             struct Question: Decodable { let passwort: String? }
@@ -167,7 +177,9 @@ public actor DemoTransport: Transport {
         ]
     }
 
-    private var post: [[String: Any]] {
+    private var post: [[String: Any]] { allPost.filter { !sorted.contains($0["id"] as? String ?? "") } }
+
+    private var allPost: [[String: Any]] {
         scanned.map { folder($0.id, "post", $0.title, ["stand": "Neu", "datum": inDays(0)]) } + [
             folder("strom", "post", t("Ahornstrom – Abschlag 2027", "Ahornstrom – instalments 2027"), [
                 "stand": "Neu", "von": "Ahornstrom GmbH", "datum": inDays(-1),
@@ -176,6 +188,38 @@ public actor DemoTransport: Transport {
                 "stand": "Neu", "von": "Wohnbau Ahornfeld", "datum": inDays(-2),
             ]),
         ]
+    }
+
+    /// What Ablago would have read in the sample letters; a fresh scan is still being read.
+    private func recognition(_ id: String) -> [String: Any] {
+        func target(_ folder: String, _ title: String, _ reason: String) -> [String: Any] {
+            ["mappeId": folder, "titel": title, "gruende": [reason]]
+        }
+        switch id {
+        case "strom":
+            return [
+                "dokumente": 1, "absender": [Any](), "eindeutig": NSNull(),
+                "angaben": ["datum": ["wert": inDays(-1)], "betrag": ["wert": ["betrag": 58.0, "waehrung": "EUR"]],
+                            "nummern": [["label": t("Kundennummer", "Customer number"), "wert": "100-4711"]]],
+                "ziele": [target("hausrat", t("Hausratversicherung", "Home contents insurance"), t("Ähnliche Post", "Similar post"))],
+            ]
+        case "rauchmelder":
+            return [
+                "dokumente": 1, "absender": [Any](), "eindeutig": NSNull(),
+                "angaben": ["datum": ["wert": inDays(-2)], "nummern": [Any]()],
+                "ziele": [target("waschmaschine", t("Waschmaschine Wavia WM 714", "Washing machine Wavia WM 714"), t("Wort im Brief", "Word in the letter"))],
+            ]
+        default:
+            return [
+                "dokumente": 1,
+                "absender": [["mappeId": "lindgruen", "titel": "Lindgrün Versicherung AG", "stark": true,
+                              "gruende": [t("Versicherungsnummer HR-3381-2207", "Policy number HR-3381-2207")]]],
+                "eindeutig": "lindgruen",
+                "angaben": ["datum": ["wert": inDays(0)], "betrag": ["wert": ["betrag": 104.9, "waehrung": "EUR"]],
+                            "nummern": [["label": t("Versicherungsnummer", "Policy number"), "wert": "HR-3381-2207"]]],
+                "ziele": [target("hausrat", t("Hausratversicherung", "Home contents insurance"), t("Versicherungsnummer HR-3381-2207", "Policy number HR-3381-2207"))],
+            ]
+        }
     }
 
     /// Still to be done by the person who looks around.
@@ -213,7 +257,7 @@ public actor DemoTransport: Transport {
         case "link": found = post
         default:
             let words = (query["suche"] ?? "").lowercased().split(separator: " ")
-            found = (folders + post).filter { folder in
+            found = (folders + allPost).filter { folder in
                 let text = "\(folder["titel"] ?? "") \(folder["werte"] ?? "")".lowercased()
                 return words.allSatisfy { text.contains($0) }
             }
@@ -252,7 +296,7 @@ public actor DemoTransport: Transport {
     }
 
     private func details(_ id: String) -> (Data, Int) {
-        guard let folder = (folders + post).first(where: { $0["id"] as? String == id }) else { return json([String: Any](), status: 404) }
+        guard let folder = (folders + allPost).first(where: { $0["id"] as? String == id }) else { return json([String: Any](), status: 404) }
         let references = Dictionary(uniqueKeysWithValues: folders.map { folder in
             (folder["id"] as? String ?? "", ["titel": folder["titel"] ?? "", "typId": folder["typId"] ?? ""])
         })

@@ -17,6 +17,8 @@ public struct Delivery: Codable, Sendable, Identifiable, Equatable {
     /// How it came in, one of Ablago's fixed values: `Scan` or `Hochgeladen`.
     public let channel: String
     public let created: Date
+    /// Which library it goes to (`Account.id`); nil in notes from before there could be several.
+    public var library: String?
     public private(set) var postId: String?
     /// Something was sent and no answer has come yet. The next try looks first what has arrived.
     private var unanswered: Bool?

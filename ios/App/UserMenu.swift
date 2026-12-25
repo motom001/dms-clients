@@ -25,15 +25,27 @@ struct UserMenu: View {
                     }
                     .accessibilityIdentifier("myAccount")
                 }
+                LibrariesSection { dismiss() }
                 Section {
                     NavigationLink { ThisIPhoneView() } label: { Label("settings.title", systemImage: "iphone") }
                         .accessibilityIdentifier("thisIPhone")
                     NavigationLink { DiscoverView() } label: { Label("discover.title", systemImage: "lightbulb") }
                         .accessibilityIdentifier("discover")
+                    if !session.isDemo {
+                        Button {
+                            dismiss()
+                            model.isAdding = true
+                        } label: {
+                            Label("libraries.add", systemImage: "link")
+                        }
+                        .accessibilityIdentifier("addLibrary")
+                    }
                 }
                 Section {
-                    Button(session.isDemo ? "settings.endDemo" : "settings.disconnect", role: .destructive) {
+                    Button(role: .destructive) {
                         if session.isDemo { model.disconnect() } else { asksToDisconnect = true }
+                    } label: {
+                        disconnect
                     }
                 }
             }
@@ -41,12 +53,17 @@ struct UserMenu: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("action.done") { dismiss() } } }
             .confirmationDialog("settings.disconnect.ask", isPresented: $asksToDisconnect, titleVisibility: .visible) {
-                Button("settings.disconnect", role: .destructive) { model.disconnect() }
+                Button(role: .destructive) { model.disconnect() } label: { disconnect }
                 Button("action.cancel", role: .cancel) {}
             } message: {
                 Text("settings.disconnect.text")
             }
         }
+    }
+
+    private var disconnect: Text {
+        if session.isDemo { return Text("settings.endDemo") }
+        return model.sessions.count > 1 ? Text("libraries.disconnect \(model.title(of: session))") : Text("settings.disconnect")
     }
 }
 

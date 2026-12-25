@@ -35,14 +35,15 @@ final class ScanDesk {
     private let folder: URL
     private var work: Task<Void, Never>?
 
-    init(isDemo: Bool) {
-        if isDemo {
+    /// `library`: nil for the demo, which keeps nothing.
+    init(library: String?) {
+        guard let library else {
             folder = URL.temporaryDirectory.appending(path: "Scans", directoryHint: .isDirectory)
             try? FileManager.default.removeItem(at: folder)
-        } else {
-            folder = URL.applicationSupportDirectory.appending(path: "Scans", directoryHint: .isDirectory)
-            restore()
+            return
         }
+        folder = URL.applicationSupportDirectory.appending(path: Session.key("Scans", library), directoryHint: .isDirectory)
+        restore()
     }
 
     var unfinished: [Scan] { scans.filter { !$0.isFinished } }

@@ -130,6 +130,7 @@ struct FavouritesView: View {
 
     var body: some View {
         List {
+            LibraryName()
             ProblemSection()
             Section { ForEach(session.favourites) { FolderRow(folder: $0) } } footer: {
                 if session.isOffline { Text("offline.others") }

@@ -9,6 +9,7 @@ struct TasksView: View {
     var body: some View {
         let dated = session.tasks.filter { $0.date != nil }, undated = session.tasks.filter { $0.date == nil }
         List {
+            LibraryName()
             ProblemSection()
             if !dated.isEmpty {
                 Section {
@@ -67,6 +68,7 @@ struct TaskRow: View {
                 }
             }
         }
+        .marked(session.marked.contains(task.id))
     }
 }
 

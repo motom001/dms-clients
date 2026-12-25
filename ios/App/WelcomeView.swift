@@ -71,11 +71,15 @@ struct WelcomeView: View {
 
     @ViewBuilder private var addressStep: some View {
         VStack(spacing: 8) {
-            Text("welcome.title").font(.largeTitle.bold()).multilineTextAlignment(.center)
-            Text("welcome.text").foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(model.isAdding ? "libraries.add" : "welcome.title").font(.largeTitle.bold()).multilineTextAlignment(.center)
+            Text(model.isAdding ? "libraries.add.text" : "welcome.text").foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         if showsAddress { addressWay } else { scanWay }
-        Button("welcome.demo") { model.startDemo() }.font(.subheadline).accessibilityIdentifier("demo")
+        if model.isAdding {
+            Button("action.cancel") { model.isAdding = false }.disabled(isBusy).accessibilityIdentifier("cancelAdding")
+        } else {
+            Button("welcome.demo") { model.startDemo() }.font(.subheadline).accessibilityIdentifier("demo")
+        }
     }
 
     /// The quick way: nobody has to know an address.
@@ -247,7 +251,7 @@ struct WelcomeView: View {
             problem = String(localized: "error.keyTooWeak")
             return
         }
-        try model.connect(Account(address: address, key: key))
+        try await model.connect(address, key: key)
     }
 
     private func waitForPermission() async {
@@ -258,7 +262,7 @@ struct WelcomeView: View {
                 switch try await attempt.client.collectKey(attempt.pairing) {
                 case .waiting: problem = nil
                 case .allowed(let key):
-                    try model.connect(Account(address: attempt.client.address, key: key))
+                    try await model.connect(attempt.client.address, key: key)
                     return
                 case .declined: return back(String(localized: "code.declined"))
                 case .expired: return back(String(localized: "code.expired"))

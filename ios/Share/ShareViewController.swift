@@ -44,7 +44,10 @@ private struct ShareView: View {
     @State private var isSending = false
     @State private var problem: String?
 
-    private let account = AccountStore.load()
+    private let accounts = AccountStore.load()
+    /// The library the person chose; the open one of the app until then.
+    @State private var chosen: String?
+    private var account: Account? { accounts.all.first { $0.id == chosen } ?? accounts.active }
     private var client: AblagoClient? { account.map { AblagoClient(address: $0.address, key: $0.key) } }
     private let store = OutboxStore.shared()
     private var isFinished: Bool { !files.isEmpty && files.allSatisfy(\.isDone) }
@@ -77,6 +80,13 @@ private struct ShareView: View {
                         }
                     } else if isFinished {
                         Label("arrival.title", systemImage: "tray.and.arrow.down.fill").font(.headline)
+                    } else if accounts.all.count > 1 {
+                        Picker("share.library", selection: Binding(get: { account?.id ?? "" }, set: { chosen = $0 })) {
+                            ForEach(accounts.all) { Text(verbatim: title($0)).tag($0.id) }
+                        }
+                        // Once a letter is there, its file belongs to it.
+                        .disabled(isSending || files.contains { $0.isDone || $0.delivery.postId != nil })
+                        .accessibilityIdentifier("library")
                     } else if let address = account?.address.display {
                         Text("share.target \(address)").font(.subheadline)
                     }
@@ -106,6 +116,12 @@ private struct ShareView: View {
         .onDisappear { removeCopies() }
     }
 
+    /// Its name, or its address when another one has the same name.
+    private func title(_ account: Account) -> String {
+        guard let name = account.name, !accounts.all.contains(where: { $0.id != account.id && $0.name == name }) else { return account.address.display }
+        return name
+    }
+
     private func load() async {
         for provider in providers {
             guard let copy = await provider.temporaryCopy() else { continue }
@@ -121,7 +137,7 @@ private struct ShareView: View {
     }
 
     private func send() {
-        guard let client else { return }
+        guard let client, let library = account?.id else { return }
         isSending = true
         problem = nil
         Task {
@@ -132,6 +148,7 @@ private struct ShareView: View {
                     let data = try Data(contentsOf: files[index].url, options: .mappedIfSafe)
                     guard data.count <= 100 * 1024 * 1024 else { throw AblagoError.tooLarge }
                     var delivery = files[index].delivery
+                    delivery.library = library
                     defer { files[index].delivery = delivery }
                     do {
                         // Once is enough: every further file would only wait for the same silence.

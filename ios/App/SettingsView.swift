@@ -75,7 +75,7 @@ private struct OutsideSection: View {
         let isChosen = session.reminders.showsTitles == titles
         return Button {
             session.reminders.showsTitles = titles
-            Task { await session.reminders.plan(session.tasks) }
+            Task { await session.reminders.replan() }
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -94,6 +94,7 @@ private struct OutsideSection: View {
 }
 
 private struct NotificationsView: View {
+    @Environment(AppModel.self) private var model
     @Environment(Session.self) private var session
     @Environment(\.openURL) private var openURL
 
@@ -103,7 +104,7 @@ private struct NotificationsView: View {
             Section {
                 Toggle(isOn: Binding(
                     get: { reminders.isOn },
-                    set: { on in if on { Task { await reminders.agree(session.tasks) } } else { reminders.decline() } }
+                    set: { on in if on { Task { await reminders.agree() } } else { reminders.decline() } }
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("settings.reminders")
@@ -113,7 +114,7 @@ private struct NotificationsView: View {
                 .accessibilityIdentifier("reminders")
                 Toggle(isOn: Binding(
                     get: { reminders.isCounting },
-                    set: { on in Task { await reminders.count(on, session.waitingCount) } }
+                    set: { on in Task { await reminders.count(on) } }
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("notifications.badge")
@@ -127,6 +128,18 @@ private struct NotificationsView: View {
                 if !reminders.isDenied { Text("notifications.local") }
             }
             .disabled(reminders.isDenied)
+            if model.sessions.count > 1 {
+                Section("notifications.several") {
+                    Toggle(isOn: Binding(get: { reminders.remindsOfOthers }, set: { on in Task { await reminders.remindOfOthers(on) } })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("notifications.others")
+                            Text("notifications.others.text").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("others")
+                }
+                .disabled(reminders.isDenied)
+            }
             if reminders.isDenied {
                 Section {
                     Text("settings.reminders.denied")
@@ -139,6 +152,6 @@ private struct NotificationsView: View {
         .navigationTitle("notifications.title")
         .navigationBarTitleDisplayMode(.inline)
         // Whether iOS still allows it, after a visit to its settings.
-        .task { await reminders.plan(session.tasks) }
+        .task { await reminders.replan() }
     }
 }

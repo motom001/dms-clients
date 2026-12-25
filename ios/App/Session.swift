@@ -5,6 +5,8 @@ import SwiftUI
 @Observable
 final class Session {
     let client: AblagoClient
+    /// `Account.id`; empty for the demo.
+    let library: String
     let isDemo: Bool
     let outbox: Outbox
     let desk: ScanDesk
@@ -39,15 +41,65 @@ final class Session {
     private(set) var completed: Set<String> = []
     @ObservationIgnored private var waiting: [String: (task: AblagoTask, timer: Task<Void, Never>)] = [:]
 
+    /// What came in here while another library was open.
+    private(set) var news: News
+    /// The same after opening this library: the lists mark it, until the person leaves for another one.
+    private(set) var marked: Set<String> = []
+    @ObservationIgnored private var isOpen = false
+    /// Disconnected: an answer that comes late must not leave anything behind.
+    @ObservationIgnored private var isForgotten = false
+    /// What the library was called the last time.
+    @ObservationIgnored private var knownName: String?
+
+    convenience init(account: Account, reminders: DeadlineReminders) {
+        self.init(client: AblagoClient(address: account.address, key: account.key), account: account, reminders: reminders)
+        reminders.names[library] = name
+    }
+
     /// `account`: nil for the demo.
-    init(client: AblagoClient, account: Account?) {
+    init(client: AblagoClient, account: Account?, reminders: DeadlineReminders) {
         self.client = client
+        self.reminders = reminders
+        library = account?.id ?? ""
         isDemo = account == nil
+        knownName = account?.name
+        news = News(seen: isDemo ? nil : UserDefaults.standard.stringArray(forKey: Self.key("seen", library)).map(Set.init))
         offline = Offline(account: account)
-        outbox = Outbox(client: client, uploads: isDemo ? nil : .shared)
-        desk = ScanDesk(isDemo: isDemo)
-        reminders = DeadlineReminders(isDemo: isDemo)
+        outbox = Outbox(client: client, library: library, uploads: isDemo ? nil : .shared)
+        desk = ScanDesk(library: isDemo ? nil : library)
         outbox.onArrival = { [weak self] in Task { await self?.load() } }
+    }
+
+    /// The name of a setting or folder that each library has for itself.
+    static func key(_ name: String, _ library: String) -> String { library.isEmpty ? name : "\(name)-\(library)" }
+
+    /// What the library is called; its address when Ablago has not said it yet.
+    var name: String { profile?.library.nilIfEmpty ?? knownName ?? client.address.display }
+
+    func enter() {
+        isOpen = true
+        marked = news.open()
+        keepSeen()
+    }
+
+    func leave() {
+        isOpen = false
+        marked = []
+    }
+
+    private func look() {
+        news.update(Set(newPost.map(\.id) + tasks.map(\.id)), isOpen: isOpen)
+        keepSeen()
+    }
+
+    private func keepSeen() {
+        if !isDemo, let seen = news.seen { UserDefaults.standard.set(Array(seen), forKey: Self.key("seen", library)) }
+    }
+
+    /// The iPhone no longer belongs to this library.
+    func forgetOnThisIPhone() {
+        isForgotten = true
+        for name in ["seen", Self.recentKey] { UserDefaults.standard.removeObject(forKey: Self.key(name, library)) }
     }
 
     var isDisconnected: Bool { problem as? AblagoError == .disconnected }
@@ -98,13 +150,16 @@ final class Session {
             }
             // Not worth an error of its own: the person's own list is there.
             if let others = try? await client.tasksWithOthers() { tasksWithOthers = others }
+            guard !isForgotten else { return }
             problem = nil
             hasLoaded = true
             offline.isUnlocked = false
             offline.update(transport: client.transport)
-            await reminders.plan(self.tasks)
-            await reminders.count(waitingCount)
+            look()
+            await reminders.plan(self.tasks, of: library)
+            await reminders.count(waitingCount, of: library)
             await loadProfile()
+            remember(user.user.id)
         } catch is CancellationError {
         } catch {
             problem = error
@@ -112,6 +167,16 @@ final class Session {
             if isDisconnected { offline.forget() }
             if isOffline, !hasLoaded { await loadOffline() }
         }
+    }
+
+    /// So that the app can name the library and recognise the person before Ablago has answered.
+    private func remember(_ user: String) {
+        guard !isDemo else { return }
+        let before = AccountStore.load()
+        var accounts = before
+        accounts.note(user: user, name: profile?.library, of: library)
+        if accounts != before { try? AccountStore.save(accounts) }
+        reminders.names[library] = name
     }
 
     /// New post and things to do, for the number on the icon of the app.
@@ -204,7 +269,7 @@ final class Session {
         if undoable?.id == id { undoable = nil }
         do {
             try await client.complete(task: id)
-            reminders.forget(id)
+            reminders.forget(id, of: library)
         } catch {
             // It stays to do, and the list says why.
             completed.remove(id)
@@ -222,7 +287,7 @@ final class Session {
     func handOver(_ task: AblagoTask, to recipient: Recipient) async throws {
         try await client.handOver(task: task.id, to: recipient)
         tasks.removeAll { $0.id == task.id }
-        reminders.forget(task.id)
+        reminders.forget(task.id, of: library)
         say(String(localized: "handOver.done \(recipient.name)"))
         if let others = try? await client.tasksWithOthers() { tasksWithOthers = others }
     }
@@ -253,16 +318,15 @@ final class Session {
 
     /// Only the ids are kept on the iPhone, never a title.
     private static let recentKey = "recent"
-    static func forgetRecent() { UserDefaults.standard.removeObject(forKey: recentKey) }
 
     private(set) var recent: [FolderLink] = []
     @ObservationIgnored private var titles: [String: String] = [:]
-    @ObservationIgnored private lazy var recentIds: [String] = isDemo ? [] : UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
+    @ObservationIgnored private lazy var recentIds: [String] = isDemo ? [] : UserDefaults.standard.stringArray(forKey: Self.key(Self.recentKey, library)) ?? []
 
     func lookedAt(_ folder: Folder) {
         titles[folder.id] = folder.title
         recentIds = Array(([folder.id] + recentIds.filter { $0 != folder.id }).prefix(6))
-        if !isDemo { UserDefaults.standard.set(recentIds, forKey: Self.recentKey) }
+        if !isDemo { UserDefaults.standard.set(recentIds, forKey: Self.key(Self.recentKey, library)) }
         showRecent()
     }
 

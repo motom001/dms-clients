@@ -28,8 +28,8 @@ struct SetupView: View {
         .onAppear { doneIfNothingLeft() }
     }
 
-    /// Without a code on the iPhone there is nothing to lock with.
-    private var asksForLock: Bool { !hasLock && model.lock.isPossible }
+    /// Without a code on the iPhone there is nothing to lock with. With a further library it is already decided.
+    private var asksForLock: Bool { !hasLock && model.sessions.count < 2 && model.lock.isPossible }
 
     @ViewBuilder private var lock: some View {
         Text("setup.lock.text").multilineTextAlignment(.center)

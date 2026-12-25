@@ -57,6 +57,15 @@ Mit **Favoriten offline dabei** (beim Einrichten, unter **Favoriten** oder in de
 - Unter **Auf diesem iPhone → Offline dabei** steht, was auf dem iPhone liegt, wie groß es ist und von wann. Dort löschst du es auch.
 - Meldest du das iPhone in Ablago ab, löscht die App die Mappen, sobald sie wieder Verbindung hat. Bis dahin schützt sie der Gerätecode.
 
+## Mehrere Ablagen
+
+Büro und Privat, oder deine Ablage und die deiner Eltern: Tipp auf dein Bild und dann auf **Weitere Ablage verbinden**. Du arbeitest immer in genau einer, ihr Name steht unter dem Titel. Dort wechselst du auch.
+
+- Neues in einer anderen Ablage zeigt eine Zahl an deinem Bild, Stand vom letzten Öffnen der App. Nach dem Wechsel ist es markiert.
+- An Fristen erinnert das iPhone aus allen Ablagen. **Auf diesem iPhone → Mitteilungen → Auch aus der anderen Ablage melden** schaltet das ab.
+- Beim Teilen aus anderen Apps wählst du die Ablage.
+- Jede Ablage hat eigene Zugangsdaten, wartende Briefe und Offline-Mappen. **Trennen** entfernt nur die, in der du gerade bist.
+
 ## Aufgaben und Fristen
 
 - **Erledigt:** Die Aufgabe verschwindet sofort, und ein paar Sekunden lang kannst du unten **Rückgängig** tippen. Erst danach erfährt Ablago davon, oder sofort, wenn du die App verlässt. Mit VoiceOver bleibt mehr Zeit.

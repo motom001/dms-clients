@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The four places at the bottom, as in the click draft: Start, Search, To do, Favourites.
 struct MainView: View {
+    @Environment(AppModel.self) private var model
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var phase
 
@@ -14,7 +15,11 @@ struct MainView: View {
             Place { _ in TasksView() }.tabItem { Label("tab.tasks", systemImage: "checklist") }.badge(session.tasks.count).tag(MainTab.tasks)
             Place { _ in FavouritesView() }.tabItem { Label("tab.favourites", systemImage: "star") }.tag(MainTab.favourites)
         }
-        .task(id: phase == .active) { if phase == .active { await session.refresh() } }
+        .task(id: phase == .active) {
+            guard phase == .active else { return }
+            await session.refresh()
+            await model.refreshOthers()
+        }
         .onChange(of: phase) { _, phase in if phase == .background { Task { await session.finishAll() } } }
         // Once, not in each of the four places that show the bar.
         .onChange(of: session.undoable) { _, task in
@@ -126,7 +131,7 @@ struct ProblemSection: View {
             Section {
                 ProblemText(errorText(problem))
                 if session.isDisconnected {
-                    Button("start.reconnect") { model.disconnect() }
+                    Button("start.reconnect") { model.isAdding = true }
                 } else {
                     Button("action.retry") { Task { await session.refresh() } }
                 }

@@ -2,6 +2,17 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.14.0
+
+Büro und Privat, oder deine Ablage und die deiner Eltern, in einer App.
+
+- **Weitere Ablage verbinden** steht im Menü hinter deinem Bild. Du arbeitest immer in genau einer Ablage; ihr Name steht oben auf Start, Zu erledigen und Favoriten.
+- **Nichts verpassen:** Kommt in einer anderen Ablage etwas Neues, steht eine Zahl an deinem Bild und im Menü bei der Ablage. Nach dem Wechsel ist der Eintrag markiert.
+- **Mitteilungen** erinnern auch an Fristen aus der anderen Ablage. Unter **Auf diesem iPhone → Mitteilungen** schaltest du das ab.
+- **Teilen** aus anderen Apps fragt, in welche Ablage es soll.
+- Wartende Briefe, Offline-Mappen und Zugang hat jede Ablage für sich. Trennst du eine, bleiben die anderen.
+- Ist das iPhone in Ablago nicht mehr verbunden, führt **Neu verbinden** direkt zum QR-Code. Briefe, die noch warten, gehen danach raus.
+
 ## 0.13.0
 
 - **PDF mit Passwort:** Teilst du ein geschütztes PDF, zum Beispiel deine Gehaltsabrechnung, oder wählst es in der App aus, fragt die App gleich nach dem Passwort und zeigt, ob es stimmt. Auf Wunsch merkt Ablago es sich für weitere Dokumente; dann lässt du das Feld beim nächsten Mal leer.

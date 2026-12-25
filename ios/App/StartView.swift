@@ -23,6 +23,7 @@ struct StartView: View {
 
     var body: some View {
         List {
+            LibraryName()
             if session.isDemo { Section { Label("start.demo", systemImage: "theatermasks").font(.subheadline) } }
             Section {
                 SearchButton { scansCode = true }
@@ -73,9 +74,7 @@ struct StartView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("start.file", systemImage: "doc.badge.plus") { chooseFile() }
-                Button { showsSettings = true } label: { Avatar(size: 32) }
-                    .accessibilityLabel(Text("menu.title"))
-                    .accessibilityIdentifier("userMenu")
+                MenuButton { showsSettings = true }
             }
         }
         .sheet(isPresented: $showsSettings) { UserMenu() }
@@ -280,6 +279,7 @@ struct NewPostRow: View {
     var body: some View {
         let day = folder.values["datum"]?.string.map { session.day($0) }
         FolderRow(folder: folder, detail: [folder.values["von"]?.string, day].compactMap { $0?.nilIfEmpty }.joined(separator: " · ").nilIfEmpty)
+            .marked(session.marked.contains(folder.id))
     }
 }
 

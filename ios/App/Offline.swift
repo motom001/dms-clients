@@ -4,8 +4,8 @@ import SwiftUI
 /// "Favourites available offline": the switch, and what lies on this iPhone because of it.
 @Observable
 final class Offline {
-    static let key = "offline"
-
+    /// The switch of this library in the settings of the app.
+    private let setting: String
     private let address: ServerAddress
     private let key: String?
     private let isDemo: Bool
@@ -25,10 +25,12 @@ final class Offline {
         isDemo = account == nil
         address = account?.address ?? DemoTransport.address
         key = account?.key
+        let library = account?.id ?? ""
+        setting = Session.key("offline", library)
         let base = isDemo ? URL.temporaryDirectory : URL.applicationSupportDirectory
-        store = OfflineStore(folder: base.appending(path: "Offline", directoryHint: .isDirectory))
+        store = OfflineStore(folder: base.appending(path: Session.key("Offline", library), directoryHint: .isDirectory))
         client = AblagoClient(address: address, key: nil, transport: store)
-        isOn = account != nil && UserDefaults.standard.bool(forKey: Self.key)
+        isOn = account != nil && UserDefaults.standard.bool(forKey: setting)
     }
 
     /// There is something to show without a connection.
@@ -42,7 +44,7 @@ final class Offline {
 
     func turn(_ on: Bool, transport: any Transport) {
         isOn = on
-        if !isDemo { UserDefaults.standard.set(on, forKey: Self.key) }
+        if !isDemo { UserDefaults.standard.set(on, forKey: setting) }
         if on { update(transport: transport, force: true) } else { removeAll() }
     }
 
@@ -77,7 +79,7 @@ final class Offline {
     /// Everything, the switch as well: the iPhone no longer belongs to this Ablago.
     func forget() {
         isOn = false
-        if !isDemo { UserDefaults.standard.removeObject(forKey: Self.key) }
+        if !isDemo { UserDefaults.standard.removeObject(forKey: setting) }
         removeAll()
     }
 

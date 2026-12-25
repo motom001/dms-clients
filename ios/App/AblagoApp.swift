@@ -16,17 +16,26 @@ struct AblagoApp: App {
                 #endif
                 // The QR code under "My devices" in Ablago. Only fills in the address; connecting stays a tap of the person.
                 .onOpenURL { url in
-                    if let link = ConnectLink(url) { model.link = link }
+                    guard let link = ConnectLink(url) else { return }
+                    model.link = link
+                    if model.session != nil { model.isAdding = true }
                 }
         }
         .backgroundTask(.urlSession(Uploads.identifier)) { await Uploads.shared.deliverEvents() }
     }
 }
 
-/// Which Ablago the app is connected to, if any.
+/// Which libraries the app is connected to, if any, and which one is open.
 @Observable
 final class AppModel {
+    /// All of them, in the order they were connected. They live side by side, so that letters of each go out and the
+    /// others can say that something new has come.
+    private(set) var sessions: [Session] = []
+    /// The one that is open.
     private(set) var session: Session?
+    /// The person connects a further library, or the same one again.
+    var isAdding = false
+    @ObservationIgnored private var reminders = DeadlineReminders(isDemo: false)
     /// iOS has started the app in the background while the iPhone is locked: the key cannot be read before it is unlocked.
     private(set) var waitsForUnlock = false
     var link: ConnectLink?
@@ -49,21 +58,22 @@ final class AppModel {
             AccountStore.delete()
             Uploads.shared.store.removeAll()
             lock.isEnabled = true
-            Session.forgetRecent()
-            for key in [Offline.key, DeadlineReminders.key, DeadlineReminders.titlesKey, DeadlineReminders.badgeKey, FoldTip.key, StartView.tipKey, TourView.key, CameraModel.byItselfKey] { UserDefaults.standard.removeObject(forKey: key) }
+            for key in [DeadlineReminders.key, DeadlineReminders.othersKey, DeadlineReminders.titlesKey, DeadlineReminders.badgeKey, FoldTip.key, StartView.tipKey, TourView.key, CameraModel.byItselfKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         // Already connected: "-connect http://localhost:18099", the pretended Ablago of scripts/walk.sh. Without the lock,
         // because nobody is there to answer when the simulator asks for the code.
         if let address = UserDefaults.standard.string(forKey: "connect").flatMap({ try? ServerAddress($0) }) {
             UserDefaults.standard.set(true, forKey: "installed")
-            try? AccountStore.save(Account(address: address, key: "dms_test"))
+            var accounts = AccountStore.load()
+            accounts.connect(address, key: "dms_test", user: nil)
+            try? AccountStore.save(accounts)
             lock.isEnabled = false
         }
         #endif
         open()
     }
 
-    /// Finds the account in the keychain, at the start or once the iPhone is unlocked.
+    /// Finds the libraries in the keychain, at the start or once the iPhone is unlocked.
     func open() {
         guard session == nil else { return }
         waitsForUnlock = AccountStore.isLocked
@@ -74,16 +84,58 @@ final class AppModel {
             AccountStore.delete()
             defaults.set(true, forKey: "installed")
         }
-        if let account = AccountStore.load() {
-            session = Session(client: AblagoClient(address: account.address, key: account.key), account: account)
-            lock.lockIfWanted()
-        }
+        let accounts = AccountStore.load()
+        guard let active = accounts.active else { return }
+        sessions = accounts.all.map { Session(account: $0, reminders: reminders) }
+        enter(active.id)
+        lock.lockIfWanted()
     }
 
-    func connect(_ account: Account) throws {
-        try AccountStore.save(account)
-        session = Session(client: AblagoClient(address: account.address, key: account.key), account: account)
+    func connect(_ address: ServerAddress, key: String) async throws {
+        if session?.isDemo == true { disconnect() }
+        // Whether it is a library the app already knows. The first one cannot be.
+        let user = sessions.isEmpty ? nil : try? await AblagoClient(address: address, key: key).me().user.id
+        var accounts = AccountStore.load()
+        let account = accounts.connect(address, key: key, user: user)
+        try AccountStore.save(accounts)
+        let new = Session(account: account, reminders: reminders)
+        if let index = sessions.firstIndex(where: { $0.library == account.id }) { sessions[index] = new } else { sessions.append(new) }
+        enter(account.id)
+        isAdding = false
         isSettingUp = true
+    }
+
+    /// Opens another library.
+    func change(to session: Session) {
+        var accounts = AccountStore.load()
+        accounts.activate(session.library)
+        // At worst the app opens the other one the next time. An empty list means the keychain did not answer.
+        if !accounts.all.isEmpty { try? AccountStore.save(accounts) }
+        enter(session.library)
+        Task { await reminders.replan() }
+    }
+
+    private func enter(_ library: String) {
+        if let old = session, old.library != library {
+            old.leave()
+            Task { await old.finishAll() }
+        }
+        reminders.active = library
+        session = sessions.first { $0.library == library }
+        session?.enter()
+    }
+
+    /// Letters that wait in the other libraries, and what has come there.
+    func refreshOthers() async {
+        for other in sessions where other !== session { await other.refresh() }
+    }
+
+    /// The number at the own picture.
+    var newsElsewhere: Int { sessions.reduce(0) { $0 + ($1 === session ? 0 : $1.news.new.count) } }
+
+    /// Its name, or its address when another one has the same name.
+    func title(of session: Session) -> String {
+        sessions.contains { $0 !== session && $0.name == session.name } ? session.client.address.display : session.name
     }
 
     func startDemo() {
@@ -96,22 +148,30 @@ final class AppModel {
             transport = line
         }
         #endif
-        session = Session(client: AblagoClient(address: DemoTransport.address, key: nil, transport: transport), account: nil)
+        let demo = Session(client: AblagoClient(address: DemoTransport.address, key: nil, transport: transport), account: nil, reminders: DeadlineReminders(isDemo: true))
+        sessions = [demo]
+        session = demo
+        demo.enter()
     }
 
-    /// Forgets everything on this iPhone: key, address and letters that were still waiting.
+    /// Forgets everything of the open library on this iPhone: key, address and letters that were still waiting. Others stay.
     func disconnect() {
-        if session?.isDemo == false {
-            AccountStore.delete()
-            session?.outbox.removeAll()
-            session?.reminders.removeAll()
-            Session.forgetRecent()
-            session?.offline.forget()
+        guard let old = session else { return }
+        if !old.isDemo {
+            var accounts = AccountStore.load()
+            accounts.remove(old.library)
+            // The key must go, even if that costs the others.
+            do { try AccountStore.save(accounts) } catch { AccountStore.delete() }
+            old.outbox.removeAll()
+            old.forgetOnThisIPhone()
+            old.offline.forget()
+            reminders.forget(library: old.library)
         }
-        session?.desk.removeAll()
+        old.desk.removeAll()
+        sessions.removeAll { $0 === old }
         session = nil
         isSettingUp = false
-        lock.unlockWithoutAsking()
+        if let next = sessions.first { change(to: next) } else { lock.unlockWithoutAsking() }
     }
 }
 
@@ -141,6 +201,8 @@ struct RootView: View {
         Group {
             if model.session != nil, model.isSettingUp {
                 SetupView()
+            } else if model.isAdding, model.session != nil {
+                WelcomeView()
             } else if let session = model.session {
                 MainView().environment(session).id(ObjectIdentifier(session))
             } else if model.waitsForUnlock {
@@ -152,7 +214,7 @@ struct RootView: View {
         .onChange(of: phase, initial: true) { _, phase in
             if phase == .background {
                 model.lock.wentToBackground()
-                model.session?.offline.isUnlocked = false
+                model.sessions.forEach { $0.offline.isUnlocked = false }
                 #if DEBUG
                 Task { await model.breakingLine?.tear() }
                 #endif

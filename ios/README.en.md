@@ -57,6 +57,15 @@ With **Favourites available offline** (during setup, under **Favourites** or in 
 - **On this iPhone → Available offline** shows what is on the iPhone, how big it is and from when. You also delete it there.
 - If you disconnect the iPhone in Ablago, the app deletes the folders as soon as it has a connection again. Until then the device passcode protects them.
 
+## Several libraries
+
+Office and private, or your library and the one of your parents: tap your picture and then **Connect another library**. You always work in exactly one, and its name stands under the title. You switch in the same place.
+
+- Something new in another library shows as a number at your picture, as of the last time you opened the app. After switching it is marked.
+- The iPhone reminds you of deadlines in all libraries. **On this iPhone → Notifications → Also from the other library** switches that off.
+- When you share from other apps, you choose the library.
+- Each library has its own access, waiting letters and offline folders. **Disconnect** only removes the one you are in.
+
 ## Tasks and deadlines
 
 - **Done:** the task goes away at once, and for a few seconds you can tap **Undo** at the bottom. Only then does Ablago hear of it, or at once when you leave the app. With VoiceOver there is more time.

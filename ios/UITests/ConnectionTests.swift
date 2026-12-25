@@ -65,6 +65,61 @@ final class ConnectionTests: XCTestCase {
         try await allow(app)
     }
 
+    /// Two libraries in one app: connect the second, notice that something came in it, and switch.
+    @MainActor func testWorksInTwoLibraries() async throws {
+        guard (try? await tell("up")) != nil else { throw XCTSkip("scripts/pretend-ablago.py is not running") }
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .camera)
+        app.launchArguments = [
+            "-fresh", "-connect", server.absoluteString, "-sample-code",
+            "ablago://verbinden?adresse=http%3A%2F%2Flocalhost%3A18099%2Fmama&einladung=once", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
+        ]
+        app.launch()
+        let menu = app.buttons["userMenu"].firstMatch, name = app.staticTexts["libraryName"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertFalse(name.exists)
+        menu.tap()
+        let add = app.buttons["addLibrary"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20), app.debugDescription)
+        add.tap()
+        let scan = app.buttons["scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 20), app.debugDescription)
+        keep("de-40-weitere-ablage", app)
+        scan.tap()
+        XCTAssertTrue(app.staticTexts["comparison"].waitForExistence(timeout: 60), app.debugDescription)
+        try await allow(app)
+        try await expect("Mama", name, app)
+
+        // Back to the first one. Meanwhile somebody files a letter in the other.
+        menu.tap()
+        let home = app.buttons["library-Zuhause"].firstMatch, mama = app.buttons["library-Mama"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(mama.isSelected)
+        home.tap()
+        try await expect("Zuhause", name, app)
+        _ = try await tell("letter")
+        XCUIDevice.shared.press(.home)
+        for _ in 0..<30 where app.state == .runningForeground { try await Task.sleep(for: .seconds(1)) }
+        app.activate()
+        let hasNews = expectation(for: NSPredicate(format: "value CONTAINS '1'"), evaluatedWith: menu)
+        await fulfillment(of: [hasNews], timeout: 60)
+        keep("de-41-zahl-am-bild", app)
+        menu.tap()
+        XCTAssertTrue(mama.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["1 neue Post"].firstMatch.exists, app.debugDescription)
+        keep("de-42-ablage-wechseln", app)
+        mama.tap()
+        try await expect("Mama", name, app)
+        XCTAssertTrue(text(app, "Darum stand die Zahl an deinem Bild").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Pflegekasse Beispiel"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        keep("de-43-gewechselt", app)
+    }
+
+    @MainActor private func expect(_ library: String, _ name: XCUIElement, _ app: XCUIApplication) async throws {
+        let isOpen = expectation(for: NSPredicate(format: "exists == true AND label == %@", library), evaluatedWith: name)
+        await fulfillment(of: [isOpen], timeout: 60)
+    }
+
     @MainActor private func scan(_ code: String) async throws -> XCUIApplication {
         guard (try? await tell("up")) != nil else { throw XCTSkip("scripts/pretend-ablago.py is not running") }
         let app = XCUIApplication()

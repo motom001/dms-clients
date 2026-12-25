@@ -35,6 +35,12 @@ final class AppModel {
     let lock = AppLock()
 
     init() {
+        #if DEBUG
+        // Tips and questions that come only once, also in the demo: every test sees them like on a new iPhone.
+        if ProcessInfo.processInfo.arguments.contains("-fresh") {
+            for key in [DeadlineReminders.key, FoldTip.key] { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        #endif
         if ProcessInfo.processInfo.arguments.contains("-demo") {
             startDemo()
             return
@@ -91,6 +97,7 @@ final class AppModel {
         if session?.isDemo == false {
             AccountStore.delete()
             session?.outbox.removeAll()
+            session?.reminders.removeAll()
         }
         session?.desk.removeAll()
         session = nil

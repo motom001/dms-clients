@@ -8,7 +8,7 @@ final class ConnectionTests: XCTestCase {
 
     /// Where a failed test got stuck.
     @MainActor override func tearDown() async throws {
-        guard testRun?.hasSucceeded == false else { return }
+        guard (testRun?.failureCount ?? 0) > 0 else { return }
         let app = XCUIApplication(), picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = "de-stuck-\(name.filter(\.isLetter))"
         picture.lifetime = .keepAlways

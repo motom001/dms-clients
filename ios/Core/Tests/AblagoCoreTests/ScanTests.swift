@@ -140,7 +140,7 @@ private struct Paper {
 
     @Test func movingFocusingDarkOrSmallPageIsNotTaken() {
         var shutter = ShutterWatch()
-        #expect(watch(&shutter, from: 0, for: 3) { page(Double($0 % 2) * 0.05) }.shots == 0)
+        #expect(watch(&shutter, from: 0, for: 3) { page(Double($0 % 10) * 0.03 - 0.05, size: 0.6) } == (.hold, 0))
         shutter = ShutterWatch()
         #expect(watch(&shutter, from: 0, for: 3, focusing: true) { _ in page() }.shots == 0)
         shutter = ShutterWatch()
@@ -149,11 +149,77 @@ private struct Paper {
         #expect(watch(&shutter, from: 0, for: 3) { _ in page(size: 0.3) } == (.closer, 0))
     }
 
+    /// Each corner trembles by itself, and now and then recognition is completely wrong.
+    private func trembling(_ step: Int, _ corners: PageCorners) -> PageCorners {
+        func noise(_ number: Int) -> Double { Double((step * 37 + number * 53) % 21 - 10) / 10 * 0.025 }
+        var result = step % 6 == 4 ? page(0.15, size: 0.4) : corners
+        result.topLeft.x += noise(1)
+        result.topRight.y += noise(2)
+        result.bottomRight.x += noise(3)
+        result.bottomLeft.y += noise(4)
+        return result
+    }
+
+    @Test func handThatTremblesALittleIsStillEnough() {
+        var shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 1.5) { trembling($0, page()) }.shots == 1)
+    }
+
+    @Test func frameIsCalmerThanRecognition() throws {
+        var shutter = ShutterWatch(), way = 0.0, shownWay = 0.0
+        var before: PageCorners?, shownBefore: PageCorners?
+        for step in 0..<40 {
+            let corners = trembling(step, page())
+            _ = shutter.look(corners, at: Double(step) / 10, isFocusing: false, isDark: false)
+            let shown = try #require(shutter.outline)
+            if step > 5, let before, let shownBefore {
+                way += corners.drift(to: before)
+                shownWay += shown.drift(to: shownBefore)
+            }
+            (before, shownBefore) = (corners, shown)
+        }
+        #expect(shownWay < way / 3)
+    }
+
+    @Test func pageThatIsCutOffOrAskewIsNotTaken() {
+        var shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3) { _ in page(-0.095) } == (.farther, 0))
+        var askew = page()
+        askew.topLeft = .init(x: 0.3, y: 0.2)
+        askew.topRight = .init(x: 0.6, y: 0.2)
+        shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3) { _ in askew } == (.straight, 0))
+        let turned = PageCorners(
+            topLeft: .init(x: 0.5, y: 0.1), topRight: .init(x: 0.8, y: 0.5), bottomRight: .init(x: 0.5, y: 0.9), bottomLeft: .init(x: 0.2, y: 0.5))
+        shutter = ShutterWatch()
+        #expect(watch(&shutter, from: 0, for: 3) { _ in turned } == (.straight, 0))
+    }
+
+    @Test func wanderingOverTheSamePageTakesItOnce() {
+        var shutter = ShutterWatch()
+        let shots = watch(&shutter, from: 0, for: 2) { _ in page(size: 0.4) }.shots
+        #expect(shots == 1)
+        #expect(watch(&shutter, from: 2, for: 4) { page(Double($0) * 0.01, size: 0.4) } == (.next, 0))
+    }
+
+    @Test func anotherPageInAnotherPlaceIsTaken() {
+        var shutter = ShutterWatch()
+        _ = watch(&shutter, from: 0, for: 2) { _ in page(size: 0.4) }
+        #expect(watch(&shutter, from: 2, for: 3) { _ in page(0.4, size: 0.4) }.shots == 1)
+    }
+
+    @Test func lookingAtThePagesMakesNoNewPage() {
+        var shutter = ShutterWatch()
+        _ = watch(&shutter, from: 0, for: 2) { _ in page(size: 0.4) }
+        shutter.back()
+        #expect(watch(&shutter, from: 60, for: 4) { _ in page(0.3, size: 0.4) } == (.next, 0))
+    }
+
     @Test func nextPageIsTakenAfterTheFirstIsGone() {
         var shutter = ShutterWatch()
         _ = watch(&shutter, from: 0, for: 2) { _ in page() }
-        #expect(watch(&shutter, from: 2, for: 1) { _ in nil }.last == .search)
-        #expect(watch(&shutter, from: 3, for: 2) { _ in page() }.shots == 1)
+        #expect(watch(&shutter, from: 2, for: 1.5) { _ in nil }.last == .search)
+        #expect(watch(&shutter, from: 3.5, for: 2) { _ in page() }.shots == 1)
     }
 
     @Test func oneMissedFrameDoesNotMatter() {
@@ -221,11 +287,61 @@ private struct Paper {
         #expect(PageEdge.tightened(right, in: picture(table: 218)).distance(to: right) < 0.001)
     }
 
+    @Test func partBetweenTwoFoldsGrowsToTheWholePage() {
+        // Three parts that catch the light differently, with a shadow at each fold.
+        let table = picture(table: 50)
+        var pixels = table.pixels
+        for y in 80..<320 {
+            for x in 60..<240 { pixels[y * 300 + x] = y % 80 < 3 ? 170 : [215, 190, 220][(y - 80) / 80] }
+        }
+        let letter = GreyPicture(width: 300, height: 400, pixels: pixels)!
+        let whole = corners(0.2, 0.2, 0.8, 0.8)
+        #expect(PageEdge.grown(corners(0.2, 0.4, 0.8, 0.6), in: letter).distance(to: whole) < 0.02)
+        #expect(PageEdge.grown(whole, in: letter) == whole)
+        let white = picture(table: 218)
+        #expect(PageEdge.grown(corners(0.2, 0.4, 0.8, 0.6), in: white) == corners(0.2, 0.4, 0.8, 0.6))
+    }
+
     @Test func withoutAnyEdgeTheFirstReasonableSuggestionCounts() {
         let white = picture(table: 218)
         let page = corners(0.2, 0.2, 0.8, 0.8)
         #expect(PageEdge.best(of: [page], in: white) == page)
         #expect(PageEdge.best(of: [corners(0, 0.75, 1, 1)], in: white) == nil)
         #expect(PageEdge.best(of: [], in: white) == nil)
+    }
+}
+
+@Suite struct PageCornersTests {
+    private let corners = PageCorners(
+        topLeft: .init(x: 0.1, y: 0.2), topRight: .init(x: 0.7, y: 0.25), bottomRight: .init(x: 0.75, y: 0.9), bottomLeft: .init(x: 0.15, y: 0.85))
+
+    @Test func turnsLikeThePicture() {
+        let turned = corners.turned(quarters: 1)
+        #expect(turned.topLeft.distance(to: .init(x: 0.15, y: 0.15)) < 1e-9)
+        #expect(turned.ordered.distance(to: turned) < 1e-9)
+        #expect(corners.turned(quarters: 3).turned(quarters: 1).distance(to: corners) < 1e-9)
+    }
+
+    @Test func namesTheCornersByTheirPlace() {
+        let mixed = PageCorners(
+            topLeft: corners.bottomRight, topRight: corners.bottomLeft, bottomRight: corners.topLeft, bottomLeft: corners.topRight)
+        #expect(mixed.ordered == corners)
+    }
+}
+
+private extension PageCorners.Point {
+    func distance(to other: Self) -> Double { hypot(x - other.x, y - other.y) }
+}
+
+@Suite struct SamePageTests {
+    private let page = ["Dein Abschlag für 2027", "wir haben deinen Verbrauch für das vergangene Jahr abgerechnet.", "Dein neuer Abschlag beträgt 104 Euro im Monat"]
+
+    @Test func recognisesThePageDespiteSomeWrongLetters() {
+        #expect(SamePage.isSame(page, ["Dein Abschlag fur 2027", "wir haben deinen Verbrauch für das vergangene Jahr abgerechnet", "Dein neuer Abschiag beträgt 104 Euro im Monat"]))
+    }
+
+    @Test func anotherPageOrHardlyAnyTextIsNotTheSame() {
+        #expect(!SamePage.isSame(page, ["Dein Abschlag für 2027", "Bei Fragen hilft dir unser Kundenservice gern weiter, auch am Telefon und per Brief", "Viele Grüße Ahornstrom"]))
+        #expect(!SamePage.isSame(["Seite 2"], ["Seite 2"]))
     }
 }

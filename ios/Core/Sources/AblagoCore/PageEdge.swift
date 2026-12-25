@@ -53,6 +53,67 @@ public enum PageEdge {
         return suggestions.first { corners in corners.points.filter { point in isAtRim(point.x) || isAtRim(point.y) }.count < 2 }
     }
 
+    /// Folds divide a letter into parts that look like small pages. A side without an edge, where the paper simply goes on,
+    /// moves outwards to the next clear edge. Without one it stays.
+    public static func grown(_ corners: PageCorners, in picture: GreyPicture) -> PageCorners {
+        let width = Double(picture.width), height = Double(picture.height)
+        var points = corners.points.map { (x: $0.x * width, y: $0.y * height) }
+        let reach = max(2, max(width, height) * reach)
+        func grey(_ x: Double, _ y: Double) -> Int? {
+            guard x >= 0, y >= 0, x < width, y < height else { return nil }
+            return Int(picture.pixels[Int(y) * picture.width + Int(x)])
+        }
+        /// How bright it is outside of the line in relation to inside, at many places along it.
+        func falls(_ start: (x: Double, y: Double), _ end: (x: Double, y: Double), out: (x: Double, y: Double)) -> [Double] {
+            let steps = 40
+            return (0..<steps).compactMap { step in
+                let part = 0.05 + 0.9 * (Double(step) + 0.5) / Double(steps)
+                let x = start.x + (end.x - start.x) * part, y = start.y + (end.y - start.y) * part
+                guard let inside = grey(x - out.x * reach, y - out.y * reach), let outside = grey(x + out.x * reach, y + out.y * reach) else {
+                    return nil
+                }
+                return Double(outside) / Double(max(inside, 1))
+            }
+        }
+        /// Outwards from the side that begins at this corner.
+        func way(_ index: Int) -> (one: (x: Double, y: Double), two: (x: Double, y: Double), length: Double) {
+            // The neighbouring sides show which way the paper goes on.
+            let start = points[index], end = points[(index + 1) % 4], before = points[(index + 3) % 4], after = points[(index + 2) % 4]
+            let one = (x: start.x - before.x, y: start.y - before.y), two = (x: end.x - after.x, y: end.y - after.y)
+            return (one, two, hypot(one.x + two.x, one.y + two.y))
+        }
+        // The clearest side shows how much darker the table is. A fold has a shadow too, but not such a dark one.
+        var table = 1.0
+        for index in 0..<4 {
+            let (one, two, length) = way(index)
+            guard length > 2 else { return corners }
+            let sorted = falls(points[index], points[(index + 1) % 4], out: ((one.x + two.x) / length, (one.y + two.y) / length)).sorted()
+            if sorted.count > 20 { table = min(table, sorted[sorted.count / 2]) }
+        }
+        guard table < 0.85 else { return corners }
+        let limit = (1 + table) / 2
+        func isEdge(_ falls: [Double]) -> Bool { falls.count > 20 && falls.count { $0 < limit } * 10 >= falls.count * 7 }
+        for index in 0..<4 {
+            let start = points[index], end = points[(index + 1) % 4]
+            let (one, two, length) = way(index)
+            let out = (x: (one.x + two.x) / length, y: (one.y + two.y) / length)
+            if isEdge(falls(start, end, out: out)) { continue }
+            let step = 2 / length
+            for count in 1...Int(3 / step) {
+                let far = Double(count) * step
+                let a = (x: start.x + one.x * far, y: start.y + one.y * far), b = (x: end.x + two.x * far, y: end.y + two.y * far)
+                guard grey(a.x, a.y) != nil, grey(b.x, b.y) != nil else { break }
+                if isEdge(falls(a, b, out: out)) {
+                    points[index] = a
+                    points[(index + 1) % 4] = b
+                    break
+                }
+            }
+        }
+        let result = points.map { PageCorners.Point(x: $0.x / width, y: $0.y / height) }
+        return PageCorners(topLeft: result[0], topRight: result[1], bottomRight: result[2], bottomLeft: result[3])
+    }
+
     /// Moves each side to where the paper really ends, so that neither a strip of the table remains nor a part of the
     /// page is missing. Only a little: finding the page is not the job here.
     public static func tightened(_ corners: PageCorners, in picture: GreyPicture) -> PageCorners {

@@ -1,6 +1,6 @@
 // Settings of all targets. The version must match ios/VERSION (checked in the CI); the build number and the team come
 // from the workflow that uploads to TestFlight.
-MARKETING_VERSION = 0.8.0
+MARKETING_VERSION = 0.9.0
 CURRENT_PROJECT_VERSION = 1
 
 IPHONEOS_DEPLOYMENT_TARGET = 17.0

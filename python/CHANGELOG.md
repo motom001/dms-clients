@@ -2,6 +2,12 @@
 
 Änderungen des Python-Clients `ablago` je Version. Ein Release bekommt den Tag `python-v<version>` und landet auf [PyPI](https://pypi.org/project/ablago/).
 
+## 0.5.1
+
+API von Ablago 0.356.0 (automatischer Abgleich): nur Beschreibungen.
+
+Nur Beschreibungen, Beispiele oder Einzelheiten geändert – keine neuen oder weggefallenen Routen, Objekte oder Felder.
+
 ## 0.5.0
 
 API von Ablago 0.355.1 (automatischer Abgleich). Es fällt nichts weg. Einige Auswahlwerte in Antworten sind neu; der erzeugte Client bis 0.4.0 kennt sie nicht und kann solche Antworten nicht lesen – deshalb bitte aktualisieren, bevor Ablago 0.355.1 oder neuer läuft.

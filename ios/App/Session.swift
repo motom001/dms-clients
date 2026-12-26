@@ -245,7 +245,7 @@ final class Session {
         return try await outbox.deliver(file, delivery, waits: waits) { desk.remove(scan) }
     }
 
-    /// Long enough to notice a wrong tap; longer while VoiceOver reads it out.
+    /// Long enough to notice a wrong tap or to read a sentence; longer while VoiceOver reads it out.
     private var undoTime: Duration { UIAccessibility.isVoiceOverRunning ? .seconds(15) : .seconds(6) }
 
     /// Off the list at once; Ablago hears of it when the time for "Undo" is over, or when the app is left.
@@ -318,24 +318,24 @@ final class Session {
     func assign(_ post: Folder, to target: FolderLink) async throws {
         try await client.assign(post: post.id, to: target.id)
         newPost.removeAll { $0.id == post.id }
-        say(String(localized: "assign.done \(target.title)"))
-        await refresh()
+        // The sheet does not wait for the lists, or for letters that are still going out.
+        Task { await refresh() }
     }
 
     /// "Just done, no folder".
     func finish(_ post: Folder) async throws {
         try await client.finish(post: post.id)
         newPost.removeAll { $0.id == post.id }
-        say(String(localized: "assign.finished"))
-        await refresh()
+        Task { await refresh() }
     }
 
     func say(_ sentence: String) {
         notice = sentence
         AccessibilityNotification.Announcement(sentence).post()
         noticeTimer?.cancel()
+        let time = undoTime
         noticeTimer = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            do { try await Task.sleep(for: time) } catch { return }
             self?.notice = nil
         }
     }

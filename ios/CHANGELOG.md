@@ -4,6 +4,11 @@ Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je V
 
 ## 0.9.0
 
+Die Kamera schneidet Briefe genauer zu.
+
+- Sie sucht die vier Kanten des Papiers und findet sie auch auf hellem Tisch oder auf anderen Blättern.
+- Von selbst fotografiert sie nur, wenn alle vier Kanten zu sehen sind. Sonst sagt sie, dass ein dunklerer Untergrund oder der Knopf hilft.
+- Papier wird weiß, auch wenn oben Tageslicht und unten eine Lampe darauf fällt. Farbige Logos und farbiges Papier behalten ihre Farbe.
 - Nach dem **Zuordnen** schließt sich das Blatt sofort, und „Liegt jetzt in …“ bleibt lange genug stehen, um es zu lesen.
 
 ## 0.8.0

@@ -106,7 +106,9 @@ final class CameraModel: Identifiable {
     private func look(_ sight: Sight) {
         guard state == .running, mode == .document, !isShooting, !isPaused, doubtful == nil else { return }
         let time = ProcessInfo.processInfo.systemUptime
-        let next = watch.look(sight.corners, at: time, isFocusing: sight.isFocusing, isDark: sight.isDark)
+        let next = watch.look(
+            sight.corners, at: time, isFocusing: sight.isFocusing, isDark: sight.isDark,
+            isSure: sight.isSure || !isAutomatic)
         outline = watch.outline
         if next == .shoot {
             if isAutomatic { Task { await shoot(byItself: true) } }
@@ -386,6 +388,7 @@ struct CameraScreen: View {
         case .straight: "camera.hint.straight"
         case .light: "camera.hint.light"
         case .hold: "camera.hint.hold"
+        case .edge: "camera.hint.edge"
         case .ready, .shoot: model.isAutomatic ? "camera.hint.ready" : "camera.hint.press"
         case .next: "camera.hint.next"
         }

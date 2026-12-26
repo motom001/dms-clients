@@ -39,15 +39,20 @@ actor PageWorkshop {
         for photo in photos {
             autoreleasepool { found.append(Self.upright(photo).flatMap { PageFinder.corners(VNImageRequestHandler(ciImage: $0)) }) }
         }
+        var lines: [PageCorners] = []
         var best: (choice: Choice, sharpness: Double)?
         for (index, photo) in photos.enumerated() {
             autoreleasepool {
                 guard let image = Self.upright(photo) else { return }
-                var suggestions = [found[index]].compactMap { $0 } + found.compactMap { $0 } + [expected].compactMap { $0 }
-                suggestions += PageFinder.rectangles(VNImageRequestHandler(ciImage: image))
-                let corners = self.grey(image, longSide: 800).flatMap { small in
+                let small = SmallPicture(image, longSide: CGFloat(PageLines.longSide), context)
+                var corners = small?.colour.flatMap(PageLines.page)
+                if let corners { lines.append(corners) }
+                if corners == nil, let small = small?.grey {
+                    // Not all four edges can be seen. Then the best guess counts.
+                    var suggestions = lines + [found[index]].compactMap { $0 } + found.compactMap { $0 } + [expected].compactMap { $0 }
+                    suggestions += PageFinder.rectangles(VNImageRequestHandler(ciImage: image))
                     let whole = suggestions.map { PageEdge.grown($0, in: small) }
-                    return PageEdge.best(of: suggestions + whole, in: small).map { PageEdge.tightened($0, in: small) }
+                    corners = PageEdge.best(of: suggestions + whole, in: small).map { PageEdge.tightened($0, in: small) }
                 }
                 guard let grey = grey(cut(image, corners), longSide: CGFloat(PageCheck.longSide)) else { return }
                 let check = PageCheck(grey)
@@ -77,7 +82,7 @@ actor PageWorkshop {
     func words(on choice: Choice) -> [String] {
         autoreleasepool {
             guard let image = Self.upright(choice.photo) else { return [] }
-            return jpeg(Self.scaled(cut(image, choice.corners), longSide: 2000, enlarges: false)).map { lines(in: $0) } ?? []
+            return jpeg(SmallPicture.scaled(cut(image, choice.corners), longSide: 2000, enlarges: false)).map { lines(in: $0) } ?? []
         }
     }
 
@@ -85,9 +90,9 @@ actor PageWorkshop {
     func develop(_ photo: Data, corners: PageCorners?, turns: Int) -> Pages? {
         autoreleasepool {
             guard let image = Self.upright(photo) else { return nil }
-            var page = Self.scaled(cut(image, corners), longSide: Self.longSide, enlarges: false)
+            var page = SmallPicture.scaled(cut(image, corners), longSide: Self.longSide, enlarges: false)
             let orientations: [CGImagePropertyOrientation] = [.up, .right, .down, .left]
-            page = Self.atOrigin(page.oriented(orientations[turns & 3]))
+            page = SmallPicture.atOrigin(page.oriented(orientations[turns & 3]))
             guard let plain = jpeg(page) else { return nil }
             guard let evened = evenLight(page), let bright = jpeg(evened) else { return Pages(plain: plain, bright: nil) }
             return Pages(plain: plain, bright: letters(in: bright) >= letters(in: plain) * 9 / 10 ? bright : nil)
@@ -97,7 +102,7 @@ actor PageWorkshop {
     // MARK: Steps
 
     private static func upright(_ photo: Data) -> CIImage? {
-        CIImage(data: photo, options: [.applyOrientationProperty: true]).map(atOrigin)
+        CIImage(data: photo, options: [.applyOrientationProperty: true]).map(SmallPicture.atOrigin)
     }
 
     private func cut(_ image: CIImage, _ corners: PageCorners?) -> CIImage {
@@ -111,15 +116,15 @@ actor PageWorkshop {
         filter.bottomRight = place(corners.bottomRight)
         filter.bottomLeft = place(corners.bottomLeft)
         guard let page = filter.outputImage, page.extent.width > 50, page.extent.height > 50, !page.extent.isInfinite else { return image }
-        return Self.atOrigin(page)
+        return SmallPicture.atOrigin(page)
     }
 
     private func evenLight(_ page: CIImage) -> CIImage? {
-        guard let small = pixels(page, longSide: 1000),
+        guard let small = SmallPicture(page, longSide: 1000, context),
             let light = PageLight(width: small.width, height: small.height, pixels: small.values)
         else { return nil }
         var gains: [Float] = []
-        for gain in light.gains { gains.append(contentsOf: [gain, gain, gain, 1]) }
+        for (gain, white) in zip(light.gains, light.whites) { gains += [gain * white.red, gain * white.green, gain * white.blue, 1] }
         let map = CIImage(
             bitmapData: gains.withUnsafeBytes { Data($0) }, bytesPerRow: light.columns * 16, size: CGSize(width: light.columns, height: light.rows),
             format: .RGBAf, colorSpace: nil)
@@ -145,20 +150,6 @@ actor PageWorkshop {
 
     // MARK: Pixels
 
-    private static func atOrigin(_ image: CIImage) -> CIImage {
-        image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
-    }
-
-    private static func scaled(_ image: CIImage, longSide: CGFloat, enlarges: Bool) -> CIImage {
-        let factor = longSide / max(image.extent.width, image.extent.height)
-        guard factor < 1 || enlarges else { return image }
-        let filter = CIFilter.lanczosScaleTransform()
-        filter.inputImage = image
-        filter.scale = Float(factor)
-        filter.aspectRatio = 1
-        return filter.outputImage.map(atOrigin) ?? image
-    }
-
     private func jpeg(_ page: CIImage) -> Data? {
         // Whole pixels, otherwise a thin transparent line remains at the edge.
         let bounds = CGRect(x: 0, y: 0, width: page.extent.width.rounded(.down), height: page.extent.height.rounded(.down))
@@ -166,23 +157,34 @@ actor PageWorkshop {
         return UIImage(cgImage: image).jpegData(compressionQuality: Self.quality)
     }
 
-    private func pixels(_ page: CIImage, longSide: CGFloat) -> (width: Int, height: Int, values: [UInt8])? {
-        let small = Self.scaled(page, longSide: longSide, enlarges: true)
+    private func grey(_ page: CIImage, longSide: CGFloat) -> GreyPicture? { SmallPicture(page, longSide: longSide, context)?.grey }
+}
+
+/// The pixels of a picture in a size that is quick to calculate with: red, green, blue and one unused byte each, row by
+/// row from the top.
+nonisolated struct SmallPicture {
+    let width: Int
+    let height: Int
+    let values: [UInt8]
+
+    init?(_ picture: CIImage, longSide: CGFloat, _ context: CIContext) {
+        let small = Self.scaled(picture, longSide: longSide, enlarges: true)
         let width = Int(small.extent.width), height = Int(small.extent.height)
         guard width > 0, height > 0 else { return nil }
         var values = [UInt8](repeating: 0, count: width * height * 4)
         values.withUnsafeMutableBytes { buffer in
             context.render(
                 small, toBitmap: buffer.baseAddress!, rowBytes: width * 4, bounds: CGRect(x: 0, y: 0, width: width, height: height),
-                format: .RGBA8, colorSpace: Self.colours)
+                format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
         }
-        return (width, height, values)
+        (self.width, self.height, self.values) = (width, height, values)
     }
 
-    private func grey(_ page: CIImage, longSide: CGFloat) -> GreyPicture? {
-        guard let picture = pixels(page, longSide: longSide) else { return nil }
-        var grey = [UInt8](repeating: 0, count: picture.width * picture.height)
-        picture.values.withUnsafeBufferPointer { (values: UnsafeBufferPointer<UInt8>) in
+    var colour: ColourPicture? { ColourPicture(width: width, height: height, pixels: values) }
+
+    var grey: GreyPicture? {
+        var grey = [UInt8](repeating: 0, count: width * height)
+        values.withUnsafeBufferPointer { (values: UnsafeBufferPointer<UInt8>) in
             for index in grey.indices {
                 let red = Int(values[index * 4]) * 54
                 let green = Int(values[index * 4 + 1]) * 183
@@ -190,6 +192,20 @@ actor PageWorkshop {
                 grey[index] = UInt8((red + green + blue) >> 8)
             }
         }
-        return GreyPicture(width: picture.width, height: picture.height, pixels: grey)
+        return GreyPicture(width: width, height: height, pixels: grey)
+    }
+
+    static func atOrigin(_ image: CIImage) -> CIImage {
+        image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
+    }
+
+    static func scaled(_ image: CIImage, longSide: CGFloat, enlarges: Bool) -> CIImage {
+        let factor = longSide / max(image.extent.width, image.extent.height)
+        guard factor < 1 || enlarges else { return image }
+        let filter = CIFilter.lanczosScaleTransform()
+        filter.inputImage = image
+        filter.scale = Float(factor)
+        filter.aspectRatio = 1
+        return filter.outputImage.map(atOrigin) ?? image
     }
 }

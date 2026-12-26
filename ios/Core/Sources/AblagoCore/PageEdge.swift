@@ -7,13 +7,23 @@ public enum PageEdge {
     static let enough = 0.3
     /// Three of four clear sides are nearly as good as four.
     private static let nearly = 0.7
+    /// A side counts as seen when this much of it is.
+    private static let clearSide = 0.6
+    /// How much larger a page gets by a dark bar at its rim, at most.
+    private static let bar = 1.12
     /// How far both sides of an edge are compared, in relation to the long side of the picture.
     private static let reach = 0.015
     /// Difference in grey values from which paper and table count as different.
     private static let contrast = 10
 
-    /// Share of the outline along which it is brighter inside than outside, 0...1. The rim of the picture is no edge.
-    public static func score(_ corners: PageCorners, in picture: GreyPicture) -> Double {
+    /// Whether each of the four sides can be seen. One that lies somewhere on the table gives a wrong page.
+    public static func isSure(_ corners: PageCorners, in picture: GreyPicture) -> Bool { (sides(corners, in: picture).min() ?? 0) >= clearSide }
+
+    /// Share of the outline along which it is brighter inside than outside, 0...1.
+    static func score(_ corners: PageCorners, in picture: GreyPicture) -> Double { sides(corners, in: picture).reduce(0, +) / 4 }
+
+    /// The same for each side, beginning at the top. The rim of the picture is no edge.
+    static func sides(_ corners: PageCorners, in picture: GreyPicture) -> [Double] {
         let points = corners.points.map { (x: $0.x * Double(picture.width), y: $0.y * Double(picture.height)) }
         let middle = (x: points.map(\.x).reduce(0, +) / 4, y: points.map(\.y).reduce(0, +) / 4)
         let distance = max(2, Double(max(picture.width, picture.height)) * reach)
@@ -22,11 +32,12 @@ public enum PageEdge {
             return Int(picture.pixels[Int(y) * picture.width + Int(x)])
         }
         let steps = 40
-        var found = 0
+        var shares: [Double] = []
         for (index, start) in points.enumerated() {
             let end = points[(index + 1) % 4]
             let length = hypot(end.x - start.x, end.y - start.y)
-            guard length > 1 else { return 0 }
+            guard length > 1 else { return [0, 0, 0, 0] }
+            var found = 0
             var inward = (x: -(end.y - start.y) / length, y: (end.x - start.x) / length)
             if inward.x * (middle.x - start.x) + inward.y * (middle.y - start.y) < 0 { inward = (-inward.x, -inward.y) }
             for step in 0..<steps {
@@ -37,8 +48,9 @@ public enum PageEdge {
                 else { continue }
                 if inside - outside > contrast { found += 1 }
             }
+            shares.append(Double(found) / Double(steps))
         }
-        return Double(found) / Double(4 * steps)
+        return shares
     }
 
     /// The largest of the convincing suggestions: a dark bar at the top of a letter leaves a smaller, even clearer page
@@ -46,9 +58,16 @@ public enum PageEdge {
     /// White paper on a white table has hardly any edge, so without a convincing one the first suggestion counts, as
     /// long as it does not simply follow the rim of the picture.
     public static func best(of suggestions: [PageCorners], in picture: GreyPicture) -> PageCorners? {
-        let scored = suggestions.map { (corners: $0, score: score($0, in: picture)) }
+        let scored = suggestions.map { corners in
+            let sides = sides(corners, in: picture)
+            return (corners: corners, score: sides.reduce(0, +) / 4, least: sides.min() ?? 0)
+        }
         if let highest = scored.map(\.score).max(), highest >= enough {
-            return scored.filter { $0.score >= highest * nearly }.max { $0.corners.area < $1.corners.area }?.corners
+            // Once a page with four clear sides is known, a larger one with a side somewhere on the table has to be nearly
+            // the same: a dark bar is narrow, and the table is not part of the letter.
+            let sure = scored.filter { $0.least >= clearSide }.map(\.corners.area).max()
+            return scored.filter { $0.score >= highest * nearly && ($0.least >= clearSide || $0.corners.area <= (sure ?? 1) * bar) }
+                .max { $0.corners.area < $1.corners.area }?.corners
         }
         return suggestions.first { corners in corners.points.filter { point in isAtRim(point.x) || isAtRim(point.y) }.count < 2 }
     }

@@ -1,11 +1,14 @@
 import AblagoCore
 @preconcurrency import AVFoundation
+import CoreImage
 import Vision
 
 /// What the camera sees right now.
 nonisolated struct Sight: Sendable {
     /// In the coordinates of the sensor, as `AVCaptureVideoPreviewLayer` converts them.
     let corners: PageCorners?
+    /// All four edges of the page can be told from what lies around it.
+    let isSure: Bool
     let isFocusing: Bool
     let isDark: Bool
 }
@@ -20,12 +23,15 @@ nonisolated final class Camera: NSObject, @unchecked Sendable {
     private static let burst = 3
     /// Below this brightness (exposure value at ISO 100) the exposure gets so long that hands shake: a lamp far away.
     private static let darkest = 3.5
+    /// Long side of the live picture when looking for edges: small, so that the frame stays quick.
+    private static let lookSide: CGFloat = 500
 
     let session = AVCaptureSession()
     private(set) var device: AVCaptureDevice?
     private let queue = DispatchQueue(label: "app.ablago.camera")
     private let frames = DispatchQueue(label: "app.ablago.camera.frames")
     private let photos = AVCapturePhotoOutput()
+    private let context = CIContext(options: [.cacheIntermediates: false])
     private var shots: [Int64: Shot] = [:]
     private var lastLook = 0.0
     private let seen: @Sendable (Sight) -> Void
@@ -140,8 +146,13 @@ nonisolated extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         guard now - lastLook > 0.09, let picture = CMSampleBufferGetImageBuffer(buffer) else { return }
         lastLook = now
-        let corners = PageFinder.corners(VNImageRequestHandler(cvPixelBuffer: picture, orientation: .up))?.ordered
-        seen(Sight(corners: corners, isFocusing: device?.isAdjustingFocus ?? false, isDark: isDark))
+        let small = SmallPicture(CIImage(cvPixelBuffer: picture), longSide: Self.lookSide, context)
+        var corners = small?.colour.flatMap(PageLines.page), isSure = corners != nil
+        if corners == nil {
+            corners = PageFinder.corners(VNImageRequestHandler(cvPixelBuffer: picture, orientation: .up))
+            if let corners, let grey = small?.grey { isSure = PageEdge.isSure(corners, in: grey) }
+        }
+        seen(Sight(corners: corners?.ordered, isSure: isSure, isFocusing: device?.isAdjustingFocus ?? false, isDark: isDark))
     }
 }
 

@@ -81,6 +81,8 @@ public struct PageCorners: Codable, Sendable, Equatable {
 public struct ShutterWatch: Sendable {
     public enum Hint: Sendable, Equatable {
         case search, closer, farther, straight, light, hold
+        /// There is a page, but not all of its edges can be told from what lies around it.
+        case edge
         /// All is well, the picture comes in a moment.
         case ready
         /// Take the picture now. Said once per page.
@@ -102,12 +104,15 @@ public struct ShutterWatch: Sendable {
     static let gap = 0.5
     /// Missed for this long, it has been taken away.
     static let gone = 1.0
+    /// This long all four edges may be out of sight.
+    static let unsure = 0.6
     private static let ratio = 4.0 / 3
 
     private var seen: [(time: Double, corners: PageCorners)] = []
     private var calm: [(time: Double, corners: PageCorners)] = []
     private var lastSeen = -Double.infinity
     private var goodSince: Double?
+    private var unsureSince: Double?
     /// Where the page that was already photographed lies now.
     private var taken: PageCorners?
     private var isBack = false
@@ -115,7 +120,8 @@ public struct ShutterWatch: Sendable {
 
     public init() {}
 
-    public mutating func look(_ corners: PageCorners?, at time: Double, isFocusing: Bool, isDark: Bool) -> Hint {
+    /// `isSure`: all four edges of the page can be seen. Without them it is not taken by itself.
+    public mutating func look(_ corners: PageCorners?, at time: Double, isFocusing: Bool, isDark: Bool, isSure: Bool = true) -> Hint {
         guard let corners else {
             if isBack { lastSeen = time; isBack = false }
             if time - lastSeen > Self.gap { forgetSight() }
@@ -151,10 +157,16 @@ public struct ShutterWatch: Sendable {
             goodSince = nil
             return hint
         }
+        unsureSince = isSure ? nil : unsureSince ?? time
+        if let unsureSince, time - unsureSince >= Self.unsure {
+            goodSince = nil
+            return .edge
+        }
         let since = goodSince ?? time
         goodSince = since
         guard calm.allSatisfy({ $0.corners.drift(to: now) < Self.still }) else { return .hold }
         guard !isFocusing, time - since >= Self.steadyFor, let first = calm.first, time - first.time >= Self.steadyFor else { return .ready }
+        guard isSure else { return .ready }
         taken = now
         return .shoot
     }
@@ -179,6 +191,7 @@ public struct ShutterWatch: Sendable {
         calm = []
         outline = nil
         goodSince = nil
+        unsureSince = nil
         jumpedSince = nil
     }
 

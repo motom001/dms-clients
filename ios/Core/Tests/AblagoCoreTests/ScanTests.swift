@@ -101,6 +101,38 @@ private struct Paper {
         #expect(abs(page.gains[25 * 50 + 25] - page.gains[25 * 50 + 45]) < 0.02)
     }
 
+    /// Paper in one colour, with a blue logo.
+    private func paper(_ colour: (red: Double, green: Double, blue: Double)) throws -> (paper: [Double], logo: [Double]) {
+        var pixels: [UInt8] = []
+        let logo = [0.1, 0.3, 0.6]
+        for y in 0..<720 {
+            // Daylight at the top, a lamp at the bottom.
+            let warm = Double(y) / 720 * 0.1
+            for x in 0..<600 {
+                let inside = (300..<400).contains(x) && (60..<100).contains(y)
+                let now = inside ? logo : [colour.red - 0.1 + warm, colour.green, colour.blue - warm]
+                pixels += (now + [0]).map { UInt8($0 * 255) }
+            }
+        }
+        let light = try #require(PageLight(width: 600, height: 720, pixels: pixels))
+        func seen(_ x: Int, _ y: Int) -> [Double] {
+            let at = (y * 600 + x) * 4, cell = y / 12 * 50 + x / 12, white = light.whites[cell]
+            return zip([white.red, white.green, white.blue], 0..<3).map { Double($0 * light.gains[cell]) * Double(pixels[at + $1]) / 255 }
+        }
+        return (seen(100, 600), seen(350, 80))
+    }
+
+    @Test func whitePaperBecomesWhiteAndALogoStaysBlue() throws {
+        let seen = try paper((0.95, 0.9, 0.9))
+        #expect(seen.paper.max()! - seen.paper.min()! < 0.03 && seen.paper.min()! > 0.9)
+        #expect(seen.logo[2] > seen.logo[0] * 3)
+    }
+
+    @Test func yellowPaperStaysYellow() throws {
+        let seen = try paper((0.95, 0.85, 0.5))
+        #expect(seen.paper[2] < seen.paper[0] * 0.6)
+    }
+
     @Test func neverDarkensAndNeverExaggerates() throws {
         let page = try light((0.02, 0.02, 0.02))
         #expect(page.gains.allSatisfy { $0 >= 1 && Double($0) <= PageLight.highestGain })
@@ -136,6 +168,19 @@ private struct Paper {
         var shutter = ShutterWatch()
         let result = watch(&shutter, from: 0, for: 5) { _ in page() }
         #expect(result.shots == 1 && result.last == .next)
+    }
+
+    @Test func pageWithoutClearEdgesIsNotTakenByItself() {
+        var shutter = ShutterWatch(), last = ShutterWatch.Hint.search, shots = 0
+        func look(_ step: Int, isSure: Bool) {
+            last = shutter.look(page(), at: Double(step) / 10, isFocusing: false, isDark: false, isSure: isSure)
+            if last == .shoot { shots += 1 }
+        }
+        for step in 0..<30 { look(step, isSure: false) }
+        #expect(last == .edge && shots == 0)
+        // Now and then a frame without them does no harm.
+        for step in 30..<50 { look(step, isSure: step % 4 != 0) }
+        #expect(shots == 1)
     }
 
     @Test func movingFocusingDarkOrSmallPageIsNotTaken() {
@@ -302,12 +347,79 @@ private struct Paper {
         #expect(PageEdge.grown(corners(0.2, 0.4, 0.8, 0.6), in: white) == corners(0.2, 0.4, 0.8, 0.6))
     }
 
+    @Test func sideInTheMiddleOfTheTableIsNotBelieved() {
+        let table = picture(table: 90), right = corners(0.2, 0.2, 0.8, 0.8), tooLong = corners(0.2, 0.2, 0.8, 0.95)
+        #expect(PageEdge.isSure(right, in: table) && !PageEdge.isSure(tooLong, in: table))
+        #expect(PageEdge.best(of: [tooLong, right], in: table) == right)
+    }
+
     @Test func withoutAnyEdgeTheFirstReasonableSuggestionCounts() {
         let white = picture(table: 218)
         let page = corners(0.2, 0.2, 0.8, 0.8)
         #expect(PageEdge.best(of: [page], in: white) == page)
         #expect(PageEdge.best(of: [corners(0, 0.75, 1, 1)], in: white) == nil)
         #expect(PageEdge.best(of: [], in: white) == nil)
+    }
+}
+
+@Suite struct PageLinesTests {
+    /// A letter with two folds and text on something else. Another sheet lies below it, a little to the right.
+    private func picture(table: Double, sheet: Double?, hasLetter: Bool = true) throws -> ColourPicture {
+        let width = 600, height = 800
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                // How far inside of the paper, which lies a little turned.
+                func inside(_ left: Double, _ top: Double, _ right: Double, _ bottom: Double, turn: Double) -> Double {
+                    let u = Double(x) + turn * Double(y), v = Double(y) - turn * Double(x)
+                    return min(u - left, right - u, v - top, bottom - v)
+                }
+                var value = table
+                if let sheet, inside(180, 40, 580, 600, turn: -0.03) > 0 { value = sheet }
+                let depth = inside(90, 90, 510, 690, turn: 0.04)
+                if hasLetter {
+                    if depth > 0 {
+                        let v = Double(y) - 0.04 * Double(x)
+                        value = v < 290 ? 246 : v < 490 ? 236 : 242
+                        if abs(v - 290) < 1.5 || abs(v - 490) < 1.5 { value -= 14 }
+                        if depth > 50, y % 18 < 6, x % 7 < 3, x % 60 > 12 { value = 60 }
+                    } else if depth > -6 {
+                        // The shadow of the paper.
+                        value -= 9 + depth * 1.5
+                    }
+                }
+                let grain = Double((x * 7919 + y * 104_729) % 7) - 3
+                for channel in 0..<3 { pixels[(y * width + x) * 4 + channel] = UInt8(min(max(value + grain, 0), 255)) }
+            }
+        }
+        return try #require(ColourPicture(width: width, height: height, pixels: pixels))
+    }
+
+    /// The corners in pixels, from u = x + 0.04 y and v = y - 0.04 x.
+    private func isRight(_ page: PageCorners?) -> Bool {
+        guard let page else { return false }
+        let places: [(u: Double, v: Double)] = [(90, 90), (510, 90), (510, 690), (90, 690)]
+        for (point, place) in zip(page.points, places) {
+            let x = (place.u - 0.04 * place.v) / 1.0016
+            let y = (place.v + 0.04 * place.u) / 1.0016
+            if hypot(point.x * 600 - x, point.y * 800 - y) >= 6 { return false }
+        }
+        return true
+    }
+
+    @Test func findsWhitePaperOnAWhiteTableAndOnOtherPaper() throws {
+        #expect(isRight(PageLines.page(in: try picture(table: 238, sheet: nil))))
+        #expect(isRight(PageLines.page(in: try picture(table: 225, sheet: 244))))
+    }
+
+    @Test func findsPaperOnADarkTable() throws {
+        #expect(isRight(PageLines.page(in: try picture(table: 60, sheet: nil))))
+        #expect(isRight(PageLines.page(in: try picture(table: 60, sheet: 240))))
+    }
+
+    @Test func findsNothingWhereNothingLies() throws {
+        #expect(PageLines.page(in: try picture(table: 200, sheet: nil, hasLetter: false)) == nil)
+        #expect(ColourPicture(width: 10, height: 10, pixels: []) == nil)
     }
 }
 

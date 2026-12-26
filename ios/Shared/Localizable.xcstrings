@@ -892,6 +892,23 @@
         }
       }
     },
+    "camera.hint.edge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rand schlecht zu sehen: Leg den Brief auf etwas Dunkleres oder tippe auf den Knopf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edge is hard to see: put the letter on something darker or tap the button"
+          }
+        }
+      }
+    },
     "camera.hint.farther" : {
       "extractionState" : "manual",
       "localizations" : {

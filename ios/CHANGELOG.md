@@ -2,6 +2,10 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.9.0
+
+- Nach dem **Zuordnen** schließt sich das Blatt sofort, und „Liegt jetzt in …“ bleibt lange genug stehen, um es zu lesen.
+
 ## 0.8.0
 
 Neue Post erledigst du jetzt auf dem iPhone.

@@ -311,8 +311,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["justDone"].exists)
         keep("de-26-zuordnen", app)
         put.tap()
-        XCTAssertTrue(put.waitForNonExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Liegt jetzt in'")).firstMatch.waitForExistence(timeout: 10))
+        // First the sentence, because it goes again by itself.
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Liegt jetzt in'")).firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(put.waitForNonExistence(timeout: 10))
         XCTAssertTrue(letter.waitForNonExistence(timeout: 30))
 
         // In "To do" too, and done without a folder.

@@ -165,14 +165,15 @@ struct AssignSheet: View {
     }
 
     private func assign(to target: FolderLink) {
-        run { try await session.assign(post, to: target) }
+        run(String(localized: "assign.done \(target.title)")) { try await session.assign(post, to: target) }
     }
 
     private func finish() {
-        run { try await session.finish(post) }
+        run(String(localized: "assign.finished")) { try await session.finish(post) }
     }
 
-    private func run(_ step: @escaping () async throws -> Void) {
+    /// The sentence comes when the sheet goes: under it, nobody would read it.
+    private func run(_ sentence: String, _ step: @escaping () async throws -> Void) {
         isBusy = true
         problem = nil
         Task {
@@ -181,6 +182,7 @@ struct AssignSheet: View {
                 try await step()
                 dismiss()
                 sorted()
+                session.say(sentence)
             } catch {
                 problem = errorText(error)
             }

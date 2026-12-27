@@ -104,18 +104,20 @@ final class CameraModel: Identifiable {
     }
 
     private func look(_ sight: Sight) {
-        guard state == .running, mode == .document, !isShooting, !isPaused, doubtful == nil else { return }
+        guard state == .running, mode == .document, !isPaused, doubtful == nil else { return }
         let time = ProcessInfo.processInfo.systemUptime
         let next = watch.look(
-            sight.corners, at: time, isFocusing: sight.isFocusing, isDark: sight.isDark,
-            isSure: sight.isSure || !isAutomatic)
+            sight.corners, at: sight.time, now: time, isFocusing: sight.isFocusing, isDark: sight.isDark, isSure: sight.isSure,
+            isBusy: isShooting)
         outline = watch.outline
+        // Meanwhile only the frame follows the page.
+        if isShooting { return }
         if next == .shoot {
             if isAutomatic { Task { await shoot(byItself: true) } }
             return
         }
-        // Pressing by hand, nothing is "in the box" just because it lay still.
-        show(!isAutomatic && next == .next && !isFresh ? .ready : next, at: time)
+        // Pressing by hand, nothing is "in the box" just because it lay still, and the edges matter less.
+        show(!isAutomatic && (next == .next && !isFresh || next == .edge) ? .ready : next, at: time)
     }
 
     /// A hint stays until another one has held for a moment, otherwise nobody can read them.
@@ -165,7 +167,12 @@ final class CameraModel: Identifiable {
                 return
             }
         }
-        if choice.problem == nil { keep(choice) } else { doubtful = choice }
+        if choice.problem == nil {
+            keep(choice)
+        } else {
+            doubtful = choice
+            outline = nil
+        }
     }
 
     private func photograph() async throws -> [Data] {
@@ -310,7 +317,7 @@ struct CameraScreen: View {
         switch model.state {
         case .starting, .notAllowed, .notWorking: CameraProblem(state: model.state)
         case .running:
-            ZStack(alignment: .bottom) {
+            ZStack {
                 #if DEBUG
                 if SampleLetter.isWanted { SampleLetter.preview }
                 #endif
@@ -320,23 +327,33 @@ struct CameraScreen: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text("camera.viewfinder"))
                 }
-                VStack(spacing: 0) {
-                    if session.isUnreachable { offline }
-                    if showsFoldTip, model.pages.isEmpty, model.doubtful == nil, !model.needsLight { foldTip }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                if model.doubtful == nil, !model.needsLight {
-                    Text(message)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 16).padding(.vertical, 9)
-                        .background(.black.opacity(0.65), in: .capsule)
-                        .foregroundStyle(.white)
-                        .padding(.bottom, 14)
-                        .accessibilityIdentifier("hint")
-                }
+                // As large as the live picture, so that everything lies on it and not half on the black around it.
+                Color.clear
+                    .aspectRatio(isUpright ? 3 / 4 : 4 / 3, contentMode: .fit)
+                    .overlay(alignment: .bottom) { if model.doubtful == nil, !model.needsLight { hint } }
+                    .overlay(alignment: .top) {
+                        VStack(spacing: 0) {
+                            if session.isUnreachable { offline }
+                            if showsFoldTip, model.pages.isEmpty, model.doubtful == nil, !model.needsLight { foldTip }
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
             }
         }
+    }
+
+    private var isUpright: Bool { Int(model.angle.rounded()) % 180 != 0 }
+
+    private var hint: some View {
+        Text(message)
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            .background(.black.opacity(0.65), in: .rect(cornerRadius: 20))
+            .foregroundStyle(.white)
+            .padding(14)
+            .accessibilityIdentifier("hint")
     }
 
     /// Photographing works all the same.

@@ -2,6 +2,17 @@
 
 Alle Änderungen der Ablago-App für iPhone und iPad. Format: ein Abschnitt je Version.
 
+## 0.10.0
+
+Die Kamera kommt mit schwierigen Unterlagen zurecht.
+
+- Sie findet weiße Briefe auch auf einer weißen, bedruckten Schreibtischunterlage und auf anderen Blättern, selbst wenn eine Kante kaum zu sehen ist.
+- Ein schiefer Rahmen, der nicht stimmen kann, erscheint nicht mehr.
+- An den Falzen und an farbigen Streifen am Rand geht nichts vom Papier verloren.
+- Der gelbe Rahmen folgt dem Brief schneller, auch während der Aufnahme.
+- Hinweise liegen ganz auf dem Kamerabild und werden nicht mehr abgeschnitten.
+- Der Tipp zu gefalteten Briefen rät jetzt zu einem dunkleren Tisch: Darauf ist der Rand des Papiers am besten zu sehen.
+
 ## 0.9.0
 
 Die Kamera schneidet Briefe genauer zu.

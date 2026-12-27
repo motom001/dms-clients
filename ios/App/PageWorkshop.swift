@@ -39,18 +39,21 @@ actor PageWorkshop {
         for photo in photos {
             autoreleasepool { found.append(Self.upright(photo).flatMap { PageFinder.corners(VNImageRequestHandler(ciImage: $0)) }) }
         }
-        var lines: [PageCorners] = []
+        var lines: [PageCorners] = [], guesses = lines
         var best: (choice: Choice, sharpness: Double)?
         for (index, photo) in photos.enumerated() {
             autoreleasepool {
                 guard let image = Self.upright(photo) else { return }
                 let small = SmallPicture(image, longSide: CGFloat(PageLines.longSide), context)
-                var corners = small?.colour.flatMap(PageLines.page)
-                if let corners { lines.append(corners) }
+                let seen = small?.colour.flatMap(PageLines.find)
+                if let seen { if seen.isSure { lines.append(seen.corners) } else { guesses.append(seen.corners) } }
+                var corners = seen.flatMap { $0.isSure ? $0.corners : nil }
                 if corners == nil, let small = small?.grey {
                     // Not all four edges can be seen. Then the best guess counts.
-                    var suggestions = lines + [found[index]].compactMap { $0 } + found.compactMap { $0 } + [expected].compactMap { $0 }
-                    suggestions += PageFinder.rectangles(VNImageRequestHandler(ciImage: image))
+                    var others = ([found[index]] + found + [expected]).compactMap { $0 }
+                    others += PageFinder.rectangles(VNImageRequestHandler(ciImage: image))
+                    let ratio = image.extent.width / image.extent.height
+                    let suggestions = lines + guesses + others.filter { $0.isPlausible(ratio: ratio) }
                     let whole = suggestions.map { PageEdge.grown($0, in: small) }
                     corners = PageEdge.best(of: suggestions + whole, in: small).map { PageEdge.tightened($0, in: small) }
                 }

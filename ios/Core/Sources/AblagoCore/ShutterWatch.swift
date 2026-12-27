@@ -64,6 +64,16 @@ public struct PageCorners: Codable, Sendable, Equatable {
     /// Whether a corner lies at the rim of the picture: then the page probably goes on outside.
     var isCutOff: Bool { points.contains { min($0.x, $0.y, 1 - $0.x, 1 - $0.y) < 0.012 } }
 
+    /// Whether a sheet of paper can look like this. Seen from the side it becomes narrower at the far end, but no corner
+    /// lies far off by itself. `ratio`: width of the picture to its height.
+    public func isPlausible(ratio: Double) -> Bool {
+        let corners = points.map { (x: $0.x * ratio, y: $0.y) }
+        let around = corners.reduce(0) { $0 + hypot($1.x - corners[0].x, $1.y - corners[0].y) }
+        // In a parallelogram both ways to the corner opposite come to the same.
+        let off = hypot(corners[0].x - corners[1].x + corners[2].x - corners[3].x, corners[0].y - corners[1].y + corners[2].y - corners[3].y)
+        return around > 0 && off < around / 3.4 * 0.25
+    }
+
     /// Whether it is seen from the side or lies askew. `ratio`: width of the picture to its height.
     func isAskew(ratio: Double) -> Bool {
         let sides = zip(points, points.dropFirst() + points.prefix(1)).map { (x: ($1.x - $0.x) * ratio, y: $1.y - $0.y) }
@@ -91,7 +101,7 @@ public struct ShutterWatch: Sendable {
         case next
     }
 
-    /// The page as it lies there, without the trembling. nil: none to be seen.
+    /// Where to draw the frame: calm while the hand is, and along with the page when it moves. nil: no page to be seen.
     public private(set) var outline: PageCorners?
 
     static let steadyFor = 0.6
@@ -107,10 +117,14 @@ public struct ShutterWatch: Sendable {
     /// This long all four edges may be out of sight.
     static let unsure = 0.6
     private static let ratio = 4.0 / 3
+    /// So far ahead the frame may run at most, in seconds: it shows where the page is, not where it was.
+    static let ahead = 0.25
 
     private var seen: [(time: Double, corners: PageCorners)] = []
     private var calm: [(time: Double, corners: PageCorners)] = []
     private var lastSeen = -Double.infinity
+    /// Something lies there, but only in shapes that no paper has.
+    private var strangeSince: Double?
     private var goodSince: Double?
     private var unsureSince: Double?
     /// Where the page that was already photographed lies now.
@@ -120,19 +134,28 @@ public struct ShutterWatch: Sendable {
 
     public init() {}
 
-    /// `isSure`: all four edges of the page can be seen. Without them it is not taken by itself.
-    public mutating func look(_ corners: PageCorners?, at time: Double, isFocusing: Bool, isDark: Bool, isSure: Bool = true) -> Hint {
-        guard let corners else {
+    /// `time`: when the picture was seen, `now`: when the answer is there. `isSure`: all four edges of the page can be
+    /// seen. Without them it is not taken by itself. `isBusy`: a picture is being taken, only the frame moves on.
+    public mutating func look(
+        _ corners: PageCorners?, at time: Double, now moment: Double? = nil, isFocusing: Bool, isDark: Bool, isSure: Bool = true, isBusy: Bool = false
+    ) -> Hint {
+        // Better no frame than one that cannot be right.
+        let isStrange = corners.map { !isSure && !$0.isPlausible(ratio: Self.ratio) } ?? false
+        guard let corners, !isStrange else {
+            strangeSince = isStrange ? strangeSince ?? time : nil
             if isBack { lastSeen = time; isBack = false }
             if time - lastSeen > Self.gap { forgetSight() }
-            if time - lastSeen > Self.gone { taken = nil }
-            return taken != nil ? .next : outline == nil ? .search : .hold
+            if time - lastSeen > Self.gone, !isStrange { taken = nil }
+            if taken != nil { return .next }
+            if let strangeSince, time - strangeSince >= Self.unsure { return .edge }
+            return outline == nil ? .search : .hold
         }
+        strangeSince = nil
         lastSeen = time
         seen.append((time, corners))
         seen.removeAll { time - $0.time > Self.gap }
         let now = Self.middle(seen.suffix(5).map(\.corners))
-        outline = now
+        outline = shown(at: moment ?? time)
         calm.append((time, now))
         // One that is a little older than necessary remains, to know that the time is full.
         while calm.count > 1, time - calm[1].time >= Self.steadyFor { calm.removeFirst() }
@@ -166,7 +189,7 @@ public struct ShutterWatch: Sendable {
         goodSince = since
         guard calm.allSatisfy({ $0.corners.drift(to: now) < Self.still }) else { return .hold }
         guard !isFocusing, time - since >= Self.steadyFor, let first = calm.first, time - first.time >= Self.steadyFor else { return .ready }
-        guard isSure else { return .ready }
+        guard isSure, !isBusy else { return .ready }
         taken = now
         return .shoot
     }
@@ -193,6 +216,32 @@ public struct ShutterWatch: Sendable {
         goodSince = nil
         unsureSince = nil
         jumpedSince = nil
+    }
+
+    /// Where the page lies at this moment. The middle of the last three looks leaves out a wrong one, but it is one look
+    /// late. When the page keeps moving the same way, the frame moves on with it.
+    private func shown(at moment: Double) -> PageCorners? {
+        guard let last = seen.last else { return nil }
+        guard seen.count >= 3 else { return Self.middle(seen.map(\.corners)) }
+        let three = Array(seen.suffix(3)), middle = Self.middle(three.map(\.corners))
+        let between = max((three[2].time - three[0].time) / 2, 0.01)
+        let on = 1 + min(max(moment - last.time, 0), Self.ahead) / between
+        func place(_ value: KeyPath<PageCorners, Double>) -> Double {
+            let first = three[1].corners[keyPath: value] - three[0].corners[keyPath: value]
+            let second = three[2].corners[keyPath: value] - three[1].corners[keyPath: value]
+            guard first * second > 0 else { return middle[keyPath: value] }
+            // The smaller step of both, so that the frame does not shoot beyond.
+            return middle[keyPath: value] + (abs(first) < abs(second) ? first : second) * on
+        }
+        var result = middle
+        for corner in [\PageCorners.topLeft, \.topRight, \.bottomRight, \.bottomLeft] {
+            result[keyPath: corner] = .init(x: place(corner.appending(path: \.x)), y: place(corner.appending(path: \.y)))
+        }
+        // A trembling hand moves all the time, a little.
+        if let outline, result.drift(to: outline) < 0.006 {
+            return Self.middle([result, outline])
+        }
+        return result
     }
 
     private static func problem(_ corners: PageCorners, isDark: Bool) -> Hint? {

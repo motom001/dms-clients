@@ -9,6 +9,8 @@ nonisolated struct Sight: Sendable {
     let corners: PageCorners?
     /// All four edges of the page can be told from what lies around it.
     let isSure: Bool
+    /// When the camera saw it, in the time of `systemUptime`.
+    let time: Double
     let isFocusing: Bool
     let isDark: Bool
 }
@@ -34,6 +36,8 @@ nonisolated final class Camera: NSObject, @unchecked Sendable {
     private let context = CIContext(options: [.cacheIntermediates: false])
     private var shots: [Int64: Shot] = [:]
     private var lastLook = 0.0
+    /// What a closer look has found, if it was sure.
+    private var close: (corners: PageCorners?, time: Double) = (nil, 0)
     private let seen: @Sendable (Sight) -> Void
 
     init(seen: @escaping @Sendable (Sight) -> Void) { self.seen = seen }
@@ -144,15 +148,28 @@ nonisolated final class Camera: NSObject, @unchecked Sendable {
 nonisolated extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     func captureOutput(_ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastLook > 0.09, let picture = CMSampleBufferGetImageBuffer(buffer) else { return }
+        guard now - lastLook > 0.06, let picture = CMSampleBufferGetImageBuffer(buffer) else { return }
         lastLook = now
         let small = SmallPicture(CIImage(cvPixelBuffer: picture), longSide: Self.lookSide, context)
-        var corners = small?.colour.flatMap(PageLines.page), isSure = corners != nil
+        let found = small?.colour.flatMap(PageLines.find)
+        var corners = found?.corners, isSure = found?.isSure ?? false
+        if !isSure { closer(picture, at: now, &corners, &isSure) }
         if corners == nil {
             corners = PageFinder.corners(VNImageRequestHandler(cvPixelBuffer: picture, orientation: .up))
             if let corners, let grey = small?.grey { isSure = PageEdge.isSure(corners, in: grey) }
         }
-        seen(Sight(corners: corners?.ordered, isSure: isSure, isFocusing: device?.isAdjustingFocus ?? false, isDark: isDark))
+        seen(Sight(corners: corners?.ordered, isSure: isSure, time: now, isFocusing: device?.isAdjustingFocus ?? false, isDark: isDark))
+    }
+
+    /// White paper on something white: a larger picture shows more, but takes longer. So it is asked now and then, and its
+    /// answer counts for a moment as long as the page lies still.
+    private func closer(_ picture: CVPixelBuffer, at now: Double, _ corners: inout PageCorners?, _ isSure: inout Bool) {
+        if now - close.time > 0.5 {
+            let large = SmallPicture(CIImage(cvPixelBuffer: picture), longSide: CGFloat(PageLines.longSide), context)
+            close = (large?.colour.flatMap(PageLines.page), now)
+        }
+        guard let sure = close.corners, now - close.time < 1.2 else { return }
+        if close.time == now || corners.map({ $0.distance(to: sure) < 0.04 }) ?? false { (corners, isSure) = (sure, true) }
     }
 }
 

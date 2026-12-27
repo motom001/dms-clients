@@ -226,6 +226,47 @@ private struct Paper {
         #expect(shownWay < way / 3)
     }
 
+    @Test func frameMovesAlongWithThePage() throws {
+        var shutter = ShutterWatch()
+        // The answer comes 60 ms after the picture, and the hand moves the page by a fifth of the picture in a second.
+        func place(_ time: Double) -> PageCorners { page(time * 0.2 - 0.05, size: 0.6) }
+        for step in 0..<10 {
+            let time = Double(step) / 10
+            _ = shutter.look(place(time), at: time, now: time + 0.06, isFocusing: false, isDark: false)
+            if step >= 3 { #expect(try #require(shutter.outline).drift(to: place(time + 0.06)) < 0.003) }
+        }
+    }
+
+    @Test func frameFollowsWhileThePictureIsTaken() throws {
+        var shutter = ShutterWatch(), shots = 0
+        for step in 0..<20 {
+            let hint = shutter.look(page(Double(step) * 0.001), at: Double(step) / 10, isFocusing: false, isDark: false, isBusy: true)
+            if hint == .shoot { shots += 1 }
+        }
+        #expect(shots == 0)
+        #expect(try #require(shutter.outline).drift(to: page(0.019)) < 0.006)
+    }
+
+    @Test func shapeThatNoPaperHasIsNotShown() {
+        // Three right corners, the fourth far out at the rim, as on a desk mat with a printed calendar.
+        var strange = page()
+        strange.topRight = .init(x: 0.995, y: 0.02)
+        strange.topLeft = .init(x: 0.22, y: 0.2)
+        var shutter = ShutterWatch(), last = ShutterWatch.Hint.search
+        for step in 0..<20 { last = shutter.look(strange, at: Double(step) / 10, isFocusing: false, isDark: false, isSure: false) }
+        #expect(shutter.outline == nil && last == .edge)
+        // The last good frame remains for a moment.
+        shutter = ShutterWatch()
+        _ = shutter.look(page(), at: 0, isFocusing: false, isDark: false)
+        _ = shutter.look(strange, at: 0.1, isFocusing: false, isDark: false, isSure: false)
+        #expect(shutter.outline == page())
+        // Seen a little from the side is no reason to hide it.
+        var tilted = page()
+        tilted.topLeft.x += 0.05
+        tilted.topRight.x -= 0.05
+        #expect(tilted.isPlausible(ratio: 4.0 / 3) && !strange.isPlausible(ratio: 4.0 / 3))
+    }
+
     @Test func pageThatIsCutOffOrAskewIsNotTaken() {
         var shutter = ShutterWatch()
         #expect(watch(&shutter, from: 0, for: 3) { _ in page(-0.095) } == (.farther, 0))
@@ -415,6 +456,41 @@ private struct Paper {
     @Test func findsPaperOnADarkTable() throws {
         #expect(isRight(PageLines.page(in: try picture(table: 60, sheet: nil))))
         #expect(isRight(PageLines.page(in: try picture(table: 60, sheet: 240))))
+    }
+
+    /// A letter with bent sides on a white desk mat: at the folds it sticks out, and its upper edge is hardly there.
+    /// Beside and above it the mat is printed with boxes and a calendar.
+    @Test func findsAFoldedLetterOnAPrintedDeskMat() throws {
+        let width = 600, height = 800
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        /// How far the sides go out between the upper and the lower end.
+        func bend(_ y: Double) -> Double { y < 330 ? (y - 170) / 160 * 14 : y < 520 ? 14 - (y - 330) / 190 * 10 : 4 - (y - 520) / 180 * 4 }
+        for y in 0..<height {
+            for x in 0..<width {
+                var value = 214.0
+                let isBox = (y > 30 && y < 60 || y > 90 && y < 120) && x % 150 < 110
+                if isBox, x % 150 < 2 || x % 150 > 107 || [31, 32, 58, 59, 91, 92, 118, 119].contains(y) { value = 120 }
+                if x > 500, y > 180, y % 14 < 7, x % 16 < 9 { value = 110 }
+                let left = 100 - bend(Double(y)), right = 480 + bend(Double(y))
+                if y >= 170, y < 700, Double(x) >= left, Double(x) < right {
+                    value = y < 330 ? 216.5 : y < 520 ? 226 : 219
+                    if y > 220, y < 660, y % 18 < 6, x % 7 < 3, x > 140, x < 440 { value = 60 }
+                } else if y >= 170, y < 706, Double(x) >= left - 5, Double(x) < right + 5 {
+                    value -= 9
+                }
+                let grain = Double((x * 7919 + y * 104_729) % 7) / 2 - 1.5
+                for channel in 0..<3 { pixels[(y * width + x) * 4 + channel] = UInt8(min(max(value + grain, 0), 255)) }
+            }
+        }
+        let picture = try #require(ColourPicture(width: width, height: height, pixels: pixels))
+        let page = try #require(PageLines.find(in: picture)?.corners)
+        let places = page.points.map { (x: $0.x * 600, y: $0.y * 800) }
+        // At the fold the paper reaches from 86 to 494. Nothing of it may be missing, and not much of the mat be there.
+        func side(_ a: Int, _ b: Int, at y: Double) -> Double { places[a].x + (places[b].x - places[a].x) * (y - places[a].y) / (places[b].y - places[a].y) }
+        #expect(side(0, 3, at: 330) < 90 && side(0, 3, at: 330) > 78)
+        #expect(side(1, 2, at: 330) > 490 && side(1, 2, at: 330) < 502)
+        #expect(abs(places[0].y - 170) < 8 && abs(places[1].y - 170) < 8)
+        #expect(abs(places[2].y - 700) < 6 && abs(places[3].y - 700) < 6)
     }
 
     @Test func findsNothingWhereNothingLies() throws {

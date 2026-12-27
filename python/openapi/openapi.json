@@ -778,7 +778,7 @@
           "Konto"
         ],
         "summary": "Region der Ablage: Land, Bundesland, Zeitzone",
-        "description": "Nur lesen (#726). Die Zeitzone gilt für „heute“, Fristen, Zeitpläne und die Tägliche Zusammenfassung; das Bundesland für die Feiertage. Einstellen in Werkbank → Einstellungen → Region.",
+        "description": "Nur lesen (#726). Die Zeitzone gilt für „heute“, Fristen, Zeitpläne und die Tägliche Zusammenfassung; das Bundesland für die Feiertage. Einstellen in Werkbank → Einstellungen → Sprache und Region.",
         "operationId": "getRegion",
         "responses": {
           "200": {
